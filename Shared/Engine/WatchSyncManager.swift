@@ -44,9 +44,12 @@ public final class WatchSyncManager: NSObject {
         payload["handoff"] = snapshot.dictionary
         lastHandoffSentAt = Date()
 
+        let encodedPayload = Self.encodePayload(payload)
         if session.isReachable {
             session.sendMessage(payload, replyHandler: nil, errorHandler: { _ in
-                try? session.updateApplicationContext(payload)
+                if let fallback = Self.decodePayload(encodedPayload) {
+                    try? WCSession.default.updateApplicationContext(fallback)
+                }
             })
         } else {
             try? session.updateApplicationContext(payload)
@@ -55,6 +58,20 @@ public final class WatchSyncManager: NSObject {
 
     public func clearPendingHandoff() {
         pendingHandoff = nil
+    }
+
+    private nonisolated static func encodePayload(_ payload: [String: Any]) -> Data? {
+        try? PropertyListSerialization.data(fromPropertyList: payload, format: .binary, options: 0)
+    }
+
+    private nonisolated static func decodePayload(_ data: Data?) -> [String: Any]? {
+        guard let data else { return nil }
+        return (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any]
+    }
+
+    private func applyPayloadData(_ data: Data?) {
+        guard let payload = Self.decodePayload(data) else { return }
+        applyPayload(payload)
     }
 
     private func applyPayload(_ payload: [String: Any]) {
@@ -79,10 +96,10 @@ extension WatchSyncManager: WCSessionDelegate {
         error: Error?
     ) {
         if activationState == .activated {
-            let context = session.receivedApplicationContext
+            let contextData = Self.encodePayload(session.receivedApplicationContext)
             Task { @MainActor [weak self] in
-                if !context.isEmpty {
-                    self?.applyPayload(context)
+                if let contextData {
+                    self?.applyPayloadData(contextData)
                 }
                 self?.pushStoreState()
             }
@@ -90,14 +107,16 @@ extension WatchSyncManager: WCSessionDelegate {
     }
 
     nonisolated public func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        let payloadData = Self.encodePayload(applicationContext)
         Task { @MainActor [weak self] in
-            self?.applyPayload(applicationContext)
+            self?.applyPayloadData(payloadData)
         }
     }
 
     nonisolated public func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        let payloadData = Self.encodePayload(message)
         Task { @MainActor [weak self] in
-            self?.applyPayload(message)
+            self?.applyPayloadData(payloadData)
         }
     }
 

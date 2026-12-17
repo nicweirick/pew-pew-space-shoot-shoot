@@ -154,7 +154,17 @@ public struct CompanionDeckView: View {
                             .foregroundStyle(LEDChannel.amber.color)
                     }
 
-                    if let perk = engine.store.equippedCocktail {
+                    if let fusion = engine.store.activeFusion {
+                        HStack(spacing: 6) {
+                            Text("FUSION:")
+                                .font(.system(size: 9, design: .monospaced))
+                                .foregroundStyle(.white.opacity(0.5))
+                            Text(fusion.displayName(for: settings.trophySystem))
+                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                .foregroundStyle(LEDChannel.magenta.color)
+                                .lineLimit(1)
+                        }
+                    } else if let perk = engine.store.equippedCocktail {
                         HStack(spacing: 6) {
                             Text("\(settings.trophySystem.singularNoun) PERK:")
                                 .font(.system(size: 9, design: .monospaced))
@@ -177,6 +187,17 @@ public struct CompanionDeckView: View {
                             .background(Capsule().fill(LEDChannel.cyan.color.opacity(0.12)))
                             .overlay(Capsule().strokeBorder(LEDChannel.cyan.color.opacity(0.4), lineWidth: 1))
                             .buttonStyle(.plain)
+
+                        Button("60S BLITZ") {
+                            engine.startGame(mode: .blitz)
+                        }
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .foregroundStyle(LEDChannel.solar.color)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(LEDChannel.solar.color.opacity(0.14)))
+                        .overlay(Capsule().strokeBorder(LEDChannel.solar.color.opacity(0.45), lineWidth: 1))
+                        .buttonStyle(.plain)
 
                         if engine.lastReceipt != nil {
                             Button("RECEIPT", action: onOpenReceipt)
@@ -269,7 +290,7 @@ public struct CompanionDeckView: View {
                 .padding(14)
                 .background(panelBackground)
 
-                // Live Space Bar / Element Vault Trophy Cabinet (Tap any unlocked trophy to equip its Perk!)
+                // Live Space Bar / Element Vault Trophy Cabinet (Tap up to 2 unlocked trophies to MIX!)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text("\(settings.trophySystem.cabinetTitle) (\(engine.store.uniqueCocktailsCount)/\(SpaceCocktail.menu.count))")
@@ -285,7 +306,9 @@ public struct CompanionDeckView: View {
                         ForEach(SpaceCocktail.menu) { drink in
                             let count = engine.store.count(for: drink)
                             let unlocked = count > 0
-                            let equipped = engine.store.equippedCocktailID == drink.id
+                            let isSlot1 = engine.store.equippedCocktailID == drink.id
+                            let isSlot2 = engine.store.secondaryCocktailID == drink.id
+                            let equipped = isSlot1 || isSlot2
                             Button {
                                 if unlocked { engine.store.equipCocktail(drink) }
                             } label: {
@@ -296,7 +319,7 @@ public struct CompanionDeckView: View {
                                         .foregroundStyle(unlocked ? drink.liquidColor : .white.opacity(0.35))
                                         .lineLimit(1)
                                     if unlocked {
-                                        Text(equipped ? "ACTIVE · ×\(count)" : "×\(count)")
+                                        Text(isSlot1 ? "MIX 1 · ×\(count)" : (isSlot2 ? "MIX 2 · ×\(count)" : "×\(count)"))
                                             .font(.system(size: 8.5, weight: equipped ? .bold : .regular, design: .monospaced))
                                             .foregroundStyle(equipped ? drink.liquidColor : .white.opacity(0.55))
                                     }

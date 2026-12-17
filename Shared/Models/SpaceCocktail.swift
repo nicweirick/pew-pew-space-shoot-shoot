@@ -589,7 +589,7 @@ public struct SpaceUnitInfo: Hashable, Sendable {
             symbol: "Ub",
             atomicNumber: "∞",
             name: "UNOBTAINIUM (Ub)",
-            shortName: "UNOBTAINUM",
+            shortName: "UNOBTAINIUM",
             tagline: "BEYOND TABLE · LV100 CORE",
             encouragement: "Level 100 unobtainium. Scientists said it was fake. Prove them wrong more.",
             sprite: [

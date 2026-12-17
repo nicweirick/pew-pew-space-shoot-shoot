@@ -44,7 +44,7 @@ public struct WatchSettingsView: View {
         }
         .font(.system(.caption2, design: .monospaced))
         .navigationTitle("SETTINGS")
-        .confirmationDialog("Reset score & cocktails?", isPresented: $confirmReset) {
+        .confirmationDialog("Reset score & \(settings.trophySystem.pluralNoun.lowercased())?", isPresented: $confirmReset) {
             Button("Reset All", role: .destructive) {
                 store.resetAllProgress()
             }

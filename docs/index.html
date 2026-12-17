@@ -871,6 +871,10 @@
         '.': ['00000', '00000', '00000', '00000', '00000', '00000', '00100'],
         ',': ['00000', '00000', '00000', '00000', '00000', '00100', '01000'],
         '/': ['00001', '00010', '00010', '00100', '01000', '01000', '10000'],
+        '%': ['11001', '11010', '00010', '00100', '01000', '01011', '10011'],
+        '?': ['01110', '10001', '00001', '00110', '00100', '00000', '00100'],
+        '·': ['00000', '00000', '00000', '00100', '00000', '00000', '00000'],
+        '×': ['00000', '10001', '01010', '00100', '01010', '10001', '00000'],
         ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
       };
 
@@ -1187,7 +1191,7 @@
         supernova: {
           badge: 'Ub · ∞',
           name: 'UNOBTAINIUM',
-          shortName: 'UNOBTAINUM',
+          shortName: 'UNOBTAINIUM',
           tagline: 'BEYOND TABLE · LV100 CORE',
           encouragement: 'Level 100 unobtainium. Scientists said it was fake. Prove them wrong more.',
           sprite: [
@@ -4048,8 +4052,8 @@
             } else {
               for (const inv of state.invaders) {
                 inv.x += stepX;
-                if (inv.kind === 'phase' && Math.random() < 0.14) {
-                  const jump = (Math.random() < 0.5 ? -1 : 1) * 28;
+                if (inv.kind === 'phase' && nextRand() < 0.14) {
+                  const jump = (nextRand() < 0.5 ? -1 : 1) * 28;
                   const nx = clamp(inv.x + jump, 28, W - 28);
                   spawnParticles(inv.x, inv.y, CHANNELS.magenta.hex, 5, 70);
                   inv.x = nx;
@@ -4059,8 +4063,8 @@
 
             const shootChance = Math.min(0.42, 0.17 + state.wave * 0.015);
             const maxEnemyBullets = Math.min(8, 3 + Math.floor(state.wave * 0.45));
-            if (Math.random() < shootChance && state.enemyBullets.length < maxEnemyBullets) {
-              const shooter = state.invaders[Math.floor(Math.random() * state.invaders.length)];
+            if (nextRand() < shootChance && state.enemyBullets.length < maxEnemyBullets) {
+              const shooter = state.invaders[Math.floor(nextRand() * state.invaders.length)];
               fireInvaderShot(shooter);
             }
           }
@@ -4499,7 +4503,7 @@
           state.enemyBullets.push({ x: sx, y: shooter.y + 10, vx: -55, vy: speedBase, kind: 'bolt', colorKey: ck, bounces: 0 });
           state.enemyBullets.push({ x: sx, y: shooter.y + 10, vx: 55, vy: speedBase, kind: 'bolt', colorKey: ck, bounces: 0 });
         } else if (ck === 'green') {
-          const dir = Math.random() < 0.5 ? -1 : 1;
+          const dir = nextRand() < 0.5 ? -1 : 1;
           state.enemyBullets.push({ x: sx, y: shooter.y + 10, vx: dir * 115, vy: speedBase * 0.95, kind: 'orb', colorKey: ck, bounces: 2 });
         } else if (ck === 'amber') {
           state.enemyBullets.push({ x: sx, y: shooter.y + 12, vx: 0, vy: speedBase * 0.9, kind: 'bar', colorKey: ck, bounces: 0 });
@@ -4509,7 +4513,7 @@
           const len = Math.hypot(dx, dy) || 1;
           state.enemyBullets.push({ x: sx, y: shooter.y + 12, vx: (dx / len) * (speedBase + 35), vy: (dy / len) * (speedBase + 35), kind: 'orb', colorKey: ck, bounces: 0 });
         } else {
-          const isBar = Math.random() < 0.45;
+          const isBar = nextRand() < 0.45;
           state.enemyBullets.push({ x: sx, y: shooter.y + 12, vx: 0, vy: isBar ? speedBase * 0.92 : speedBase + 25, kind: isBar ? 'bar' : 'bolt', colorKey: 'red', bounces: 0 });
         }
       }
@@ -5500,7 +5504,23 @@
         update(dt);
         render();
         requestAnimationFrame(loop);
-      // Android Chrome PWA Haptics & Offline Service Worker
+      }
+
+      window.addEventListener('themechange', render);
+      try {
+        const urlSeed = new URLSearchParams(window.location.search).get('seed');
+        if (urlSeed) {
+          const normalized = normalizeDareCode(urlSeed);
+          state.runMode = 'dare';
+          state.activeDareCode = normalized;
+          if (dareCodeInput) dareCodeInput.value = normalized;
+        }
+      } catch (_) {}
+      applyDisplayPalette();
+      applySettingsToUI();
+      updateSynthGenreButtons();
+      updateChrome();
+      // Android Chrome PWA Haptics & Offline Service Worker (registered once at startup!)
       if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
         window.addEventListener("load", () => {
           navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -5521,22 +5541,6 @@
       playCocktailFanfare = function() { _origCocktail(); buzzAndroid([20, 20, 20, 20, 45]); };
       const _origExplosion = playExplosion;
       playExplosion = function(big) { _origExplosion(big); buzzAndroid(big ? [30, 15, 30] : 12); };
-      }
-
-      window.addEventListener('themechange', render);
-      try {
-        const urlSeed = new URLSearchParams(window.location.search).get('seed');
-        if (urlSeed) {
-          const normalized = normalizeDareCode(urlSeed);
-          state.runMode = 'dare';
-          state.activeDareCode = normalized;
-          if (dareCodeInput) dareCodeInput.value = normalized;
-        }
-      } catch (_) {}
-      applyDisplayPalette();
-      applySettingsToUI();
-      updateSynthGenreButtons();
-      updateChrome();
       requestAnimationFrame(loop);
     })();
   </script>

@@ -34,8 +34,8 @@ public struct DotMatrixGameCanvas: View {
                 let offsetX = (size.width - GameEngine.logicalWidth * drawScale) / 2
                 let offsetY = (size.height - GameEngine.logicalHeight * drawScale) / 2
 
-                // Pure OLED matte black canvas fill
-                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(red: 0.067, green: 0.067, blue: 0.067)))
+                // Active Pocket Hardware Display Mode fill (no dark letterbox seams!)
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(engine.activePalette.backgroundColor))
 
                 var logicalContext = context
                 logicalContext.translateBy(x: offsetX, y: offsetY)
@@ -335,7 +335,9 @@ public struct DotMatrixGameCanvas: View {
             )
         }
 
-        let accent = engine.overdriveChannel?.color ?? engine.accentChannel.color
+        let palette = engine.activePalette
+        let ink = palette.primaryInk
+        let accent = palette.color(for: engine.overdriveChannel ?? engine.accentChannel)
 
         switch engine.activeShipSkin {
         case .delta:
@@ -344,7 +346,7 @@ public struct DotMatrixGameCanvas: View {
             ship.addLine(to: CGPoint(x: x + 11, y: y + 10))
             ship.addLine(to: CGPoint(x: x - 11, y: y + 10))
             ship.closeSubpath()
-            ctx.fill(ship, with: .color(.white))
+            ctx.fill(ship, with: .color(ink))
 
         case .interceptor:
             // Twin-needle forward prongs + swept wings
@@ -359,7 +361,7 @@ public struct DotMatrixGameCanvas: View {
             hull.addLine(to: CGPoint(x: x - 4, y: y + 6))
             hull.addLine(to: CGPoint(x: x - 13, y: y + 9))
             hull.closeSubpath()
-            ctx.fill(hull, with: .color(.white))
+            ctx.fill(hull, with: .color(ink))
             ctx.fill(Path(ellipseIn: CGRect(x: x - 2.4, y: y - 1.4, width: 4.8, height: 4.8)), with: .color(accent))
 
         case .lightCycle:
@@ -372,69 +374,74 @@ public struct DotMatrixGameCanvas: View {
             wing.addLine(to: CGPoint(x: x - 9, y: y + 11))
             wing.addLine(to: CGPoint(x: x - 14, y: y + 5))
             wing.closeSubpath()
-            ctx.fill(wing, with: .color(.white))
+            ctx.fill(wing, with: .color(ink))
             ctx.fill(Path(CGRect(x: x - 1.5, y: y - 12, width: 3, height: 15)), with: .color(accent))
 
         case .saucer:
             // Minimalist retro dot-matrix saucer with pulsing LED dome
-            ctx.fill(Path(ellipseIn: CGRect(x: x - 13, y: y - 4, width: 26, height: 11)), with: .color(.white))
+            ctx.fill(Path(ellipseIn: CGRect(x: x - 13, y: y - 4, width: 26, height: 11)), with: .color(ink))
             ctx.fill(Path(ellipseIn: CGRect(x: x - 6.5, y: y - 10, width: 13, height: 9)), with: .color(accent))
             for ox in [-8.0, 0.0, 8.0] {
-                ctx.fill(Path(ellipseIn: CGRect(x: x + ox - 1.6, y: y - 0.5, width: 3.2, height: 3.2)), with: .color(Color(red: 0.067, green: 0.067, blue: 0.067)))
+                ctx.fill(Path(ellipseIn: CGRect(x: x + ox - 1.6, y: y - 0.5, width: 3.2, height: 3.2)), with: .color(palette.backgroundColor))
             }
         }
 
         if let od = engine.overdriveChannel {
-            ctx.fill(Path(ellipseIn: CGRect(x: x - 3.1, y: y - 0.6, width: 6.2, height: 6.2)), with: .color(od.color))
-            ctx.fill(Path(ellipseIn: CGRect(x: x - 15.1, y: y + 4.9, width: 4.2, height: 4.2)), with: .color(od.color))
-            ctx.fill(Path(ellipseIn: CGRect(x: x + 10.9, y: y + 4.9, width: 4.2, height: 4.2)), with: .color(od.color))
+            let odCol = palette.color(for: od)
+            ctx.fill(Path(ellipseIn: CGRect(x: x - 3.1, y: y - 0.6, width: 6.2, height: 6.2)), with: .color(odCol))
+            ctx.fill(Path(ellipseIn: CGRect(x: x - 15.1, y: y + 4.9, width: 4.2, height: 4.2)), with: .color(odCol))
+            ctx.fill(Path(ellipseIn: CGRect(x: x + 10.9, y: y + 4.9, width: 4.2, height: 4.2)), with: .color(odCol))
         } else if engine.player.twinTimer > 0 {
-            ctx.fill(Path(ellipseIn: CGRect(x: x - 14.8, y: y + 4.2, width: 3.6, height: 3.6)), with: .color(.white))
-            ctx.fill(Path(ellipseIn: CGRect(x: x + 11.2, y: y + 4.2, width: 3.6, height: 3.6)), with: .color(.white))
+            ctx.fill(Path(ellipseIn: CGRect(x: x - 14.8, y: y + 4.2, width: 3.6, height: 3.6)), with: .color(ink))
+            ctx.fill(Path(ellipseIn: CGRect(x: x + 11.2, y: y + 4.2, width: 3.6, height: 3.6)), with: .color(ink))
         }
 
         let pulse = 0.45 + 0.55 * sin(engine.time * 36)
-        let thrustColor = engine.overdriveChannel?.color ?? Color.white.opacity(pulse * 0.72)
+        let thrustColor = engine.overdriveChannel.map { palette.color(for: $0) } ?? ink.opacity(pulse * 0.72)
         ctx.fill(Path(ellipseIn: CGRect(x: x - 2.1, y: y + 12.4, width: 4.2, height: 4.2)), with: .color(thrustColor))
     }
 
     private func drawPlayerBullet(_ b: PlayerBullet, in ctx: inout GraphicsContext) {
+        let palette = engine.activePalette
+        let ink = palette.primaryInk
         guard let ch = b.channel else {
-            ctx.fill(Path(CGRect(x: b.x - 2, y: b.y - 8, width: 4, height: 9)), with: .color(.white))
-            ctx.fill(Path(CGRect(x: b.x - 2, y: b.y + 1, width: 4, height: 4)), with: .color(Color.white.opacity(0.42)))
+            ctx.fill(Path(CGRect(x: b.x - 2, y: b.y - 8, width: 4, height: 9)), with: .color(ink))
+            ctx.fill(Path(CGRect(x: b.x - 2, y: b.y + 1, width: 4, height: 4)), with: .color(ink.opacity(0.42)))
             return
         }
+        let col = palette.color(for: ch)
 
         if ch == .indigo && b.wideHit {
             // Wide horizontal plasma wave bar
-            ctx.fill(Path(CGRect(x: b.x - 13, y: b.y - 3, width: 26, height: 4)), with: .color(.white))
-            ctx.fill(Path(CGRect(x: b.x - 11, y: b.y + 1, width: 22, height: 3)), with: .color(ch.color))
+            ctx.fill(Path(CGRect(x: b.x - 13, y: b.y - 3, width: 26, height: 4)), with: .color(ink))
+            ctx.fill(Path(CGRect(x: b.x - 11, y: b.y + 1, width: 22, height: 3)), with: .color(col))
         } else if ch == .solar {
             // Glowing Solar Nova orb
-            ctx.fill(Path(ellipseIn: CGRect(x: b.x - 4.5, y: b.y - 4.5, width: 9, height: 9)), with: .color(ch.color))
-            ctx.fill(Path(ellipseIn: CGRect(x: b.x - 2.2, y: b.y - 2.2, width: 4.4, height: 4.4)), with: .color(.white))
+            ctx.fill(Path(ellipseIn: CGRect(x: b.x - 4.5, y: b.y - 4.5, width: 9, height: 9)), with: .color(col))
+            ctx.fill(Path(ellipseIn: CGRect(x: b.x - 2.2, y: b.y - 2.2, width: 4.4, height: 4.4)), with: .color(ink))
         } else if ch == .amber || ((ch == .magenta || ch == .rose) && b.pierce > 0) {
-            ctx.fill(Path(CGRect(x: b.x - 2.5, y: b.y - 12, width: 5, height: 13)), with: .color(.white))
-            ctx.fill(Path(CGRect(x: b.x - 2.5, y: b.y + 1, width: 5, height: 7)), with: .color(ch.color))
+            ctx.fill(Path(CGRect(x: b.x - 2.5, y: b.y - 12, width: 5, height: 13)), with: .color(ink))
+            ctx.fill(Path(CGRect(x: b.x - 2.5, y: b.y + 1, width: 5, height: 7)), with: .color(col))
         } else if ch == .green {
-            ctx.fill(Path(ellipseIn: CGRect(x: b.x - 3.2, y: b.y - 5.2, width: 6.4, height: 6.4)), with: .color(.white))
+            ctx.fill(Path(ellipseIn: CGRect(x: b.x - 3.2, y: b.y - 5.2, width: 6.4, height: 6.4)), with: .color(ink))
             let tx = b.x - b.vx * 0.014
             let ty = b.y - b.vy * 0.014
-            ctx.fill(Path(ellipseIn: CGRect(x: tx - 2.3, y: ty - 2.3, width: 4.6, height: 4.6)), with: .color(ch.color))
+            ctx.fill(Path(ellipseIn: CGRect(x: tx - 2.3, y: ty - 2.3, width: 4.6, height: 4.6)), with: .color(col))
         } else {
-            ctx.fill(Path(CGRect(x: b.x - 2, y: b.y - 8, width: 4, height: 8)), with: .color(.white))
-            ctx.fill(Path(CGRect(x: b.x - 2, y: b.y, width: 4, height: 5)), with: .color(ch.color))
+            ctx.fill(Path(CGRect(x: b.x - 2, y: b.y - 8, width: 4, height: 8)), with: .color(ink))
+            ctx.fill(Path(CGRect(x: b.x - 2, y: b.y, width: 4, height: 5)), with: .color(col))
         }
     }
 
     private func drawEnemyBullet(_ eb: EnemyBullet, in ctx: inout GraphicsContext) {
-        let col = eb.channel.color
+        let palette = engine.activePalette
+        let col = palette.color(for: eb.channel)
         switch eb.kind {
         case .bar:
             ctx.fill(Path(CGRect(x: eb.x - 9, y: eb.y - 2.5, width: 18, height: 5)), with: .color(col))
         case .orb:
             ctx.fill(Path(ellipseIn: CGRect(x: eb.x - 3.8, y: eb.y - 3.8, width: 7.6, height: 7.6)), with: .color(col))
-            ctx.fill(Path(ellipseIn: CGRect(x: eb.x - 1.4, y: eb.y - 1.4, width: 2.8, height: 2.8)), with: .color(.white))
+            ctx.fill(Path(ellipseIn: CGRect(x: eb.x - 1.4, y: eb.y - 1.4, width: 2.8, height: 2.8)), with: .color(palette.primaryInk))
         case .bolt:
             ctx.fill(Path(CGRect(x: eb.x - 2, y: eb.y - 6, width: 4, height: 9)), with: .color(col))
             ctx.fill(Path(CGRect(x: eb.x - 2, y: eb.y - 10, width: 4, height: 4)), with: .color(col.opacity(0.35)))
@@ -442,16 +449,17 @@ public struct DotMatrixGameCanvas: View {
     }
 
     private func drawInvader(_ inv: Invader, in ctx: inout GraphicsContext) {
+        let palette = engine.activePalette
         let drawX = inv.renderedX
-        let col = inv.hitFlash > 0 ? Color.white : inv.channel.color
+        let col = inv.hitFlash > 0 ? palette.primaryInk : palette.color(for: inv.channel)
 
         switch inv.kind {
         case .block, .armored:
             let s = inv.size
             ctx.fill(Path(CGRect(x: drawX - s / 2, y: inv.y - s / 2, width: s, height: s)), with: .color(col))
             if inv.kind == .armored && inv.hp > 1 {
-                ctx.fill(Path(CGRect(x: drawX - 5, y: inv.y - 5, width: 10, height: 10)), with: .color(Color(red: 0.067, green: 0.067, blue: 0.067)))
-                ctx.fill(Path(ellipseIn: CGRect(x: drawX - 2.2, y: inv.y - 2.2, width: 4.4, height: 4.4)), with: .color(.white))
+                ctx.fill(Path(CGRect(x: drawX - 5, y: inv.y - 5, width: 10, height: 10)), with: .color(palette.backgroundColor))
+                ctx.fill(Path(ellipseIn: CGRect(x: drawX - 2.2, y: inv.y - 2.2, width: 4.4, height: 4.4)), with: .color(palette.primaryInk))
             }
         case .crab:
             drawSprite(DotMatrixGlyphs.invaderCrab[engine.invaderFrame], cx: drawX, cy: inv.y, step: 3.2, dotR: 1.35, color: col, in: &ctx)
@@ -471,20 +479,23 @@ public struct DotMatrixGameCanvas: View {
     }
 
     private func drawBoss(_ boss: SectorBoss, in ctx: inout GraphicsContext) {
-        let col = boss.hitFlash > 0 ? Color.white : boss.channel.color
+        let palette = engine.activePalette
+        let bossCol = palette.color(for: boss.channel)
+        let col = boss.hitFlash > 0 ? palette.primaryInk : bossCol
         drawSprite(DotMatrixGlyphs.boss, cx: boss.x, cy: boss.y, step: 5.2, dotR: 2.2, color: col, in: &ctx)
 
         let coreR = 4.2 + sin(engine.time * 12) * 1.1
-        ctx.fill(Path(ellipseIn: CGRect(x: boss.x - coreR, y: boss.y + 2 - coreR, width: coreR * 2, height: coreR * 2)), with: .color(.white))
+        ctx.fill(Path(ellipseIn: CGRect(x: boss.x - coreR, y: boss.y + 2 - coreR, width: coreR * 2, height: coreR * 2)), with: .color(palette.primaryInk))
 
         let barW: Double = 116
         let ratio = max(0, min(1, Double(boss.hp) / Double(max(1, boss.maxHp))))
-        ctx.fill(Path(CGRect(x: boss.x - barW / 2, y: boss.y - 34, width: barW, height: 4)), with: .color(Color.white.opacity(0.16)))
-        ctx.fill(Path(CGRect(x: boss.x - barW / 2, y: boss.y - 34, width: barW * ratio, height: 4)), with: .color(boss.channel.color))
+        ctx.fill(Path(CGRect(x: boss.x - barW / 2, y: boss.y - 34, width: barW, height: 4)), with: .color(palette.primaryInk.opacity(0.16)))
+        ctx.fill(Path(CGRect(x: boss.x - barW / 2, y: boss.y - 34, width: barW * ratio, height: 4)), with: .color(bossCol))
     }
 
     private func drawAsteroid(_ a: Asteroid, in ctx: inout GraphicsContext) {
-        let col = a.hitFlash > 0 ? Color.white : a.channel.color
+        let palette = engine.activePalette
+        let col = a.hitFlash > 0 ? palette.primaryInk : palette.color(for: a.channel)
         let snapped = (a.rot / (Double.pi / 6)).rounded() * (Double.pi / 6)
         var rotated = ctx
         rotated.translateBy(x: a.x, y: a.y)
@@ -496,8 +507,10 @@ public struct DotMatrixGameCanvas: View {
     }
 
     private func drawHUD(in ctx: inout GraphicsContext) {
+        let palette = engine.activePalette
+        let ink = palette.primaryInk
         let W = GameEngine.logicalWidth
-        drawDotText("\(engine.score)", x: 22, y: 22, step: 4.0, dotR: 1.6, color: .white, align: .left, in: &ctx)
+        drawDotText("\(engine.score)", x: 22, y: 22, step: 4.0, dotR: 1.6, color: ink, align: .left, in: &ctx)
 
         // 3 Pixel Hearts top-right
         let heartStartX = W - 26
@@ -507,17 +520,18 @@ public struct DotMatrixGameCanvas: View {
             drawSprite(
                 filled ? DotMatrixGlyphs.heartFilled : DotMatrixGlyphs.heartOutline,
                 cx: hx, cy: 34, step: 2.4, dotR: 1.05,
-                color: filled ? .white : Color.white.opacity(0.65),
+                color: filled ? ink : ink.opacity(0.65),
                 in: &ctx
             )
         }
 
         // Top-center: Color-Chain Overdrive LED pips (2 with Space Cosmo, 3 normally) or active countdown bar
         if let od = engine.overdriveChannel {
+            let odCol = palette.color(for: od)
             let ratio = max(0, min(1, engine.overdriveTimer / engine.overdriveDuration))
-            drawDotText(od.weaponShortName, x: W / 2, y: 18, step: 1.9, dotR: 0.82, color: od.color, align: .center, in: &ctx)
-            ctx.fill(Path(CGRect(x: W / 2 - 32, y: 36, width: 64, height: 3)), with: .color(Color.white.opacity(0.14)))
-            ctx.fill(Path(CGRect(x: W / 2 - 32, y: 36, width: 64 * ratio, height: 3)), with: .color(od.color))
+            drawDotText(od.weaponShortName, x: W / 2, y: 18, step: 1.9, dotR: 0.82, color: odCol, align: .center, in: &ctx)
+            ctx.fill(Path(CGRect(x: W / 2 - 32, y: 36, width: 64, height: 3)), with: .color(ink.opacity(0.14)))
+            ctx.fill(Path(CGRect(x: W / 2 - 32, y: 36, width: 64 * ratio, height: 3)), with: .color(odCol))
         } else {
             let needed = engine.requiredChainKills
             let spacing = 14.0
@@ -526,9 +540,9 @@ public struct DotMatrixGameCanvas: View {
                 let px = startX + Double(i) * spacing
                 let py: Double = 33
                 if let cc = engine.chainChannel, i < engine.chainCount {
-                    ctx.fill(Path(ellipseIn: CGRect(x: px - 3.8, y: py - 3.8, width: 7.6, height: 7.6)), with: .color(cc.color))
+                    ctx.fill(Path(ellipseIn: CGRect(x: px - 3.8, y: py - 3.8, width: 7.6, height: 7.6)), with: .color(palette.color(for: cc)))
                 } else {
-                    let ringCol = engine.chainChannel?.color.opacity(0.35) ?? Color.white.opacity(0.24)
+                    let ringCol = engine.chainChannel.map { palette.color(for: $0).opacity(0.35) } ?? ink.opacity(0.24)
                     ctx.stroke(Path(ellipseIn: CGRect(x: px - 3.4, y: py - 3.4, width: 6.8, height: 6.8)), with: .color(ringCol), lineWidth: 1.4)
                 }
             }
@@ -537,19 +551,19 @@ public struct DotMatrixGameCanvas: View {
         // Compact TWIN PEW countdown bar (stacks cleanly with Overdrive!)
         if engine.player.twinTimer > 0 {
             let twinRatio = max(0, min(1, engine.player.twinTimer / 8.0))
-            ctx.fill(Path(CGRect(x: W / 2 - 24, y: 42, width: 48, height: 2.5)), with: .color(Color.white.opacity(0.14)))
-            ctx.fill(Path(CGRect(x: W / 2 - 24, y: 42, width: 48 * twinRatio, height: 2.5)), with: .color(.white))
+            ctx.fill(Path(CGRect(x: W / 2 - 24, y: 42, width: 48, height: 2.5)), with: .color(ink.opacity(0.14)))
+            ctx.fill(Path(CGRect(x: W / 2 - 24, y: 42, width: 48 * twinRatio, height: 2.5)), with: .color(ink))
         }
 
         // 60-Second Coffee Blitz Timer OR Live Earth Approval % micro-status
         if engine.runMode == .blitz {
             let secs = Int(ceil(engine.blitzTimer))
-            let blitzCol = secs <= 10 ? LEDChannel.red.color : LEDChannel.solar.color
-            drawDotText("BLITZ \(secs)S", x: W / 2, y: GameEngine.logicalHeight - 24, step: 1.9, dotR: 0.8, color: blitzCol, align: .center, in: &ctx)
+            let blitzCol = palette.color(for: secs <= 10 ? .red : .solar)
+            drawDotText("BLITZ \(secs)S · 2X", x: W / 2, y: GameEngine.logicalHeight - 24, step: 1.75, dotR: 0.74, color: blitzCol, align: .center, in: &ctx)
         } else if !engine.isWatch {
-            let appCol = engine.earthApproval >= 80 ? LEDChannel.green.color : (engine.earthApproval < 55 ? LEDChannel.red.color : Color.white.opacity(0.55))
+            let appCol = engine.earthApproval >= 80 ? palette.color(for: .green) : (engine.earthApproval < 55 ? palette.color(for: .red) : ink.opacity(0.55))
             drawDotText("EARTH \(engine.earthApproval)%", x: 18, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: appCol.opacity(0.85), align: .left, in: &ctx)
-            drawDotText(engine.activeDareCode, x: W - 18, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: Color.white.opacity(0.35), align: .right, in: &ctx)
+            drawDotText(engine.activeDareCode, x: W - 18, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: ink.opacity(0.38), align: .right, in: &ctx)
         }
     }
 

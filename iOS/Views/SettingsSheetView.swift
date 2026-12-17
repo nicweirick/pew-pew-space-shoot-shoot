@@ -114,12 +114,12 @@ public struct SettingsSheetView: View {
                 isPresented: $confirmReset,
                 titleVisibility: .visible
             ) {
-                Button("Reset Score & Space Bar", role: .destructive) {
+                Button("Reset Score & \(settings.trophySystem.cabinetTitle)", role: .destructive) {
                     store.resetAllProgress()
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This clears your high score and all earned Space Cocktails on this device.")
+                Text("This clears your high score, Star Dust, and all earned \(settings.trophySystem.pluralNoun.lowercased()) on this device.")
             }
         }
         .preferredColorScheme(.dark)

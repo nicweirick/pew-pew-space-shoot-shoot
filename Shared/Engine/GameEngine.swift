@@ -815,14 +815,14 @@ public final class GameEngine {
         if ufo == nil && boss == nil {
             ufoTimer -= dt
             if ufoTimer <= 0 {
-                let leftToRight = Bool.random()
+                let leftToRight = nextBoolRandom()
                 ufo = BonusUFO(
                     x: leftToRight ? -24 : Self.logicalWidth + 24,
                     y: 58,
                     vx: leftToRight ? 92 : -92,
                     channel: accentChannel
                 )
-                ufoTimer = Double.random(in: 14...22)
+                ufoTimer = nextRangeRandom(14...22)
             }
         } else if var u = ufo {
             u.x += u.vx * dt
@@ -1113,6 +1113,7 @@ public final class GameEngine {
                         b.hitFlash = 0.18
                         if b.hp <= 0 {
                             awardScore(250, dust: 40)
+                            adjustEarthApproval(8)
                             spawnPulseRing(x: b.x, y: b.y, color: b.channel.color, maxRadius: 140)
                             addFloatingText("+250 BOSS!", x: b.x, y: b.y, color: .white)
                             boss = nil
@@ -1267,7 +1268,7 @@ public final class GameEngine {
             waveBannerSub = waveNum <= 10
                 ? "NEW: \(accentChannel.displayName) \(accentChannel.enemyRole)"
                 : "\(accentChannel.displayName) SECTOR"
-            if runMode != .daily || waveNum > 1 {
+            if runMode == .endless || waveNum > 1 {
                 emitRadio(RadioTransmission.waveLine(wave: waveNum, channel: accentChannel))
             }
         }
@@ -1336,7 +1337,7 @@ public final class GameEngine {
             x: x, y: y, channel: channel, kind: kind, hp: hp, maxHp: hp,
             size: (kind == .block || kind == .armored) ? 20 : 22,
             points: points,
-            weavePhase: Double.random(in: 0...(Double.pi * 2))
+            weavePhase: nextRangeRandom(0...(Double.pi * 2))
         )
     }
 
@@ -1349,23 +1350,24 @@ public final class GameEngine {
         vy: Double? = nil
     ) {
         let unlocked = LEDChannel.unlocked(forWave: wave)
-        let chosenChannel = channel ?? (Double.random(in: 0...1) < 0.55 ? accentChannel : (unlocked.randomElement() ?? .red))
+        let pickedUnlocked = unlocked[Int(nextUnitRandom() * Double(unlocked.count)) % unlocked.count]
+        let chosenChannel = channel ?? (nextUnitRandom() < 0.55 ? accentChannel : pickedUnlocked)
         let speedBoost: Double = (chosenChannel == .green || chosenChannel == .volt) ? 1.25 : ((chosenChannel == .cyan || chosenChannel == .mint) ? 1.15 : 1.0)
-        let drift = Double.random(in: -0.5...0.5) * (size == .large ? 74 : 128) * speedBoost
+        let drift = (nextUnitRandom() - 0.5) * (size == .large ? 74 : 128) * speedBoost
         let fall = (size == .large
-            ? 56 + min(65, Double(wave) * 4.2) + Double.random(in: 0...22)
-            : 92 + min(75, Double(wave) * 5.0) + Double.random(in: 0...30)) * speedBoost
+            ? 56 + min(65, Double(wave) * 4.2) + nextRangeRandom(0...22)
+            : 92 + min(75, Double(wave) * 5.0) + nextRangeRandom(0...30)) * speedBoost
 
         asteroids.append(Asteroid(
-            x: x ?? Double.random(in: 26...(Self.logicalWidth - 26)),
+            x: x ?? nextRangeRandom(26...(Self.logicalWidth - 26)),
             y: y ?? -24,
             vx: vx ?? drift,
             vy: vy ?? fall,
             channel: chosenChannel,
             size: size,
             hp: size == .large ? ((chosenChannel == .amber || chosenChannel == .rose) ? 3 : 2) : 1,
-            rot: Double.random(in: 0...(Double.pi * 2)),
-            rotSpeed: (Bool.random() ? -1.0 : 1.0) * Double.random(in: 1.2...2.8)
+            rot: nextRangeRandom(0...(Double.pi * 2)),
+            rotSpeed: (nextBoolRandom() ? -1.0 : 1.0) * nextRangeRandom(1.2...2.8)
         ))
     }
 
@@ -1396,7 +1398,7 @@ public final class GameEngine {
             enemyBullets.append(EnemyBullet(x: sx, y: shooter.y + 10, vx: -55, vy: speedBase, kind: .bolt, channel: .cyan))
             enemyBullets.append(EnemyBullet(x: sx, y: shooter.y + 10, vx: 55, vy: speedBase, kind: .bolt, channel: .cyan))
         case .green:
-            let dir = Bool.random() ? -1.0 : 1.0
+            let dir = nextBoolRandom() ? -1.0 : 1.0
             enemyBullets.append(EnemyBullet(x: sx, y: shooter.y + 10, vx: dir * 115, vy: speedBase * 0.95, kind: .orb, channel: .green, bounces: 2))
         case .amber:
             enemyBullets.append(EnemyBullet(x: sx, y: shooter.y + 12, vx: 0, vy: speedBase * 0.9, kind: .bar, channel: .amber))
@@ -1425,7 +1427,7 @@ public final class GameEngine {
                 enemyBullets.append(EnemyBullet(x: sx, y: shooter.y + 12, vx: cos(base + off) * (speedBase + 30), vy: sin(base + off) * (speedBase + 30), kind: .orb, channel: .rose))
             }
         case .red:
-            let isBar = Double.random(in: 0...1) < 0.45
+            let isBar = nextUnitRandom() < 0.45
             enemyBullets.append(EnemyBullet(x: sx, y: shooter.y + 12, vx: 0, vy: isBar ? speedBase * 0.92 : speedBase + 25, kind: isBar ? .bar : .bolt, channel: .red))
         }
     }

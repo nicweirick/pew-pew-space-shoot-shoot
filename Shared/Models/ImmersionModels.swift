@@ -346,34 +346,34 @@ public struct DailySeedHelper: Sendable {
         return String(format: "%02d/%02d", comps.month ?? 1, comps.day ?? 1)
     }
 
-    public static func seedValue(for key: String) -> UInt64 {
-        var h: UInt64 = 14695981039346656037
+    public static func seedValue(for key: String) -> UInt32 {
+        var h: UInt32 = 2166136261
         for b in key.utf8 {
-            h ^= UInt64(b)
-            h &*= 1099511628211
+            h ^= UInt32(b)
+            h = h &* 16777619
         }
-        return h == 0 ? 0x9E3779B97F4A7C15 : h
+        return h == 0 ? 0x9E3779B9 : h
     }
 }
 
-/// Deterministic SplitMix64 generator used for Daily Planet Defense & Cross-Platform Dare Seeds.
+/// Deterministic 32-bit Mulberry32 generator bit-for-bit identical to Web/Android JS
+/// so cross-platform Dare Seeds (PEW-XXXX) and Daily Seeds generate the exact same runs!
 public struct SeededGenerator: Sendable {
-    private var state: UInt64
+    private var state: UInt32
 
-    public init(seed: UInt64) {
-        self.state = seed == 0 ? 0x9E3779B97F4A7C15 : seed
+    public init(seed: UInt32) {
+        self.state = seed == 0 ? 0x9E3779B9 : seed
     }
 
-    public mutating func nextUInt64() -> UInt64 {
-        state &+= 0x9E3779B97F4A7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
-        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
-        return z ^ (z >> 31)
+    public mutating func nextUInt32() -> UInt32 {
+        state = state &+ 0x6D2B79F5
+        var t = (state ^ (state >> 15)) &* (state | 1)
+        t ^= t &+ ((t ^ (t >> 7)) &* (t | 61))
+        return t ^ (t >> 14)
     }
 
     public mutating func nextUnit() -> Double {
-        Double(nextUInt64() >> 11) * (1.0 / Double(1 << 53))
+        Double(nextUInt32()) / 4294967296.0
     }
 
     public mutating func nextRange(_ range: ClosedRange<Double>) -> Double {
@@ -381,8 +381,8 @@ public struct SeededGenerator: Sendable {
     }
 
     public mutating func nextInt(in range: ClosedRange<Int>) -> Int {
-        let span = UInt64(range.upperBound - range.lowerBound + 1)
-        return range.lowerBound + Int(nextUInt64() % span)
+        let span = UInt32(max(1, range.upperBound - range.lowerBound + 1))
+        return range.lowerBound + Int(nextUInt32() % span)
     }
 }
 
@@ -435,7 +435,7 @@ public struct RadioTransmission: Identifiable, Sendable {
     public static func waveLine(wave: Int, channel: LEDChannel) -> RadioTransmission {
         let lines: [String] = [
             "PLANET STILL INTACT. KEEP GOING.",
-            "NEW LED CHANNEL DETECTED: \(channel.name).",
+            "NEW LED CHANNEL DETECTED: \(channel.displayName).",
             "EARTH SAYS HI. ALSO PLEASE HURRY.",
             "RADAR LOOKS BUSY. YOU GOT THIS.",
             "NO PRESSURE. ONLY 8 BILLION FANS.",
