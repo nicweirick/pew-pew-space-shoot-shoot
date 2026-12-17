@@ -71,6 +71,12 @@
     const ctx = heroCanvas.getContext('2d');
     const W = 360;
     const H = 540;
+    const overlayEl = document.getElementById('unit-demo-overlay');
+    const statusEl = document.getElementById('unit-demo-status');
+    const summaryEl = document.getElementById('unit-demo-summary');
+    const startBtn = document.getElementById('btn-start-mini-demo');
+    const sfxBtn = document.getElementById('btn-demo-sfx');
+
     const CRAB = [
       ['0100010', '0011100', '0111110', '1101011', '1111111', '1010101'],
       ['0100010', '1011101', '1111111', '1101011', '0111110', '0100010'],
@@ -79,19 +85,95 @@
       ['0001000', '0011100', '0110110', '1101011', '0110110', '0010100'],
       ['0001000', '0010100', '0111110', '1101011', '0101010', '1000001'],
     ];
+    const HEART = ['01100110', '11111111', '11111111', '01111110', '00111100', '00011000'];
     const ROCK = ['00111100', '01111110', '11100111', '11000011', '11001011', '11100111', '01111110', '00111000'];
 
+    let demoSfxEnabled = true;
+    let demoAudioCtx = null;
+    function getDemoAudio() {
+      if (!demoSfxEnabled) return null;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!demoAudioCtx && AC) demoAudioCtx = new AC();
+      if (demoAudioCtx && demoAudioCtx.state === 'suspended') demoAudioCtx.resume().catch(() => {});
+      return demoAudioCtx;
+    }
+    function demoSfx(kind) {
+      const ac = getDemoAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      if (kind === 'pew') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.06);
+        g.gain.setValueAtTime(0.045, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.connect(g).connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.07);
+      } else if (kind === 'boom') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(g).connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.16);
+      } else if (kind === 'od' || kind === 'win') {
+        osc.type = 'triangle';
+        const freqs = kind === 'win' ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 622.25, 783.99, 1046.5];
+        freqs.forEach((f, idx) => osc.frequency.setValueAtTime(f, now + idx * 0.06));
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(g).connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.36);
+      } else if (kind === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.22);
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(g).connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.25);
+      }
+    }
+
+    if (sfxBtn) {
+      sfxBtn.addEventListener('click', () => {
+        demoSfxEnabled = !demoSfxEnabled;
+        sfxBtn.textContent = demoSfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+      });
+    }
+
     const demo = {
+      mode: 'attract', // 'attract' | 'playing' | 'won' | 'gameover'
       time: 0,
       shipX: W / 2,
       targetX: W / 2,
-      userControlling: false,
       fireCd: 0,
-      score: 4820,
-      approval: 94,
-      wave: 6,
+      invuln: 0,
+      shield: false,
+      lives: 3,
+      score: 0,
+      approval: 78,
+      wave: 1,
+      waveDir: 1,
+      stepTimer: 0.45,
+      chainKey: null,
+      chainCount: 0,
+      odKey: null,
+      odTimer: 0,
       bannerTimer: 0,
+      bannerTitle: 'WAVE 1',
+      bannerSub: 'RED & AMBER',
+      bannerHex: '#E51923',
+      shake: 0,
+      hitFlash: 0,
+      droppedSpecial: false,
+      waveKills: 0,
       bullets: [],
+      enemyBullets: [],
+      powerups: [],
       particles: [],
       invaders: [],
       rocks: [],
@@ -102,36 +184,193 @@
       })),
     };
 
-    function populateDemoWave() {
+    const demoKeys = { left: false, right: false };
+    let demoPointerActive = false;
+    let demoPointerId = null;
+
+    function spawnDemoWave(waveNum, isAttract = false) {
       demo.invaders = [];
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 5; c++) {
-          const ch = CHANNELS[(demo.wave + r * 2 + c) % CHANNELS.length];
+      demo.enemyBullets = [];
+      demo.waveDir = 1;
+      demo.stepTimer = 0.44;
+      demo.waveKills = 0;
+      const cols = isAttract ? 5 : 6;
+      const rows = isAttract ? 3 : (waveNum === 1 ? 2 : 3);
+      const spacingX = isAttract ? 56 : 48;
+      const startX = W / 2 - ((cols - 1) * spacingX) / 2;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          let ch;
+          if (isAttract) {
+            ch = CHANNELS[(waveNum + r * 2 + c) % CHANNELS.length];
+          } else if (waveNum === 1) {
+            ch = r === 0 ? CHANNELS[1] : CHANNELS[0]; // Amber top, Red bottom
+          } else {
+            ch = r === 0 ? CHANNELS[5] : (r === 1 ? CHANNELS[2] : CHANNELS[3]); // Solar, Cyan, Green
+          }
           demo.invaders.push({
-            x: 68 + c * 56,
-            y: 92 + r * 44,
-            baseX: 68 + c * 56,
+            x: startX + c * spacingX,
+            y: 88 + r * 42,
+            key: ch.key,
             hex: ch.hex,
-            kind: r === 1 ? 'diamond' : 'crab',
-            phase: (r + c) * 0.7,
+            hp: (!isAttract && ch.key === 'amber') ? 2 : 1,
+            kind: (r % 2 === 1) ? 'diamond' : 'crab',
+            hitFlash: 0,
           });
         }
       }
-      demo.rocks = [
-        { x: 84, y: 240, vx: 22, vy: 36, hex: '#FFB000' },
-        { x: 274, y: 278, vx: -18, vy: 32, hex: '#00D8FF' },
-      ];
+      demo.rocks = isAttract
+        ? [
+            { x: 84, y: 240, vx: 22, vy: 36, hex: '#FFB000', hp: 2 },
+            { x: 274, y: 278, vx: -18, vy: 32, hex: '#00D8FF', hp: 2 },
+          ]
+        : [
+            { x: 76, y: 196, vx: 30, vy: 46, hex: waveNum === 1 ? '#FFB000' : '#00D8FF', hp: 2 },
+          ];
+      if (!isAttract) {
+        demo.bannerTimer = 1.5;
+        demo.bannerTitle = `DEMO WAVE ${waveNum}/2`;
+        demo.bannerSub = waveNum === 1 ? 'CHAIN 3 SAME-COLOR!' : 'WATCH FOR PEW PEW! DROP';
+        demo.bannerHex = waveNum === 1 ? '#E51923' : '#00D8FF';
+      }
     }
-    populateDemoWave();
+
+    function syncDemoOverlay() {
+      if (!overlayEl) return;
+      if (demo.mode === 'playing') {
+        overlayEl.classList.add('hidden');
+        overlayEl.classList.remove('centered');
+        return;
+      }
+      overlayEl.classList.remove('hidden');
+      if (demo.mode === 'attract') {
+        overlayEl.classList.remove('centered');
+        if (statusEl) statusEl.textContent = '2-WAVE MINI DEMO · PLAY RIGHT HERE';
+        if (summaryEl) summaryEl.hidden = true;
+        if (startBtn) startBtn.textContent = '▶ Play Mini Demo';
+      } else {
+        overlayEl.classList.add('centered');
+        const won = demo.mode === 'won';
+        if (statusEl) statusEl.textContent = won ? '★ MINI DEMO CLEARED!' : 'SHIP DOWN · DEMO OVER';
+        if (summaryEl) {
+          summaryEl.hidden = false;
+          summaryEl.innerHTML = `SCORE <strong>${demo.score}</strong> · EARTH <strong>${demo.approval}%</strong><br/>${
+            won ? 'Earth is impressed. Ready for 100+ waves?' : 'Minor hull dent. Try one more run!'
+          }`;
+        }
+        if (startBtn) startBtn.textContent = '↻ Play Demo Again';
+      }
+    }
+
+    function startMiniDemo() {
+      getDemoAudio();
+      demo.mode = 'playing';
+      demo.shipX = W / 2;
+      demo.targetX = W / 2;
+      demo.lives = 3;
+      demo.score = 0;
+      demo.approval = 78;
+      demo.wave = 1;
+      demo.invuln = 0.8;
+      demo.shield = false;
+      demo.chainKey = null;
+      demo.chainCount = 0;
+      demo.odKey = null;
+      demo.odTimer = 0;
+      demo.shake = 0;
+      demo.hitFlash = 0;
+      demo.droppedSpecial = false;
+      demo.bullets = [];
+      demo.enemyBullets = [];
+      demo.powerups = [];
+      demo.particles = [];
+      spawnDemoWave(1, false);
+      syncDemoOverlay();
+      demoSfx('od');
+    }
+
+    spawnDemoWave(6, true);
+    syncDemoOverlay();
+
+    if (startBtn) {
+      startBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startMiniDemo();
+      });
+    }
+
+    heroCanvas.addEventListener('pointerdown', (e) => {
+      if (demo.mode !== 'playing') {
+        startMiniDemo();
+        return;
+      }
+      e.preventDefault();
+      demoPointerActive = true;
+      demoPointerId = e.pointerId;
+      try { heroCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+      const rect = heroCanvas.getBoundingClientRect();
+      demo.targetX = Math.max(24, Math.min(W - 24, ((e.clientX - rect.left) / rect.width) * W));
+    });
 
     heroCanvas.addEventListener('pointermove', (e) => {
-      const rect = heroCanvas.getBoundingClientRect();
-      demo.targetX = Math.max(28, Math.min(W - 28, ((e.clientX - rect.left) / rect.width) * W));
-      demo.userControlling = true;
+      if (demo.mode !== 'playing') return;
+      if (demoPointerActive || e.pointerType === 'mouse') {
+        if (demoPointerActive) e.preventDefault();
+        const rect = heroCanvas.getBoundingClientRect();
+        demo.targetX = Math.max(24, Math.min(W - 24, ((e.clientX - rect.left) / rect.width) * W));
+      }
     });
-    heroCanvas.addEventListener('pointerleave', () => {
-      demo.userControlling = false;
+
+    function releaseDemoPointer(e) {
+      if (e.pointerId === demoPointerId) {
+        demoPointerActive = false;
+        demoPointerId = null;
+      }
+    }
+    heroCanvas.addEventListener('pointerup', releaseDemoPointer);
+    heroCanvas.addEventListener('pointercancel', releaseDemoPointer);
+
+    window.addEventListener('keydown', (e) => {
+      if (demo.mode !== 'playing') return;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { demoKeys.left = true; e.preventDefault(); }
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { demoKeys.right = true; e.preventDefault(); }
     });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') demoKeys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') demoKeys.right = false;
+    });
+
+    function addDemoBurst(x, y, hex, count = 10) {
+      for (let p = 0; p < count; p++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 45 + Math.random() * 135;
+        demo.particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.42, hex });
+      }
+    }
+
+    function damageDemoPlayer() {
+      if (demo.invuln > 0 || demo.mode !== 'playing') return;
+      if (demo.shield) {
+        demo.shield = false;
+        demo.invuln = 1.0;
+        demo.shake = 6;
+        addDemoBurst(demo.shipX, H - 64, '#00D8FF', 14);
+        demoSfx('od');
+        return;
+      }
+      demo.lives -= 1;
+      demo.approval = Math.max(20, demo.approval - 7);
+      demo.invuln = 1.4;
+      demo.shake = 9;
+      demo.hitFlash = 0.22;
+      addDemoBurst(demo.shipX, H - 64, '#E51923', 16);
+      demoSfx('hit');
+      if (demo.lives <= 0) {
+        demo.lives = 0;
+        demo.mode = 'gameover';
+        syncDemoOverlay();
+      }
+    }
 
     function drawDotSprite(matrix, cx, cy, step, r, color) {
       const rows = matrix.length;
@@ -159,62 +398,242 @@
       last = now;
       demo.time += dt;
 
-      if (!demo.userControlling) {
-        demo.targetX = W / 2 + Math.sin(demo.time * 1.45) * 110;
-      }
-      demo.shipX += (demo.targetX - demo.shipX) * Math.min(1, dt * 10);
-
-      demo.fireCd -= dt;
-      if (demo.fireCd <= 0) {
-        demo.fireCd = 0.22;
-        const odHex = CHANNELS[Math.floor(demo.time * 0.5) % CHANNELS.length].hex;
-        demo.bullets.push({ x: demo.shipX - 7, y: H - 102, vy: -440, hex: odHex });
-        demo.bullets.push({ x: demo.shipX + 7, y: H - 102, vy: -440, hex: odHex });
-      }
-
       for (const s of demo.stars) {
-        s.y += s.s * dt;
+        s.y += s.s * dt * (demo.mode === 'playing' ? 1.5 : 1.0);
         if (s.y > H) { s.y = -4; s.x = Math.random() * W; }
       }
 
-      const sway = Math.sin(demo.time * 1.6) * 26;
-      for (let bi = demo.bullets.length - 1; bi >= 0; bi--) {
-        const b = demo.bullets[bi];
-        b.y += b.vy * dt;
-        if (b.y < -12) { demo.bullets.splice(bi, 1); continue; }
-        let hit = false;
-        for (let ii = demo.invaders.length - 1; ii >= 0; ii--) {
-          const inv = demo.invaders[ii];
-          const ix = inv.baseX + sway;
-          if (Math.abs(b.x - ix) < 16 && Math.abs(b.y - inv.y) < 15) {
-            for (let p = 0; p < 10; p++) {
-              const ang = Math.random() * Math.PI * 2;
-              const spd = 40 + Math.random() * 120;
-              demo.particles.push({ x: ix, y: inv.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.45, hex: inv.hex });
+      if (demo.shake > 0) demo.shake = Math.max(0, demo.shake - dt * 36);
+      if (demo.hitFlash > 0) demo.hitFlash = Math.max(0, demo.hitFlash - dt);
+      if (demo.bannerTimer > 0) demo.bannerTimer = Math.max(0, demo.bannerTimer - dt);
+      if (demo.invuln > 0) demo.invuln = Math.max(0, demo.invuln - dt);
+
+      if (demo.mode === 'attract') {
+        demo.targetX = W / 2 + Math.sin(demo.time * 1.45) * 110;
+        demo.shipX += (demo.targetX - demo.shipX) * Math.min(1, dt * 10);
+        demo.fireCd -= dt;
+        if (demo.fireCd <= 0) {
+          demo.fireCd = 0.22;
+          const odHex = CHANNELS[Math.floor(demo.time * 0.5) % CHANNELS.length].hex;
+          demo.bullets.push({ x: demo.shipX - 7, y: H - 102, vx: 0, vy: -440, hex: odHex, pierce: 0 });
+          demo.bullets.push({ x: demo.shipX + 7, y: H - 102, vx: 0, vy: -440, hex: odHex, pierce: 0 });
+        }
+        const sway = Math.sin(demo.time * 1.6) * 24;
+        for (let bi = demo.bullets.length - 1; bi >= 0; bi--) {
+          const b = demo.bullets[bi];
+          b.y += b.vy * dt;
+          if (b.y < -12) { demo.bullets.splice(bi, 1); continue; }
+          for (let ii = demo.invaders.length - 1; ii >= 0; ii--) {
+            const inv = demo.invaders[ii];
+            if (Math.abs(b.x - (inv.x + sway)) < 16 && Math.abs(b.y - inv.y) < 15) {
+              addDemoBurst(inv.x + sway, inv.y, inv.hex, 9);
+              demo.invaders.splice(ii, 1);
+              demo.bullets.splice(bi, 1);
+              break;
             }
-            demo.invaders.splice(ii, 1);
-            demo.score += 30;
-            hit = true;
-            break;
           }
         }
-        if (hit) demo.bullets.splice(bi, 1);
+        if (demo.invaders.length === 0) {
+          demo.wave = (demo.wave % 10) + 1;
+          spawnDemoWave(demo.wave, true);
+        }
+        for (const rk of demo.rocks) {
+          rk.x += rk.vx * dt;
+          rk.y += rk.vy * dt;
+          if (rk.x < 24 || rk.x > W - 24) rk.vx *= -1;
+          if (rk.y > H - 70) { rk.y = 70; rk.x = 40 + Math.random() * (W - 80); }
+        }
+      } else if (demo.mode === 'playing') {
+        if (demoKeys.left) demo.targetX = Math.max(24, demo.targetX - 270 * dt);
+        if (demoKeys.right) demo.targetX = Math.min(W - 24, demo.targetX + 270 * dt);
+        demo.shipX += (demo.targetX - demo.shipX) * Math.min(1, dt * 18);
+
+        if (demo.odTimer > 0) {
+          demo.odTimer -= dt;
+          if (demo.odTimer <= 0) { demo.odKey = null; demo.odTimer = 0; }
+        }
+
+        // Player Auto-Pew (adapts to active Overdrive!)
+        demo.fireCd -= dt;
+        if (demo.fireCd <= 0) {
+          const odCh = demo.odKey ? CHANNELS.find((c) => c.key === demo.odKey) : null;
+          if (demo.odKey === 'red') {
+            demo.fireCd = 0.11;
+            demo.bullets.push({ x: demo.shipX - 7, y: H - 78, vx: 0, vy: -520, hex: odCh.hex, pierce: 0 });
+            demo.bullets.push({ x: demo.shipX + 7, y: H - 78, vx: 0, vy: -520, hex: odCh.hex, pierce: 0 });
+          } else if (demo.odKey === 'amber') {
+            demo.fireCd = 0.19;
+            demo.bullets.push({ x: demo.shipX, y: H - 80, vx: 0, vy: -560, hex: odCh.hex, pierce: 2 });
+          } else if (demo.odKey === 'cyan' || demo.odKey === 'solar') {
+            demo.fireCd = 0.18;
+            [-115, 0, 115].forEach((vx) => demo.bullets.push({ x: demo.shipX, y: H - 78, vx, vy: -480, hex: odCh.hex, pierce: 0 }));
+          } else if (demo.odKey === 'green') {
+            demo.fireCd = 0.18;
+            demo.bullets.push({ x: demo.shipX - 8, y: H - 78, vx: -50, vy: -450, hex: odCh.hex, pierce: 0, homing: true });
+            demo.bullets.push({ x: demo.shipX + 8, y: H - 78, vx: 50, vy: -450, hex: odCh.hex, pierce: 0, homing: true });
+          } else {
+            demo.fireCd = 0.22;
+            demo.bullets.push({ x: demo.shipX, y: H - 80, vx: 0, vy: -480, hex: '#FFFFFF', pierce: 0 });
+          }
+          demoSfx('pew');
+        }
+
+        // Invader march + firing
+        demo.stepTimer -= dt;
+        if (demo.stepTimer <= 0 && demo.invaders.length > 0) {
+          demo.stepTimer = Math.max(0.2, 0.42 - (12 - Math.min(12, demo.invaders.length)) * 0.015);
+          const stepX = 11 * demo.waveDir;
+          const hitEdge = demo.invaders.some((i) => i.x + stepX < 24 || i.x + stepX > W - 24);
+          if (hitEdge) {
+            demo.waveDir *= -1;
+            demo.invaders.forEach((i) => { i.y += 14; });
+          } else {
+            demo.invaders.forEach((i) => { i.x += stepX; });
+          }
+          if (demo.enemyBullets.length < 4 && Math.random() < 0.34) {
+            const shooter = demo.invaders[Math.floor(Math.random() * demo.invaders.length)];
+            demo.enemyBullets.push({ x: shooter.x, y: shooter.y + 12, vx: 0, vy: 190 + demo.wave * 20, hex: shooter.hex });
+          }
+        }
+
+        // Move bullets & check collisions
+        for (let bi = demo.bullets.length - 1; bi >= 0; bi--) {
+          const b = demo.bullets[bi];
+          if (b.homing && demo.invaders.length > 0) {
+            const t = demo.invaders[0];
+            const dx = t.x - b.x;
+            const dy = t.y - b.y;
+            const len = Math.hypot(dx, dy) || 1;
+            b.vx += ((dx / len) * 420 - b.vx) * Math.min(1, dt * 8);
+            b.vy += (Math.min(-180, (dy / len) * 420) - b.vy) * Math.min(1, dt * 8);
+          }
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.y < -14 || b.x < -14 || b.x > W + 14) { demo.bullets.splice(bi, 1); continue; }
+
+          let remove = false;
+          for (let ii = demo.invaders.length - 1; ii >= 0; ii--) {
+            const inv = demo.invaders[ii];
+            if (Math.abs(b.x - inv.x) < 16 && Math.abs(b.y - inv.y) < 15) {
+              inv.hp -= 1;
+              inv.hitFlash = 0.08;
+              if (inv.hp <= 0) {
+                demo.score += 40;
+                demo.waveKills += 1;
+                addDemoBurst(inv.x, inv.y, inv.hex, 12);
+                demoSfx('boom');
+
+                // Color-Chain Overdrive (3x same color!)
+                if (!demo.odKey) {
+                  if (demo.chainKey === inv.key) demo.chainCount += 1;
+                  else { demo.chainKey = inv.key; demo.chainCount = 1; }
+                  if (demo.chainCount >= 3) {
+                    demo.odKey = inv.key;
+                    demo.odTimer = 6.5;
+                    demo.chainCount = 0;
+                    demo.chainKey = null;
+                    demo.approval = Math.min(100, demo.approval + 4);
+                    const ch = CHANNELS.find((c) => c.key === inv.key);
+                    demo.bannerTimer = 1.1;
+                    demo.bannerTitle = `${ch.name} ${ch.role}!`;
+                    demo.bannerSub = '3× COLOR OVERDRIVE';
+                    demo.bannerHex = ch.hex;
+                    demoSfx('od');
+                  }
+                }
+
+                // Guaranteed ultra-rare PEW PEW! Super Overcharge drop in Wave 2!
+                if (demo.wave === 2 && !demo.droppedSpecial && demo.waveKills >= 4) {
+                  demo.droppedSpecial = true;
+                  demo.powerups.push({ x: inv.x, y: inv.y, vy: 76, type: 'pewpew', pulse: 0 });
+                }
+                demo.invaders.splice(ii, 1);
+              }
+              if (b.pierce > 0) b.pierce -= 1;
+              else { remove = true; break; }
+            }
+          }
+          if (!remove) {
+            for (let ri = demo.rocks.length - 1; ri >= 0; ri--) {
+              const rk = demo.rocks[ri];
+              if (Math.hypot(b.x - rk.x, b.y - rk.y) < 18) {
+                rk.hp -= 1;
+                if (rk.hp <= 0) {
+                  demo.score += 30;
+                  addDemoBurst(rk.x, rk.y, rk.hex, 12);
+                  demoSfx('boom');
+                  demo.rocks.splice(ri, 1);
+                }
+                remove = true;
+                break;
+              }
+            }
+          }
+          if (remove) demo.bullets.splice(bi, 1);
+        }
+
+        // Enemy bullets & rocks vs player
+        for (let i = demo.enemyBullets.length - 1; i >= 0; i--) {
+          const eb = demo.enemyBullets[i];
+          eb.y += eb.vy * dt;
+          if (eb.y > H + 12) { demo.enemyBullets.splice(i, 1); continue; }
+          if (Math.abs(eb.x - demo.shipX) < 12 && Math.abs(eb.y - (H - 64)) < 14) {
+            demo.enemyBullets.splice(i, 1);
+            damageDemoPlayer();
+          }
+        }
+        for (let i = demo.rocks.length - 1; i >= 0; i--) {
+          const rk = demo.rocks[i];
+          rk.x += rk.vx * dt;
+          rk.y += rk.vy * dt;
+          if (rk.x < 22 || rk.x > W - 22) rk.vx *= -1;
+          if (rk.y > H + 20) { rk.y = -18; rk.x = 36 + Math.random() * (W - 72); }
+          if (Math.hypot(rk.x - demo.shipX, rk.y - (H - 64)) < 20) {
+            addDemoBurst(rk.x, rk.y, rk.hex, 12);
+            demo.rocks.splice(i, 1);
+            damageDemoPlayer();
+          }
+        }
+
+        // Special PEW PEW! power-up pickup
+        for (let i = demo.powerups.length - 1; i >= 0; i--) {
+          const pw = demo.powerups[i];
+          pw.y += pw.vy * dt;
+          pw.pulse += dt * 9;
+          if (pw.y > H + 16) { demo.powerups.splice(i, 1); continue; }
+          if (Math.hypot(pw.x - demo.shipX, pw.y - (H - 64)) < 26) {
+            demo.powerups.splice(i, 1);
+            demo.odKey = 'solar';
+            demo.odTimer = 7.5;
+            demo.shield = true;
+            demo.enemyBullets = [];
+            demo.approval = Math.min(100, demo.approval + 8);
+            demo.shake = 7;
+            demo.bannerTimer = 1.6;
+            demo.bannerTitle = 'PEW PEW!';
+            demo.bannerSub = 'SUPER OVERCHARGE!';
+            demo.bannerHex = '#FF5E1A';
+            addDemoBurst(demo.shipX, H - 64, '#FF5E1A', 20);
+            demoSfx('win');
+          }
+        }
+
+        // Wave progression -> 2-wave clear!
+        if (demo.invaders.length === 0) {
+          demo.approval = Math.min(100, demo.approval + 8);
+          if (demo.wave < 2) {
+            demo.wave = 2;
+            spawnDemoWave(2, false);
+            demoSfx('od');
+          } else {
+            demo.score += 500;
+            demo.mode = 'won';
+            demoSfx('win');
+            syncDemoOverlay();
+          }
+        }
       }
 
-      if (demo.invaders.length === 0) {
-        demo.wave += 1;
-        demo.bannerTimer = 1.4;
-        demo.approval = Math.min(100, demo.approval + 1);
-        populateDemoWave();
-      }
-      if (demo.bannerTimer > 0) demo.bannerTimer = Math.max(0, demo.bannerTimer - dt);
-
-      for (const rk of demo.rocks) {
-        rk.x += rk.vx * dt;
-        rk.y += rk.vy * dt;
-        if (rk.x < 24 || rk.x > W - 24) rk.vx *= -1;
-        if (rk.y > H - 70) { rk.y = 70; rk.x = 40 + Math.random() * (W - 80); }
-      }
       for (let i = demo.particles.length - 1; i >= 0; i--) {
         const pt = demo.particles[i];
         pt.x += pt.vx * dt;
@@ -224,11 +643,14 @@
       }
 
       // Render OLED Frame
+      ctx.save();
       const pal = PALETTES[activePaletteKey];
       ctx.fillStyle = pal.bg;
       ctx.fillRect(0, 0, W, H);
+      if (demo.shake > 0) {
+        ctx.translate((Math.random() - 0.5) * demo.shake, (Math.random() - 0.5) * demo.shake);
+      }
 
-      // Subtle LED dot matrix backplane
       ctx.fillStyle = 'rgba(255,255,255,0.04)';
       ctx.beginPath();
       for (let y = 8; y < H; y += 12) {
@@ -243,6 +665,10 @@
         ctx.fillStyle = 'rgba(0,0,0,0.24)';
         for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
       }
+      if (demo.hitFlash > 0) {
+        ctx.fillStyle = `rgba(229,25,35,${demo.hitFlash * 0.55})`;
+        ctx.fillRect(0, 0, W, H);
+      }
 
       ctx.fillStyle = 'rgba(245,245,245,0.25)';
       for (const s of demo.stars) {
@@ -251,12 +677,25 @@
         ctx.fill();
       }
 
-      const animFrame = Math.floor(demo.time * 2.5) % 2;
+      const af = Math.floor(demo.time * 2.5) % 2;
+      const sway = demo.mode === 'attract' ? Math.sin(demo.time * 1.6) * 24 : 0;
       for (const inv of demo.invaders) {
-        drawDotSprite(inv.kind === 'diamond' ? DIAMOND[animFrame] : CRAB[animFrame], inv.baseX + sway, inv.y, 3.2, 1.35, inv.hex);
+        if (inv.hitFlash > 0) inv.hitFlash = Math.max(0, inv.hitFlash - dt);
+        const col = inv.hitFlash > 0 ? '#FFFFFF' : inv.hex;
+        drawDotSprite(inv.kind === 'diamond' ? DIAMOND[af] : CRAB[af], inv.x + sway, inv.y, 3.2, 1.35, col);
       }
       for (const rk of demo.rocks) {
         drawDotSprite(ROCK, rk.x, rk.y, 3.2, 1.3, rk.hex);
+      }
+      for (const pw of demo.powerups) {
+        const r = 8 + Math.sin(pw.pulse) * 1.6;
+        ctx.strokeStyle = CHANNELS[Math.floor(demo.time * 12) % CHANNELS.length].hex;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(pw.x, pw.y, r + 3, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#FF5E1A';
+        ctx.beginPath(); ctx.arc(pw.x, pw.y, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.arc(pw.x, pw.y, 2, 0, Math.PI * 2); ctx.fill();
       }
       for (const b of demo.bullets) {
         ctx.fillStyle = '#FFFFFF';
@@ -264,59 +703,98 @@
         ctx.fillStyle = b.hex;
         ctx.fillRect(b.x - 1.8, b.y + 1, 3.6, 4);
       }
+      for (const eb of demo.enemyBullets) {
+        ctx.fillStyle = eb.hex;
+        ctx.fillRect(eb.x - 2, eb.y - 5, 4, 10);
+      }
       for (const pt of demo.particles) {
-        ctx.globalAlpha = Math.max(0, pt.life / 0.45);
+        ctx.globalAlpha = Math.max(0, pt.life / 0.42);
         ctx.fillStyle = pt.hex;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 2, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 2, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
 
-      // Player Light-Wing Ship
-      ctx.save();
-      ctx.translate(demo.shipX, H - 86);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.moveTo(0, -15);
-      ctx.lineTo(13, 6);
-      ctx.lineTo(8, 11);
-      ctx.lineTo(0, 5);
-      ctx.lineTo(-8, 11);
-      ctx.lineTo(-13, 6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#E51923';
-      ctx.fillRect(-1.5, -11, 3, 14);
-      ctx.restore();
-
-      // Minimal HUD telemetry
-      ctx.fillStyle = '#F5F4F0';
-      ctx.font = '700 13px "JetBrains Mono", monospace';
-      ctx.textAlign = 'left';
-      ctx.fillText(String(demo.score), 18, 30);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#39FF14';
-      ctx.fillText(`EARTH ${demo.approval}%`, W - 18, 30);
-
-      if (demo.bannerTimer > 0) {
+      // Player Ship (blinks briefly while invulnerable)
+      const shipY = demo.mode === 'attract' ? H - 86 : H - 64;
+      if (demo.mode !== 'gameover' && !(demo.invuln > 0 && Math.floor(demo.time * 18) % 2 === 0)) {
         ctx.save();
-        ctx.globalAlpha = Math.min(1, demo.bannerTimer * 1.4);
-        ctx.fillStyle = 'rgba(0,0,0,0.8)';
-        ctx.fillRect(46, H / 2 - 42, W - 92, 74);
-        ctx.strokeStyle = '#FF5E1A';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(46, H / 2 - 42, W - 92, 74);
+        ctx.translate(demo.shipX, shipY);
+        if (demo.shield) {
+          ctx.strokeStyle = '#00D8FF';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+        }
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '700 26px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('PEW PEW!', W / 2, H / 2 - 4);
-        ctx.fillStyle = '#FF5E1A';
-        ctx.font = '700 11px "JetBrains Mono", monospace';
-        ctx.fillText('SUPER OVERCHARGE', W / 2, H / 2 + 18);
+        ctx.beginPath();
+        ctx.moveTo(0, -15); ctx.lineTo(13, 6); ctx.lineTo(8, 11);
+        ctx.lineTo(0, 5); ctx.lineTo(-8, 11); ctx.lineTo(-13, 6);
+        ctx.closePath(); ctx.fill();
+        const spine = demo.odKey ? CHANNELS.find((c) => c.key === demo.odKey).hex : '#E51923';
+        ctx.fillStyle = spine;
+        ctx.fillRect(-1.5, -11, 3, 14);
         ctx.restore();
       }
 
+      // Top HUD: Score, 3x Chain Pips / Overdrive Bar, 3 Pixel Hearts, Earth Approval
+      ctx.fillStyle = '#F5F4F0';
+      ctx.font = '700 13px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(String(demo.mode === 'attract' ? 4820 : demo.score), 16, 28);
+
+      if (demo.mode === 'playing') {
+        for (let i = 0; i < 3; i++) {
+          drawDotSprite(HEART, W - 22 - (2 - i) * 20, 24, 1.8, 0.85, i < demo.lives ? '#FFFFFF' : 'rgba(255,255,255,0.22)');
+        }
+        // Center chain pips or overdrive bar
+        if (demo.odKey) {
+          const odCh = CHANNELS.find((c) => c.key === demo.odKey);
+          ctx.fillStyle = 'rgba(255,255,255,0.16)';
+          ctx.fillRect(W / 2 - 32, 22, 64, 4);
+          ctx.fillStyle = odCh.hex;
+          ctx.fillRect(W / 2 - 32, 22, 64 * Math.min(1, demo.odTimer / 7.5), 4);
+        } else {
+          const cc = demo.chainKey ? CHANNELS.find((c) => c.key === demo.chainKey) : null;
+          for (let i = 0; i < 3; i++) {
+            const px = W / 2 - 14 + i * 14;
+            ctx.beginPath(); ctx.arc(px, 24, 3.6, 0, Math.PI * 2);
+            if (cc && i < demo.chainCount) { ctx.fillStyle = cc.hex; ctx.fill(); }
+            else { ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.4; ctx.stroke(); }
+          }
+        }
+        ctx.textAlign = 'left';
+        ctx.fillStyle = demo.approval >= 85 ? '#39FF14' : 'rgba(245,244,240,0.65)';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText(`EARTH ${demo.approval}%`, 16, H - 14);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = 'rgba(245,244,240,0.45)';
+        ctx.fillText(`WAVE ${demo.wave}/2`, W - 16, H - 14);
+      } else {
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#39FF14';
+        ctx.fillText(`EARTH 94%`, W - 16, 28);
+      }
+
+      if (demo.bannerTimer > 0 && demo.mode === 'playing') {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, demo.bannerTimer * 1.4);
+        ctx.fillStyle = 'rgba(0,0,0,0.82)';
+        ctx.fillRect(36, H / 2 - 42, W - 72, 74);
+        ctx.strokeStyle = demo.bannerHex;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(36, H / 2 - 42, W - 72, 74);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 24px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(demo.bannerTitle, W / 2, H / 2 - 4);
+        ctx.fillStyle = demo.bannerHex;
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText(demo.bannerSub, W / 2, H / 2 + 18);
+        ctx.restore();
+      }
+
+      ctx.restore();
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);

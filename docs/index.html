@@ -115,19 +115,26 @@
           </div>
         </div>
 
-        <!-- LIVE INTERACTIVE OLED ARCADE UNIT -->
-        <div class="hardware-unit" aria-label="Interactive OLED hardware preview">
+        <!-- LIVE PLAYABLE MINI DEMO OLED ARCADE UNIT -->
+        <div class="hardware-unit" aria-label="Playable mini OLED arcade demo">
           <div class="unit-topbar">
             <span class="unit-model">
               <span class="unit-rec-dot" aria-hidden="true"></span>
-              AP-01 MATRIX UNIT
+              AP-01 PLAYABLE DEMO
             </span>
             <span id="unit-palette-readout">MIDNIGHT OLED</span>
           </div>
 
           <div class="unit-screen-bezel">
-            <canvas id="hero-demo-canvas" width="360" height="540" aria-label="Live dot-matrix gameplay preview — move pointer to steer"></canvas>
-            <a href="./play/" id="unit-launch-full" class="unit-screen-overlay-btn">Launch Full Arcade →</a>
+            <canvas id="hero-demo-canvas" width="360" height="540" aria-label="Playable mini dot-matrix arcade demo — drag or use arrow keys to steer"></canvas>
+            <div id="unit-demo-overlay" class="unit-demo-overlay">
+              <div id="unit-demo-status" class="unit-demo-status">2-WAVE MINI DEMO · DRAG OR MOVE TO STEER</div>
+              <div id="unit-demo-summary" class="unit-demo-summary" hidden></div>
+              <div class="unit-demo-actions">
+                <button type="button" id="btn-start-mini-demo" class="unit-screen-overlay-btn">▶ Play Mini Demo</button>
+                <a href="./play/" id="unit-launch-full" class="unit-screen-overlay-btn secondary">Full Arcade →</a>
+              </div>
+            </div>
           </div>
 
           <div class="hardware-palette-bar" role="group" aria-label="Pocket Hardware Display Modes">
@@ -135,6 +142,11 @@
             <button type="button" class="palette-switch" data-palette="amberCRT">1982 CRT</button>
             <button type="button" class="palette-switch" data-palette="dotLCD">DOT LCD</button>
             <button type="button" class="palette-switch" data-palette="starkGlyph">GLYPH</button>
+          </div>
+
+          <div class="unit-hint-bar">
+            <span id="unit-controls-hint">DRAG / MOUSE / ARROWS · AUTO-PEW</span>
+            <button type="button" id="btn-demo-sfx" class="mono" style="font-size:0.62rem; color:var(--text-secondary);">SFX: ON</button>
           </div>
         </div>
       </div>
