@@ -15,9 +15,20 @@ public struct SettingsSheetView: View {
     public var body: some View {
         NavigationStack {
             Form {
-                Section("AUDIO") {
-                    Toggle("Techno Soundtrack (BGM)", isOn: $settings.musicEnabled)
+                Section("AUDIO & SYNTH") {
+                    Toggle("Live Synth Soundtrack (BGM)", isOn: $settings.musicEnabled)
                     if settings.musicEnabled {
+                        Picker("Synth Genre", selection: $settings.synthGenre) {
+                            ForEach(SynthGenre.allCases) { genre in
+                                Text(genre.displayName).tag(genre)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        Text(settings.synthGenre.subtitle)
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(.secondary)
+
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Text("Music Volume")

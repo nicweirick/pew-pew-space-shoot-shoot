@@ -54,7 +54,16 @@ public struct WatchGameView: View {
             // Minimal wrist overlay bar on Title / Paused / Game Over screens
             if engine.mode == .title || engine.mode == .paused || engine.mode == .gameover {
                 VStack(spacing: 5) {
-                    if engine.mode == .paused {
+                    if engine.mode == .title || engine.mode == .gameover {
+                        Button {
+                            engine.startGame(mode: .blitz)
+                        } label: {
+                            Label("60S BLITZ · 2× ★", systemImage: "bolt.fill")
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(LEDChannel.solar.color)
+                    } else if engine.mode == .paused {
                         Button {
                             watchSync.sendRunHandoff(engine.makeHandoffSnapshot())
                             handoffSentToast = true

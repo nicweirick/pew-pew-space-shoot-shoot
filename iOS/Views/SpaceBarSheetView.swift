@@ -6,11 +6,14 @@ import SwiftUI
 public struct SpaceBarSheetView: View {
     public let store: PersistenceStore
     @Bindable public var settings: GameSettings
+    public var onStartDare: ((String) -> Void)?
     @Environment(\.dismiss) private var dismiss
+    @State private var dareInput: String = ""
 
-    public init(store: PersistenceStore, settings: GameSettings = GameSettings()) {
+    public init(store: PersistenceStore, settings: GameSettings = GameSettings(), onStartDare: ((String) -> Void)? = nil) {
         self.store = store
         self.settings = settings
+        self.onStartDare = onStartDare
     }
 
     private var system: TrophySystem { settings.trophySystem }
@@ -27,30 +30,45 @@ public struct SpaceBarSheetView: View {
                     }
                     .pickerStyle(.segmented)
 
-                    // Pilot Inventory Strip
-                    HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(system.preFlightLabel)
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(.white.opacity(0.5))
-                            if let equipped = store.equippedCocktail {
-                                Text("\(equipped.displayShortName(for: system)) · \(equipped.perkTitle)")
-                                    .font(.system(.caption, design: .monospaced).weight(.bold))
-                                    .foregroundStyle(equipped.liquidColor)
-                            } else {
-                                Text("NONE EQUIPPED (TAP UNLOCKED \(system.singularNoun))")
-                                    .font(.system(.caption2, design: .monospaced))
-                                    .foregroundStyle(.white.opacity(0.6))
+                    // Pilot Inventory & 2-Slot Fusion Mixer Strip
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(store.activeFusion != nil ? (system == .elements ? "COSMIC FORGE ALLOY" : "SPACE SHAKER FUSION") : system.preFlightLabel)
+                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                    .foregroundStyle(.white.opacity(0.5))
+                                if let fusion = store.activeFusion {
+                                    Text(fusion.displayName(for: system))
+                                        .font(.system(.caption, design: .monospaced).weight(.bold))
+                                        .foregroundStyle(LEDChannel.magenta.color)
+                                    Text(fusion.quip)
+                                        .font(.system(size: 9.5, design: .monospaced))
+                                        .foregroundStyle(.white.opacity(0.75))
+                                } else if let equipped = store.equippedCocktail {
+                                    Text("\(equipped.displayShortName(for: system)) · \(equipped.perkTitle)")
+                                        .font(.system(.caption, design: .monospaced).weight(.bold))
+                                        .foregroundStyle(equipped.liquidColor)
+                                    Text("TAP A 2ND \(system.singularNoun) TO MIX!")
+                                        .font(.system(size: 9, design: .monospaced))
+                                        .foregroundStyle(.white.opacity(0.5))
+                                } else {
+                                    Text("TAP UP TO 2 UNLOCKED \(system.pluralNoun) TO MIX")
+                                        .font(.system(.caption2, design: .monospaced))
+                                        .foregroundStyle(.white.opacity(0.6))
+                                }
                             }
-                        }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 3) {
-                            Text("STAR DUST")
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(.white.opacity(0.5))
-                            Text("\(store.starDust) ★")
-                                .font(.system(.caption, design: .monospaced).weight(.bold))
-                                .foregroundStyle(LEDChannel.amber.color)
+                            Spacer()
+                            VStack(alignment: .trailing, spacing: 3) {
+                                Text("STAR DUST")
+                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                    .foregroundStyle(.white.opacity(0.5))
+                                Text("\(store.starDust) ★")
+                                    .font(.system(.caption, design: .monospaced).weight(.bold))
+                                    .foregroundStyle(LEDChannel.amber.color)
+                                Text("MIXES \(store.discoveredFusions.count)/\(TrophyFusion.secretRecipes.count)")
+                                    .font(.system(size: 9, design: .monospaced))
+                                    .foregroundStyle(.white.opacity(0.5))
+                            }
                         }
                     }
                     .padding(14)
@@ -60,8 +78,79 @@ public struct SpaceBarSheetView: View {
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
+                            .strokeBorder(store.activeFusion != nil ? LEDChannel.magenta.color.opacity(0.6) : Color.white.opacity(0.1), lineWidth: 1)
                     )
+
+                    // Cross-Platform Dare Seed Launcher (iPhone <-> Android)
+                    if let onStartDare {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("DARE A FRIEND · CROSS-PLATFORM SEED")
+                                .font(.system(.caption2, design: .monospaced).weight(.semibold))
+                                .foregroundStyle(.white.opacity(0.6))
+                            HStack(spacing: 8) {
+                                TextField("PEW-7K2M", text: $dareInput)
+                                    .font(.system(.caption, design: .monospaced).weight(.bold))
+                                    .textInputAutocapitalization(.characters)
+                                    .autocorrectionDisabled()
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 9)
+                                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.08)))
+                                Button("PLAY SEED") {
+                                    let code = DareSeedHelper.normalize(dareInput.isEmpty ? DareSeedHelper.randomCode() : dareInput)
+                                    dismiss()
+                                    onStartDare(code)
+                                }
+                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .foregroundStyle(.black)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 9)
+                                .background(Capsule().fill(LEDChannel.amber.color))
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    // Unlockable Pocket Hardware Display Modes (4 Palettes via Star Dust!)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("POCKET HARDWARE DISPLAY MODES")
+                            .font(.system(.caption2, design: .monospaced).weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.6))
+
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                            ForEach(DisplayPalette.allCases) { pal in
+                                let unlocked = store.isUnlocked(pal)
+                                let selected = store.selectedPalette == pal
+                                Button {
+                                    if unlocked { store.selectPalette(pal) }
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        Circle()
+                                            .fill(pal.previewColor)
+                                            .frame(width: 10, height: 10)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(pal.name)
+                                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                                .foregroundStyle(unlocked ? .white : .white.opacity(0.35))
+                                                .lineLimit(1)
+                                            Text(selected ? "ACTIVE" : (unlocked ? pal.subtitle : "\(pal.dustCost) ★ DUST"))
+                                                .font(.system(size: 8.5, design: .monospaced))
+                                                .foregroundStyle(selected ? pal.previewColor : .white.opacity(0.45))
+                                                .lineLimit(1)
+                                        }
+                                        Spacer()
+                                    }
+                                    .padding(10)
+                                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(pal.backgroundColor))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .strokeBorder(selected ? pal.previewColor : Color.white.opacity(0.1), lineWidth: selected ? 1.6 : 1)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(!unlocked)
+                            }
+                        }
+                    }
 
                     // Ship Hangar (4 Unlockable Dot-Matrix Silhouettes)
                     VStack(alignment: .leading, spacing: 10) {
@@ -110,9 +199,9 @@ public struct SpaceBarSheetView: View {
                         }
                     }
 
-                    // Space Bar / Element Vault Cabinet (Tap unlocked trophy to equip Pre-Flight Perk!)
+                    // Space Bar / Element Vault Cabinet (Tap up to 2 unlocked trophies to MIX!)
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("\(system.cabinetTitle) · TAP UNLOCKED \(system.singularNoun) TO EQUIP")
+                        Text("\(system.cabinetTitle) · TAP UP TO 2 TO MIX")
                             .font(.system(.caption2, design: .monospaced).weight(.semibold))
                             .foregroundStyle(.white.opacity(0.6))
 
@@ -120,14 +209,16 @@ public struct SpaceBarSheetView: View {
                             ForEach(SpaceCocktail.menu) { drink in
                                 let count = store.count(for: drink)
                                 let unlocked = count > 0
-                                let equipped = store.equippedCocktailID == drink.id
+                                let isSlot1 = store.equippedCocktailID == drink.id
+                                let isSlot2 = store.secondaryCocktailID == drink.id
+                                let equipped = isSlot1 || isSlot2
                                 Button {
                                     if unlocked { store.equipCocktail(drink) }
                                 } label: {
                                     VStack(spacing: 6) {
                                         HStack {
                                             if equipped {
-                                                Text("ACTIVE")
+                                                Text(isSlot1 ? "MIX 1" : "MIX 2")
                                                     .font(.system(size: 8.5, weight: .bold, design: .monospaced))
                                                     .foregroundStyle(.black)
                                                     .padding(.horizontal, 6)

@@ -302,12 +302,41 @@
         <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-white/[0.04] border border-white/10">
           <div class="min-w-0">
             <div id="hangar-pre-label" class="text-xs text-white/50">PRE-FLIGHT DRINK</div>
-            <div id="hangar-equipped" class="text-xs font-semibold truncate text-white/60">NONE (TAP UNLOCKED DRINK)</div>
+            <div id="hangar-equipped" class="text-xs font-semibold truncate text-white/60">NONE (TAP UP TO 2 TO MIX)</div>
+            <div id="hangar-fusion-quip" class="hidden text-xs text-white/55 truncate"></div>
           </div>
           <div class="text-right shrink-0">
             <div class="text-xs text-white/50">STAR DUST</div>
             <div id="hangar-dust" class="text-xs font-bold tabular-nums" style="color:#FFB000;">0 ★</div>
+            <div id="hangar-mix-count" class="text-xs text-white/45 tabular-nums">MIXES 0/12</div>
           </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <div class="text-xs tracking-[0.14em] uppercase text-white/50">DARE A FRIEND · SEED CODE</div>
+          <div class="flex items-center gap-1.5">
+            <input
+              id="dare-code-input"
+              type="text"
+              maxlength="8"
+              placeholder="PEW-7K2M"
+              aria-label="Enter Dare Seed Code"
+              class="flex-1 min-w-0 px-3 py-1.5 rounded-xl text-xs font-mono uppercase tracking-wider bg-white/[0.07] border border-white/15 text-white placeholder:text-white/35 outline-none"
+            />
+            <button
+              id="btn-play-dare"
+              type="button"
+              class="control-pill px-3 py-1.5 rounded-full text-xs font-mono font-semibold text-[#111111] cursor-pointer shrink-0"
+              style="background:#FFB000;"
+            >
+              PLAY SEED
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <div class="text-xs tracking-[0.14em] uppercase text-white/50">POCKET HARDWARE DISPLAYS</div>
+          <div id="hangar-palette-grid" class="grid grid-cols-2 gap-2"></div>
         </div>
 
         <div class="flex flex-col gap-2">
@@ -316,7 +345,7 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <div id="hangar-shelf-label" class="text-xs tracking-[0.14em] uppercase text-white/50">SPACE BAR PERKS (TAP UNLOCKED)</div>
+          <div id="hangar-shelf-label" class="text-xs tracking-[0.14em] uppercase text-white/50">SPACE BAR · TAP UP TO 2 TO MIX</div>
           <div id="hangar-bar-grid" class="grid grid-cols-2 gap-2"></div>
         </div>
       </section>
@@ -347,41 +376,49 @@
           type="button"
           class="control-pill w-full py-2.5 rounded-full text-xs font-mono font-semibold tracking-wider uppercase bg-[#F5F5F5] text-[#111111] cursor-pointer"
         >
-          COPY RECEIPT TEXT
+          COPY RECEIPT &amp; DARE LINK
         </button>
       </section>
     </div>
 
     <!-- Compact Color-Chain Overdrive & Endless Info Footer -->
     <footer class="w-full flex flex-col gap-2 px-1 text-xs font-mono text-[var(--muted-foreground)]">
-      <div class="w-full flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5">
+      <div class="w-full flex items-center justify-between gap-1.5 flex-wrap">
+        <div class="flex items-center gap-1">
           <button
             id="btn-autofire"
             type="button"
-            class="control-pill px-2.5 py-1 rounded-full text-xs font-mono border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--foreground)] cursor-pointer"
+            class="control-pill px-2 py-1 rounded-full text-xs font-mono border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--foreground)] cursor-pointer"
             title="Toggle automatic shooting"
           >
-            AUTO-PEW: ON
+            AUTO: ON
           </button>
           <button
             id="btn-daily"
             type="button"
-            class="control-pill px-2.5 py-1 rounded-full text-xs font-mono border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--foreground)] cursor-pointer tabular-nums"
+            class="control-pill px-2 py-1 rounded-full text-xs font-mono border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--foreground)] cursor-pointer tabular-nums"
             title="Launch Today's Shared Daily Planet Defense Seed"
           >
             DAILY
           </button>
           <button
+            id="btn-blitz"
+            type="button"
+            class="control-pill px-2 py-1 rounded-full text-xs font-mono border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--foreground)] cursor-pointer"
+            title="60-Second Coffee Blitz · 2× Star Dust!"
+          >
+            60S BLITZ
+          </button>
+          <button
             id="btn-receipt"
             type="button"
-            class="hidden control-pill px-2.5 py-1 rounded-full text-xs font-mono border border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)] cursor-pointer"
+            class="hidden control-pill px-2 py-1 rounded-full text-xs font-mono border border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)] cursor-pointer"
             title="View & Share Dot-Matrix Mission Receipt"
           >
             RECEIPT
           </button>
         </div>
-        <div id="led-strip" class="flex items-center gap-1.5" title="Same-color kills trigger Color-Chain Overdrive (10 Display-P3 LED Channels)">
+        <div id="led-strip" class="flex items-center gap-1" title="Same-color kills trigger Color-Chain Overdrive (10 Display-P3 LED Channels)">
           <span data-channel="red" class="flex items-center" title="W1 Red: Rapid Fire"><span class="led-pip" style="background:#E51923;"></span></span>
           <span data-channel="amber" class="flex items-center opacity-25" title="W2 Amber: Piercing Rail"><span class="led-pip" style="background:#FFB000;"></span></span>
           <span data-channel="cyan" class="flex items-center opacity-25" title="W3 Cyan: Triple Spread"><span class="led-pip" style="background:#00D8FF;"></span></span>
@@ -399,7 +436,7 @@
         <span id="next-cocktail-hint" class="shrink-0 tabular-nums">DRINK @ LV 10</span>
       </div>
 
-      <!-- TRON Soundtrack Preview & Audio Unlock Deck -->
+      <!-- Pocket Synthesizer Soundtrack Deck (3 Live Genres!) -->
       <div class="w-full mt-1 p-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
           <button
@@ -412,6 +449,11 @@
           <span id="audio-status" class="text-xs font-mono text-[var(--muted-foreground)] truncate">
             TAP TO UNLOCK AUDIO
           </span>
+        </div>
+        <div class="flex items-center justify-between gap-1">
+          <button type="button" data-synth-genre="tronGrid" class="synth-genre-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--foreground)] text-[var(--foreground)] cursor-pointer">TRON GRID</button>
+          <button type="button" data-synth-genre="outrun" class="synth-genre-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">OUTRUN 84</button>
+          <button type="button" data-synth-genre="acid303" class="synth-genre-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">ACID 303</button>
         </div>
         <div class="flex items-center justify-between gap-1">
           <button type="button" data-ost-mode="auto" class="ost-mode-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--foreground)] text-[var(--foreground)] cursor-pointer">AUTO</button>
@@ -750,6 +792,11 @@
       const hangarShelfLabelEl = document.getElementById('hangar-shelf-label');
       const hangarDustEl = document.getElementById('hangar-dust');
       const hangarEquippedEl = document.getElementById('hangar-equipped');
+      const hangarFusionQuipEl = document.getElementById('hangar-fusion-quip');
+      const hangarMixCountEl = document.getElementById('hangar-mix-count');
+      const dareCodeInput = document.getElementById('dare-code-input');
+      const btnPlayDare = document.getElementById('btn-play-dare');
+      const hangarPaletteGrid = document.getElementById('hangar-palette-grid');
       const hangarShipGrid = document.getElementById('hangar-ship-grid');
       const hangarBarGrid = document.getElementById('hangar-bar-grid');
       const receiptModal = document.getElementById('receipt-modal');
@@ -757,7 +804,9 @@
       const receiptCardBody = document.getElementById('receipt-card-body');
       const btnCopyReceipt = document.getElementById('btn-copy-receipt');
       const btnDaily = document.getElementById('btn-daily');
+      const btnBlitz = document.getElementById('btn-blitz');
       const btnReceipt = document.getElementById('btn-receipt');
+      const synthGenreButtons = document.querySelectorAll('.synth-genre-btn');
       const statusWave = document.getElementById('status-wave');
       const accentDot = document.getElementById('accent-dot');
       const overdriveHint = document.getElementById('overdrive-hint');
@@ -1687,8 +1736,10 @@
         const isCocktail = trackMode === 'lounge';
         const isAmbient = trackMode === 'ambient';
         const isPaused = trackMode === 'paused';
+        const genre = settings.synthGenre || 'tronGrid';
 
-        const bpm = isBoss ? 132 : isOverdrive ? 128 : 124;
+        const baseBpm = genre === 'outrun' ? 116 : genre === 'acid303' ? 134 : 124;
+        const bpm = isBoss ? baseBpm + 8 : isOverdrive ? baseBpm + 4 : baseBpm;
         const stepDur = 60 / bpm / 4;
 
         const targetCutoff =
@@ -1697,17 +1748,40 @@
           isCocktail ? 3600 :
           isOverdrive ? 6800 :
           isBoss ? 5400 :
-          2800 + Math.sin(stepIdx * 0.12) * 1050;
+          (genre === 'acid303' ? 3900 : 2800) + Math.sin(stepIdx * 0.12) * 1050;
         bgmFilter.frequency.setTargetAtTime(targetCutoff, t, 0.08);
         bgmDelay.delayTime.setTargetAtTime(stepDur * 3, t, 0.1);
 
         const bar = Math.floor(stepIdx / 16) % 4;
         const stepInBar = stepIdx % 16;
-        const chord = (isBoss ? PROG_BOSS : PROG_NORMAL)[bar];
 
-        // 1. Cinematic TRON Pad swells
+        const PROG_OUTRUN = [
+          { root: 33, pad: [45, 52, 60] },
+          { root: 29, pad: [41, 48, 57] },
+          { root: 36, pad: [48, 55, 64] },
+          { root: 31, pad: [43, 50, 59] },
+        ];
+        const PROG_ACID = [
+          { root: 29, pad: [41, 48, 56] },
+          { root: 29, pad: [41, 48, 56] },
+          { root: 32, pad: [44, 51, 60] },
+          { root: 34, pad: [46, 53, 61] },
+        ];
+        const BASS_OUTRUN = [0, 0, 0, 12, 0, 0, 7, 0, 0, 0, 12, 0, 0, 7, 12, 0];
+        const BASS_ACID = [0, 12, 0, 15, 0, 12, 6, 0, 0, 12, 0, 10, 12, 15, 7, 12];
+        const LEAD_OUTRUN_A = [69, null, 67, null, 64, null, 67, 69, null, 72, null, 71, 69, null, 64, null];
+        const LEAD_OUTRUN_B = [76, null, 72, null, 71, null, 69, 67, null, 64, null, 67, 69, null, 72, null];
+        const LEAD_ACID = [65, null, 68, 65, null, 72, null, 71, 65, null, 68, 72, null, 75, 72, null];
+
+        const chord = genre === 'outrun'
+          ? PROG_OUTRUN[bar]
+          : genre === 'acid303'
+            ? PROG_ACID[bar]
+            : (isBoss ? PROG_BOSS : PROG_NORMAL)[bar];
+
+        // 1. Cinematic Pad swells
         if (stepInBar === 0) {
-          const padGain = isAmbient ? 0.11 : isCocktail ? 0.11 : 0.085;
+          const padGain = isAmbient ? 0.11 : isCocktail ? 0.11 : (genre === 'outrun' ? 0.115 : 0.085);
           triggerTronPad(t, chord.pad, stepDur * 15.5, padGain);
         }
 
@@ -1727,25 +1801,30 @@
           return;
         }
 
-        // 2. Four-on-the-floor Techno Kick + Electro Snare + Off-beat Open Hi-Hats
-        if (stepInBar % 4 === 0) triggerKick(t, isBoss ? 0.84 : 0.76);
-        if (stepInBar === 4 || stepInBar === 12) triggerSnare(t, isBoss ? 0.34 : 0.28);
+        // 2. Four-on-the-floor Kick + Electro Snare + Off-beat Open Hi-Hats
+        if (stepInBar % 4 === 0) triggerKick(t, isBoss ? 0.84 : (genre === 'acid303' ? 0.82 : 0.76));
+        if (stepInBar === 4 || stepInBar === 12) triggerSnare(t, isBoss ? 0.34 : (genre === 'outrun' ? 0.33 : 0.28));
 
         const isOpenHat = stepInBar % 4 === 2;
-        if (isOpenHat || stepInBar % 2 === 0 || isOverdrive || isBoss) {
+        if (isOpenHat || stepInBar % 2 === 0 || isOverdrive || isBoss || genre === 'acid303') {
           triggerHat(t, isOpenHat, isBoss || isOverdrive ? 0.16 : 0.13);
         }
 
-        // 3. Rolling 16th-Note Analog Moog Bassline
-        const bassMidi = chord.root + BASS_PATTERN[stepInBar];
-        triggerTronBass(t, bassMidi, BASS_ACCENTS[stepInBar] === 1, stepDur, isOverdrive || isBoss);
+        // 3. Genre Bassline (Moog 16ths / Outrun Pulse / Acid 303 Squelch)
+        const bassPat = genre === 'outrun' ? BASS_OUTRUN : genre === 'acid303' ? BASS_ACID : BASS_PATTERN;
+        const bassMidi = chord.root + bassPat[stepInBar];
+        triggerTronBass(t, bassMidi, BASS_ACCENTS[stepInBar] === 1, stepDur, isOverdrive || isBoss || genre === 'acid303');
 
-        // 4. Derezzed Lead Synth Arp (audible right away!)
-        const motif = isBoss ? LEAD_BOSS : (bar % 2 === 0 ? LEAD_MOTIF_A : LEAD_MOTIF_B);
+        // 4. Genre Lead Synth Arp
+        const motif = genre === 'outrun'
+          ? (bar % 2 === 0 ? LEAD_OUTRUN_A : LEAD_OUTRUN_B)
+          : genre === 'acid303'
+            ? LEAD_ACID
+            : (isBoss ? LEAD_BOSS : (bar % 2 === 0 ? LEAD_MOTIF_A : LEAD_MOTIF_B));
         const note = motif[stepInBar];
         if (note !== null) {
           const octaveShift = isOverdrive ? 12 : 0;
-          triggerTronLead(t, note + octaveShift, stepDur, isBoss || isOverdrive);
+          triggerTronLead(t, note + octaveShift, stepDur, isBoss || isOverdrive || genre === 'acid303');
         }
       }
 
@@ -1758,7 +1837,9 @@
             nextNoteTime = audioCtx.currentTime + 0.04;
           }
           const trackMode = getEffectiveTrackMode();
-          const bpm = trackMode === 'boss' ? 132 : trackMode === 'overdrive' ? 128 : 124;
+          const genre = settings.synthGenre || 'tronGrid';
+          const baseBpm = genre === 'outrun' ? 116 : genre === 'acid303' ? 134 : 124;
+          const bpm = trackMode === 'boss' ? baseBpm + 8 : trackMode === 'overdrive' ? baseBpm + 4 : baseBpm;
           const stepDur = 60 / bpm / 4;
 
           while (nextNoteTime < audioCtx.currentTime + 0.12) {
@@ -1800,6 +1881,32 @@
           b.style.color = active ? 'var(--foreground)' : 'var(--muted-foreground)';
         });
       }
+
+      function updateSynthGenreButtons() {
+        const cur = settings.synthGenre || 'tronGrid';
+        synthGenreButtons.forEach((b) => {
+          const active = b.getAttribute('data-synth-genre') === cur;
+          b.style.borderColor = active ? '#00D8FF' : 'var(--border)';
+          b.style.color = active ? '#00D8FF' : 'var(--muted-foreground)';
+        });
+      }
+
+      synthGenreButtons.forEach((b) => {
+        b.addEventListener('click', () => {
+          settings.synthGenre = b.getAttribute('data-synth-genre') || 'tronGrid';
+          settings.musicEnabled = true;
+          musicEnabled = true;
+          if (ostPreviewMode === 'auto' && state.mode === 'title') {
+            ostPreviewMode = 'grid';
+            updateOstModeButtons();
+          }
+          saveSettings();
+          const ac = ensureAudio();
+          if (ac && bgmGain) bgmGain.gain.setTargetAtTime(targetBgmGain(), ac.currentTime, 0.04);
+          updateSynthGenreButtons();
+          applySettingsToUI();
+        });
+      });
 
       ostModeButtons.forEach((b) => {
         b.addEventListener('click', () => {
@@ -2024,11 +2131,50 @@
         prismSurge: { title: 'PRISM SURGE', badge: 'PRISM', color: '#FF2E88', radio: 'PRISM SURGE! MIX THOSE CHAINS.', sender: 'BARTENDER', accent: 'rose' },
       };
 
+      const DISPLAY_PALETTES = [
+        { id: 'midnight', name: 'MIDNIGHT OLED', sub: '10 P3 LEDS', cost: 0, bg: '#111111', preview: '#00D8FF', cssFilter: 'none' },
+        { id: 'amberCRT', name: '1982 AMBER CRT', sub: 'PHOSPHOR CRT', cost: 180, bg: '#140B03', preview: '#FFB000', cssFilter: 'sepia(1) hue-rotate(-14deg) saturate(3.2) brightness(1.02)' },
+        { id: 'dotLCD', name: 'DOT-MATRIX LCD', sub: 'OLIVE HANDHELD', cost: 260, bg: '#0F240F', preview: '#9BBC0F', cssFilter: 'sepia(1) hue-rotate(48deg) saturate(2.4) contrast(1.06)' },
+        { id: 'starkGlyph', name: 'STARK GLYPH', sub: 'WHITE + RED', cost: 360, bg: '#0A0A0B', preview: '#E51923', cssFilter: 'grayscale(0.75) contrast(1.22)' },
+      ];
+      function canonicalFusionKey(a, b) {
+        return a < b ? `${a}+${b}` : `${b}+${a}`;
+      }
+      const SECRET_FUSIONS = [
+        { id: 'carajillo', pairKey: canonicalFusionKey('margarita', 'espressomartini'), drinkName: 'SPACE CARAJILLO', elementName: 'SILVER NEUTRONIUM (Ag·Nt)', quip: 'Questionable life choice. Incredible DPS.' },
+        { id: 'blackvelvet', pairKey: canonicalFusionKey('grog', 'champagne'), drinkName: 'BLACK VELVET PIRATE', elementName: 'GILDED TITANIUM (Au·Ti)', quip: 'Zero-G treasure magnet with bubbles.' },
+        { id: 'atomictiki', pairKey: canonicalFusionKey('negroni', 'maitai'), drinkName: 'ATOMIC TIKI', elementName: 'CRITICAL MASS (U·Pu)', quip: 'The Geiger counter is now the soundtrack.' },
+        { id: 'electrum', pairKey: canonicalFusionKey('margarita', 'grog'), drinkName: 'NEBULA SWIZZLE', elementName: 'ELECTRUM ALLOY (Ag·Au)', quip: 'Ancient bullion. Modern laser problem.' },
+        { id: 'doublerye', pairKey: canonicalFusionKey('manhattan', 'oldfashioned'), drinkName: 'DOUBLE RYE SHIELD', elementName: 'COBALT IRIDIUM (Co·Ir)', quip: 'Armor-piercing class. Shield included.' },
+        { id: 'kirroyale', pairKey: canonicalFusionKey('cosmo', 'supernova'), drinkName: 'GALACTIC KIR ROYALE', elementName: 'PLATINUM UNOBTAINIUM (Pt·Ub)', quip: 'Earth accountants and aliens both fainted.' },
+        { id: 'bellini', pairKey: canonicalFusionKey('champagne', 'cosmo'), drinkName: 'STARLIGHT BELLINI', elementName: 'TITANIUM PLATINUM (Ti·Pt)', quip: '2x chains. +25% score. Very fancy.' },
+        { id: 'boulevardier', pairKey: canonicalFusionKey('manhattan', 'negroni'), drinkName: 'BOULEVARDIER ZERO', elementName: 'COBALT URANIUM (Co·U)', quip: 'Bosses move slower and hurt faster.' },
+        { id: 'tikirocks', pairKey: canonicalFusionKey('oldfashioned', 'maitai'), drinkName: 'TIKI ON THE ROCKS', elementName: 'IRIDIUM PLUTONIUM (Ir·Pu)', quip: 'Twin lasers behind a meteor shield.' },
+        { id: 'darkstormy', pairKey: canonicalFusionKey('grog', 'espressomartini'), drinkName: 'DARK & STORMY SHOT', elementName: 'GOLD NEUTRONIUM (Au·Nt)', quip: 'Caffeinated pirate magnetism.' },
+        { id: 'cadillac', pairKey: canonicalFusionKey('margarita', 'cosmo'), drinkName: 'NEON CADILLAC', elementName: 'SILVER PLATINUM (Ag·Pt)', quip: '2-kill Overdrives that refuse to end.' },
+        { id: 'midnightsn', pairKey: canonicalFusionKey('espressomartini', 'supernova'), drinkName: 'MIDNIGHT SUPERNOVA', elementName: 'NEUTRON UNOBTAINIUM (Nt·Ub)', quip: 'Peak caffeine. Peak physics.' },
+      ];
+      const DARE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      function randomDareCode() {
+        let s = '';
+        for (let i = 0; i < 4; i++) s += DARE_ALPHABET[Math.floor(Math.random() * DARE_ALPHABET.length)];
+        return `PEW-${s}`;
+      }
+      function normalizeDareCode(raw) {
+        const cleaned = String(raw || '').toUpperCase().split('').filter((c) => DARE_ALPHABET.includes(c)).join('');
+        const suffix = cleaned.startsWith('PEW') && cleaned.length >= 7 ? cleaned.slice(3, 7) : cleaned.slice(0, 4);
+        return suffix.length === 4 ? `PEW-${suffix}` : randomDareCode();
+      }
+
       let bestScore = 0;
+      let blitzBestScore = 0;
       let earnedCocktails = {};
       let starDust = 0;
       let equippedCocktailId = null;
+      let secondaryCocktailId = null;
       let selectedShipSkin = 'delta';
+      let selectedPaletteId = 'midnight';
+      let discoveredFusions = [];
       let dailyBestScores = {};
 
       try {
@@ -2038,11 +2184,76 @@
         const meta = JSON.parse(localStorage.getItem(STORAGE_META) || '{}');
         if (meta && typeof meta === 'object') {
           if (typeof meta.starDust === 'number') starDust = Math.max(0, Math.floor(meta.starDust));
+          if (typeof meta.blitzBestScore === 'number') blitzBestScore = Math.max(0, Math.floor(meta.blitzBestScore));
           if (typeof meta.equippedCocktailId === 'string') equippedCocktailId = meta.equippedCocktailId;
+          if (typeof meta.secondaryCocktailId === 'string') secondaryCocktailId = meta.secondaryCocktailId;
           if (typeof meta.selectedShipSkin === 'string') selectedShipSkin = meta.selectedShipSkin;
+          if (typeof meta.selectedPaletteId === 'string') selectedPaletteId = meta.selectedPaletteId;
+          if (Array.isArray(meta.discoveredFusions)) discoveredFusions = meta.discoveredFusions;
           if (meta.dailyBestScores && typeof meta.dailyBestScores === 'object') dailyBestScores = meta.dailyBestScores;
         }
       } catch (_) {}
+
+      function hasPerk(id) {
+        return ((equippedCocktailId === id || secondaryCocktailId === id) && (earnedCocktails[id] || 0) > 0);
+      }
+
+      function isPaletteUnlocked(pal) {
+        return pal.cost === 0 || starDust >= pal.cost || bestScore >= pal.cost * 12;
+      }
+
+      function getActivePalette() {
+        const found = DISPLAY_PALETTES.find((p) => p.id === selectedPaletteId) || DISPLAY_PALETTES[0];
+        return isPaletteUnlocked(found) ? found : DISPLAY_PALETTES[0];
+      }
+
+      function applyDisplayPalette() {
+        const pal = getActivePalette();
+        if (canvas) {
+          canvas.style.filter = pal.cssFilter || 'none';
+          canvas.style.background = pal.bg;
+        }
+      }
+
+      function resolveActiveFusion() {
+        if (!equippedCocktailId || !secondaryCocktailId || equippedCocktailId === secondaryCocktailId) return null;
+        if (!(earnedCocktails[equippedCocktailId] > 0) || !(earnedCocktails[secondaryCocktailId] > 0)) return null;
+        const key = canonicalFusionKey(equippedCocktailId, secondaryCocktailId);
+        const secret = SECRET_FUSIONS.find((f) => f.pairKey === key);
+        if (secret) return { ...secret, isSecret: true };
+        const a = COCKTAILS.find((c) => c.id === equippedCocktailId);
+        const b = COCKTAILS.find((c) => c.id === secondaryCocktailId);
+        if (!a || !b) return null;
+        const ua = SPACE_UNITS[a.id];
+        const ub = SPACE_UNITS[b.id];
+        return {
+          id: `custom_${key}`,
+          pairKey: key,
+          drinkName: `HOUSE MIX: ${a.shortName} + ${b.shortName}`,
+          elementName: `ALLOY: ${ua ? ua.symbol : a.shortName}·${ub ? ub.symbol : b.shortName}`,
+          quip: 'Experimental blend. Both flight perks active.',
+          isSecret: false,
+        };
+      }
+
+      function toggleEquipTrophy(drinkId) {
+        if (!(earnedCocktails[drinkId] > 0)) return;
+        if (equippedCocktailId === drinkId) {
+          equippedCocktailId = secondaryCocktailId;
+          secondaryCocktailId = null;
+        } else if (secondaryCocktailId === drinkId) {
+          secondaryCocktailId = null;
+        } else if (!equippedCocktailId) {
+          equippedCocktailId = drinkId;
+        } else {
+          secondaryCocktailId = drinkId;
+        }
+        const fusion = resolveActiveFusion();
+        if (fusion && fusion.isSecret && !discoveredFusions.includes(fusion.id)) {
+          discoveredFusions.push(fusion.id);
+        }
+        saveMeta();
+      }
 
       function getTodayKey() {
         const d = new Date();
@@ -2078,8 +2289,12 @@
         try {
           localStorage.setItem(STORAGE_META, JSON.stringify({
             starDust,
+            blitzBestScore,
             equippedCocktailId,
+            secondaryCocktailId,
             selectedShipSkin,
+            selectedPaletteId,
+            discoveredFusions,
             dailyBestScores,
           }));
         } catch (_) {}
@@ -2114,7 +2329,7 @@
       }
 
       function getOverdriveDuration() {
-        if (equippedCocktailId === 'margarita' && (earnedCocktails.margarita || 0) > 0) {
+        if (hasPerk('margarita')) {
           const prestige = Math.max(0, (earnedCocktails.margarita || 1) - 1);
           return 7.5 + 2.5 + prestige * 0.5;
         }
@@ -2122,19 +2337,43 @@
       }
 
       function getRequiredChainKills() {
-        return equippedCocktailId === 'cosmo' && (earnedCocktails.cosmo || 0) > 0 ? 2 : 3;
+        return hasPerk('cosmo') ? 2 : 3;
+      }
+
+      function adjustEarthApproval(delta) {
+        state.earthApproval = Math.max(0, Math.min(110, (state.earthApproval || 78) + delta));
+      }
+
+      function getEarthGameOverHeadline(w, approval, runMode, sys) {
+        if (runMode === 'blitz') {
+          return approval >= 90 ? '60-SEC BLITZ COMPLETE. COFFEE STILL HOT.' : 'BLITZ OVER. EARTH APPRECIATES THE HUSTLE.';
+        }
+        if (w <= 1) return 'ALIENS CONFUSED. THEY BARELY UNPACKED.';
+        if (approval >= 98) return 'EARTH BUILT YOU TWO STATUES. NO NOTES.';
+        if (w >= 10) {
+          return sys === 'elements'
+            ? 'PILOT MINED SPACE ORE MID-INVASION. MARKETS UP.'
+            : 'PILOT STOPPED FOR DRINKS MID-INVASION. APPROVAL UP.';
+        }
+        if (approval >= 80) return 'CONGRESS CANCELLED PANIC MEETING. GOOD JOB.';
+        if (approval < 55) return 'COMMITTEE FORMED TO REVIEW YOUR AIM.';
+        return 'PLANET STILL SPINNING. MODEST APPLAUSE.';
       }
 
       function awardScore(basePoints, dust = 2) {
         let mult = 1.0;
-        if (equippedCocktailId === 'champagne' && (earnedCocktails.champagne || 0) > 0) {
+        if (hasPerk('champagne')) {
           const prestige = Math.max(0, (earnedCocktails.champagne || 1) - 1);
           mult = 1.25 + prestige * 0.05;
         }
         state.score += Math.round(basePoints * mult);
         saveBest();
         if (state.runMode === 'daily') saveDailyBest(state.score);
-        const gainedDust = state.activeSectorEvent === 'asteroidBelt' ? dust * 2 : dust;
+        if (state.runMode === 'blitz' && state.score > blitzBestScore) {
+          blitzBestScore = state.score;
+        }
+        let gainedDust = state.activeSectorEvent === 'asteroidBelt' ? dust * 2 : dust;
+        if (state.runMode === 'blitz') gainedDust *= 2;
         starDust += gainedDust;
         state.runStarDust += gainedDust;
         saveMeta();
@@ -2148,6 +2387,7 @@
       function buildMissionReceipt() {
         const skin = SHIP_SKINS.find((s) => s.id === selectedShipSkin) || SHIP_SKINS[0];
         const eq = COCKTAILS.find((c) => c.id === equippedCocktailId && (earnedCocktails[c.id] || 0) > 0);
+        const fusion = resolveActiveFusion();
         const w = state.wave;
         const sys = settings.trophySystem || 'drinks';
         const elMode = sys === 'elements';
@@ -2157,17 +2397,32 @@
           w >= 20 ? 'GRID ACE' :
           w >= 10 ? (elMode ? 'ASTEROID MINER' : 'BAR REGULAR') :
           w >= 5 ? 'SECTOR DEFENDER' : 'MOSTLY HARMLESS';
+        const modeLabel =
+          state.runMode === 'daily' ? 'DAILY SEED' :
+          state.runMode === 'blitz' ? '60S BLITZ' :
+          state.runMode === 'dare' ? 'DARE SEED' : 'ENDLESS';
+        const bestForMode =
+          state.runMode === 'daily' ? (dailyBestScores[getTodayKey()] || state.score) :
+          state.runMode === 'blitz' ? Math.max(blitzBestScore, state.score) : bestScore;
+        const earthHeadline = getEarthGameOverHeadline(w, state.earthApproval, state.runMode, sys);
+        const perkLabel = fusion
+          ? (elMode ? fusion.elementName : fusion.drinkName)
+          : (eq ? getTrophyDisplay(eq, sys).shortName : (elMode ? 'RAW HULL' : 'SOBER FLIGHT'));
         return {
           dateLabel: getShortDateLabel(),
-          modeLabel: state.runMode === 'daily' ? 'DAILY SEED' : 'ENDLESS',
+          modeLabel,
+          dareCode: state.activeDareCode || 'PEW-0000',
           trophySystem: sys,
           shipName: skin.name,
-          perkDrink: eq ? getTrophyDisplay(eq, sys).shortName : (elMode ? 'RAW HULL' : 'SOBER FLIGHT'),
+          perkDrink: perkLabel,
+          isFusion: !!fusion,
           wave: w,
           score: state.score,
-          bestScore: state.runMode === 'daily' ? (dailyBestScores[getTodayKey()] || state.score) : bestScore,
+          bestScore: bestForMode,
           overdrives: state.runOverdrives,
           starDust: state.runStarDust,
+          earthApproval: state.earthApproval,
+          earthHeadline,
           drinks: [...state.runCocktailsEarned],
           pilotRank,
           planetStatus: w >= 10 ? (elMode ? 'SAVED (VAULT STOCKED)' : 'SAVED (DRINKS ON EARTH)') : 'STILL SPINNING',
@@ -2186,6 +2441,7 @@
           `   MISSION RECEIPT · ${r.dateLabel}`,
           '================================',
           `MODE        : ${r.modeLabel}`,
+          `DARE CODE   : ${r.dareCode}`,
           `SHIP        : ${r.shipName}`,
           `PRE-FLIGHT  : ${r.perkDrink}`,
           '--------------------------------',
@@ -2195,19 +2451,25 @@
           `OVERDRIVES  : ${r.overdrives}`,
           `STAR DUST   : +${r.starDust}`,
           `${rowLabel}: ${trophiesText}`,
+          `EARTH APPRV : ${r.earthApproval}%`,
           '--------------------------------',
+          `EARTH NEWS  : "${r.earthHeadline}"`,
           `PILOT RANK  : ${r.pilotRank}`,
-          `PLANET      : ${r.planetStatus}`,
           '================================',
+          `BEAT MY RUN: https://nicweirick.github.io/pew-pew-space-shoot-shoot/?seed=${r.dareCode}`,
         ].join('\n');
       }
 
       function resetAllProgress() {
         bestScore = 0;
+        blitzBestScore = 0;
         earnedCocktails = {};
         starDust = 0;
         equippedCocktailId = null;
+        secondaryCocktailId = null;
         selectedShipSkin = 'delta';
+        selectedPaletteId = 'midnight';
+        discoveredFusions = [];
         dailyBestScores = {};
         state.lastReceipt = null;
         try {
@@ -2215,6 +2477,7 @@
           localStorage.removeItem(STORAGE_BAR);
           localStorage.removeItem(STORAGE_META);
         } catch (_) {}
+        applyDisplayPalette();
         updateChrome();
       }
 
@@ -2232,7 +2495,7 @@
       // =========================================================================
       const state = {
         mode: 'title', // 'title' | 'briefing' | 'playing' | 'paused' | 'cocktail' | 'bar' | 'gameover'
-        runMode: 'endless', // 'endless' | 'daily'
+        runMode: 'endless', // 'endless' | 'daily' | 'blitz' | 'dare'
         prevModeBeforeBar: 'title',
         score: 0,
         wave: 1,
@@ -2247,7 +2510,7 @@
         hitFlash: 0,
         pulseRings: [],
 
-        // Immersion states: Beat-Synced OLED, Sector Events, Radio & Receipt
+        // Immersion states: Beat-Synced OLED, Sector Events, Radio, Earth Approval, Dare & Blitz
         beatAccum: 0,
         beatPulse: 0,
         activeSectorEvent: null,
@@ -2255,6 +2518,11 @@
         radioTimer: 0,
         runOverdrives: 0,
         runStarDust: 0,
+        earthApproval: 78,
+        waveTookDamage: false,
+        activeDareCode: randomDareCode(),
+        blitzTimer: 60.0,
+        blitzDuration: 60.0,
         lastReceipt: null,
 
         // Iconic "PEW PEW!" screen callout reserved exclusively for ultra-rare special power-ups
@@ -2470,6 +2738,7 @@
         state.cocktailClearedWave = completedWave;
         state.cocktailLockTimer = 0.75;
         awardScore(500, 75);
+        adjustEarthApproval(10);
         state.lives = state.maxLives;
         state.enemyBullets = [];
         state.bullets = [];
@@ -2499,20 +2768,21 @@
         state.invaders = [];
         state.boss = null;
         state.enemyBullets = [];
+        state.waveTookDamage = false;
         state.player.invuln = Math.max(state.player.invuln, 0.55);
         state.invaderDir = 1;
         state.invaderFrame = 0;
         state.invaderStepTimer = Math.max(0.32, 0.54 - Math.max(0, waveNum - 1) * 0.011);
         state.waveBannerTimer = 2.0;
 
-        // Wave-start Pre-Flight Cocktail / Space Unit Perks
-        if (equippedCocktailId === 'maitai' && (earnedCocktails.maitai || 0) > 0) {
+        // Wave-start Pre-Flight Cocktail / Space Unit / Fusion Perks
+        if (hasPerk('maitai')) {
           state.player.twinTimer = Math.max(state.player.twinTimer, 8.0);
         }
-        if (equippedCocktailId === 'oldfashioned' && (earnedCocktails.oldfashioned || 0) > 0 && waveNum % 2 === 1) {
+        if (hasPerk('oldfashioned') && waveNum % 2 === 1) {
           state.player.shieldActive = true;
         }
-        if (equippedCocktailId === 'supernova' && (earnedCocktails.supernova || 0) > 0) {
+        if (hasPerk('supernova')) {
           const unlockedNow = getUnlockedChannels(waveNum);
           state.overdriveColor = unlockedNow[Math.floor(nextRand() * unlockedNow.length)];
           state.overdriveTimer = getOverdriveDuration() * 0.85;
@@ -2697,11 +2967,22 @@
         osc.stop(now + 0.04);
       }
 
-      function startGame(requestedMode = 'endless') {
+      function startGame(requestedMode = 'endless', dareCode = null) {
         const ac = ensureAudio();
         closeAllModals();
-        state.runMode = requestedMode === 'daily' ? 'daily' : 'endless';
-        dailyRngFn = state.runMode === 'daily' ? makeDailyRng(getTodayKey()) : null;
+        const validModes = ['endless', 'daily', 'blitz', 'dare'];
+        state.runMode = validModes.includes(requestedMode) ? requestedMode : 'endless';
+        if (state.runMode === 'dare') {
+          state.activeDareCode = normalizeDareCode(dareCode);
+          dailyRngFn = makeDailyRng(state.activeDareCode);
+        } else if (state.runMode === 'daily') {
+          const todayKey = getTodayKey();
+          state.activeDareCode = `DAY-${getShortDateLabel().replace('/', '')}`;
+          dailyRngFn = makeDailyRng(todayKey);
+        } else {
+          state.activeDareCode = randomDareCode();
+          dailyRngFn = makeDailyRng(state.activeDareCode);
+        }
         state.pewPewBannerTimer = 0;
 
         state.briefingTimer = 0;
@@ -2724,6 +3005,9 @@
         state.runCocktailsEarned = [];
         state.runOverdrives = 0;
         state.runStarDust = 0;
+        state.earthApproval = 78;
+        state.waveTookDamage = false;
+        state.blitzTimer = state.blitzDuration;
         state.lastReceipt = null;
 
         state.bullets = [];
@@ -2745,7 +3029,7 @@
         state.player.invuln = 0.8;
         state.player.fireCooldown = 0.1;
         state.player.twinTimer = 0;
-        state.player.shieldActive = equippedCocktailId === 'oldfashioned' && (earnedCocktails.oldfashioned || 0) > 0;
+        state.player.shieldActive = hasPerk('oldfashioned');
 
         btnPause.textContent = 'PAUSE';
         if (settings.showBriefing && state.runMode === 'endless') {
@@ -2754,10 +3038,14 @@
           bgmStep = 0;
           if (ac) nextNoteTime = ac.currentTime + 0.04;
           state.mode = 'playing';
+          spawnWave(1);
           if (state.runMode === 'daily') {
             emitRadio('CONTROL', `DAILY SEED ${getShortDateLabel()}. SAME SKY FOR ALL.`, 'cyan');
+          } else if (state.runMode === 'blitz') {
+            emitRadio('CONTROL', '60S COFFEE BLITZ! 2X STAR DUST. GO!', 'solar');
+          } else if (state.runMode === 'dare') {
+            emitRadio('CONTROL', `DARE SEED ${state.activeDareCode}. SHOW OFF.`, 'magenta');
           }
-          spawnWave(1);
         }
         updateChrome();
         updateAudioStatusUI();
@@ -2838,25 +3126,78 @@
       function renderHangarModal() {
         if (!hangarDustEl || !hangarEquippedEl || !hangarShipGrid || !hangarBarGrid) return;
         const tLabels = getTrophyLabels();
+        const elMode = isElementsMode();
         if (hangarTitleEl) hangarTitleEl.textContent = tLabels.hangarTitle;
-        if (hangarPreLabelEl) hangarPreLabelEl.textContent = tLabels.preFlightLabel;
-        if (hangarShelfLabelEl) hangarShelfLabelEl.textContent = `${tLabels.cabinetTitle} PERKS (TAP UNLOCKED)`;
+        if (hangarPreLabelEl) {
+          hangarPreLabelEl.textContent = elMode ? 'COSMIC FORGE (EQUIP UP TO 2)' : 'SPACE SHAKER (MIX UP TO 2)';
+        }
+        if (hangarShelfLabelEl) hangarShelfLabelEl.textContent = `${tLabels.cabinetTitle} PERKS (TAP TO MIX 2)`;
+        if (hangarMixCountEl) {
+          hangarMixCountEl.textContent = `MIXES ${discoveredFusions.length}/${SECRET_FUSIONS.length}`;
+        }
         if (hangarTrophyToggle) {
-          hangarTrophyToggle.textContent = isElementsMode() ? 'UNITS' : 'DRINKS';
-          hangarTrophyToggle.style.borderColor = isElementsMode() ? '#00D8FF' : '#39FF14';
-          hangarTrophyToggle.style.color = isElementsMode() ? '#00D8FF' : '#39FF14';
+          hangarTrophyToggle.textContent = elMode ? 'UNITS' : 'DRINKS';
+          hangarTrophyToggle.style.borderColor = elMode ? '#00D8FF' : '#39FF14';
+          hangarTrophyToggle.style.color = elMode ? '#00D8FF' : '#39FF14';
         }
 
         hangarDustEl.textContent = `${starDust} ★`;
+        const fusion = resolveActiveFusion();
         const eq = COCKTAILS.find((c) => c.id === equippedCocktailId && (earnedCocktails[c.id] || 0) > 0);
-        if (eq) {
+        if (fusion) {
+          hangarEquippedEl.textContent = `${fusion.isSecret ? '★ ' : ''}${elMode ? fusion.elementName : fusion.drinkName}`;
+          hangarEquippedEl.style.color = fusion.isSecret ? '#FFB000' : '#00D8FF';
+          if (hangarFusionQuipEl) {
+            hangarFusionQuipEl.textContent = fusion.quip;
+            hangarFusionQuipEl.classList.remove('hidden');
+          }
+        } else if (eq) {
           const disp = getTrophyDisplay(eq);
           const perk = COCKTAIL_PERKS[eq.id];
           hangarEquippedEl.textContent = `${disp.shortName} · ${perk ? perk.title : ''}`;
           hangarEquippedEl.style.color = eq.color;
+          if (hangarFusionQuipEl) {
+            hangarFusionQuipEl.textContent = `Tap a 2nd unlocked ${tLabels.singular.toLowerCase()} to discover a secret mix!`;
+            hangarFusionQuipEl.classList.remove('hidden');
+          }
         } else {
           hangarEquippedEl.textContent = `NONE (TAP UNLOCKED ${tLabels.singular})`;
           hangarEquippedEl.style.color = 'rgba(245,245,245,0.55)';
+          if (hangarFusionQuipEl) {
+            hangarFusionQuipEl.textContent = '';
+            hangarFusionQuipEl.classList.add('hidden');
+          }
+        }
+
+        // Pocket Hardware Display Palettes
+        if (hangarPaletteGrid) {
+          hangarPaletteGrid.innerHTML = '';
+          const activePal = getActivePalette();
+          DISPLAY_PALETTES.forEach((pal) => {
+            const unlocked = isPaletteUnlocked(pal);
+            const selected = activePal.id === pal.id;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.disabled = !unlocked;
+            btn.className = 'control-pill p-2.5 rounded-2xl border text-left flex flex-col gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed';
+            btn.style.background = selected ? 'rgba(255,176,0,0.12)' : 'rgba(255,255,255,0.03)';
+            btn.style.borderColor = selected ? pal.accent : 'rgba(255,255,255,0.12)';
+            btn.innerHTML = `
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-semibold truncate" style="color:${selected ? pal.accent : '#FFFFFF'};">${pal.name}</span>
+                <span class="text-xs font-mono shrink-0" style="color:${selected ? pal.accent : 'rgba(255,255,255,0.5)'};">${selected ? 'ON' : unlocked ? 'USE' : pal.cost + ' ★'}</span>
+              </div>
+              <span class="text-xs font-mono truncate" style="color:rgba(245,245,245,0.55);">${pal.tag}</span>
+            `;
+            btn.addEventListener('click', () => {
+              if (!unlocked) return;
+              selectedPaletteId = pal.id;
+              saveMeta();
+              applyDisplayPalette();
+              renderHangarModal();
+            });
+            hangarPaletteGrid.appendChild(btn);
+          });
         }
 
         // Ship Chassis Grid
@@ -2887,19 +3228,23 @@
           hangarShipGrid.appendChild(btn);
         });
 
-        // Playable Space Bar / Element Vault Grid
+        // Playable Space Bar / Element Vault Grid (2-Slot Fusion Mixer!)
         hangarBarGrid.innerHTML = '';
         COCKTAILS.forEach((drink) => {
           const disp = getTrophyDisplay(drink);
           const count = earnedCocktails[drink.id] || 0;
           const unlocked = count > 0;
-          const equipped = unlocked && equippedCocktailId === drink.id;
+          const isSlot1 = unlocked && equippedCocktailId === drink.id;
+          const isSlot2 = unlocked && secondaryCocktailId === drink.id;
+          const equipped = isSlot1 || isSlot2;
           const perk = COCKTAIL_PERKS[drink.id] || { title: 'COSMIC BOOST' };
-          const rightTag = equipped
-            ? 'ACTIVE'
-            : unlocked
-              ? '×' + count
-              : (isElementsMode() && disp.badge ? disp.badge : 'LOCK');
+          const rightTag = isSlot1
+            ? 'MIX 1'
+            : isSlot2
+              ? 'MIX 2'
+              : unlocked
+                ? '×' + count
+                : (elMode && disp.badge ? disp.badge : 'LOCK');
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.disabled = !unlocked;
@@ -2915,8 +3260,7 @@
           `;
           btn.addEventListener('click', () => {
             if (!unlocked) return;
-            equippedCocktailId = equippedCocktailId === drink.id ? null : drink.id;
-            saveMeta();
+            toggleEquipTrophy(drink.id);
             renderHangarModal();
             updateChrome();
           });
@@ -2932,13 +3276,15 @@
           : '0 (TRY HARDER)';
         const rows = [
           ['MODE', r.modeLabel],
+          ['DARE CODE', r.dareCode || 'PEW-0000'],
           ['SHIP CHASSIS', r.shipName],
-          [elMode ? 'PRE-FLIGHT UNIT' : 'PRE-FLIGHT DRINK', r.perkDrink],
+          [r.isFusion ? 'FUSION MIX' : (elMode ? 'PRE-FLIGHT UNIT' : 'PRE-FLIGHT DRINK'), r.perkDrink],
           ['WAVE REACHED', `LV ${String(r.wave).padStart(2, '0')}`],
           ['FINAL SCORE', String(r.score)],
           ['BEST RECORD', String(r.bestScore)],
           ['OVERDRIVES', String(r.overdrives)],
           ['STAR DUST', `+${r.starDust} ★`],
+          ['EARTH APPROVAL', `${r.earthApproval != null ? r.earthApproval : 78}%`],
           [elMode ? 'UNITS MINED' : 'DRINKS POURED', trophyText],
         ];
         receiptCardBody.innerHTML = `
@@ -2952,7 +3298,8 @@
           <div class="flex flex-col gap-1.5 py-2 border-b border-dashed border-black/30">
             ${rows.map(([k, v]) => `<div class="flex items-center justify-between gap-2 text-xs"><span class="text-black/60">${k}</span><span class="font-bold text-black text-right">${v}</span></div>`).join('')}
           </div>
-          <div class="pt-2 text-center flex flex-col gap-0.5">
+          <div class="pt-2 text-center flex flex-col gap-1">
+            <div class="text-xs font-bold text-black/80 italic">"${r.earthHeadline || 'PLANET STILL SPINNING.'}"</div>
             <div class="text-xs text-black/55">PILOT RATING</div>
             <div class="text-sm font-bold tracking-widest text-black">${r.pilotRank}</div>
             <div class="text-xs font-semibold" style="color:#E51923;">PLANET: ${r.planetStatus}</div>
@@ -3083,7 +3430,7 @@
           return;
         }
         if (state.mode === 'title' || state.mode === 'gameover') {
-          startGame(state.runMode || 'endless');
+          startGame(state.runMode || 'endless', state.runMode === 'dare' ? state.activeDareCode : null);
           return;
         }
         if (state.mode === 'paused') {
@@ -3111,7 +3458,7 @@
         pointer.lastX = pt.x;
         pointer.lastY = pt.y;
 
-        const espressoBoost = equippedCocktailId === 'espressomartini' ? 1.18 : 1.0;
+        const espressoBoost = hasPerk('espressomartini') ? 1.18 : 1.0;
         state.player.targetX = clamp(state.player.targetX + dx * 1.18 * settings.sensitivity * espressoBoost, 24, W - 24);
         state.player.targetY = clamp(state.player.targetY + dy * 0.9 * settings.sensitivity * espressoBoost, H - 150, H - 44);
       });
@@ -3150,7 +3497,9 @@
           if (state.mode === 'bar') toggleBarView();
           else if (state.mode === 'briefing' && state.briefingTimer >= 0.3) launchFromBriefing();
           else if (state.mode === 'cocktail' && state.cocktailLockTimer <= 0) advanceAfterCocktail();
-          else if (state.mode === 'title' || state.mode === 'gameover') startGame();
+          else if (state.mode === 'title' || state.mode === 'gameover') {
+            startGame(state.runMode || 'endless', state.runMode === 'dare' ? state.activeDareCode : null);
+          }
           else if (state.mode === 'playing') tryFirePlayer();
         }
         if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
@@ -3210,6 +3559,20 @@
         btnDaily.addEventListener('click', () => {
           closeAllModals();
           startGame('daily');
+        });
+      }
+      if (btnBlitz) {
+        btnBlitz.addEventListener('click', () => {
+          closeAllModals();
+          startGame('blitz');
+        });
+      }
+      if (btnPlayDare) {
+        btnPlayDare.addEventListener('click', () => {
+          const code = normalizeDareCode(dareCodeInput ? dareCodeInput.value : '');
+          if (dareCodeInput) dareCodeInput.value = code;
+          closeAllModals();
+          startGame('dare', code);
         });
       }
       if (btnReceipt) {
@@ -3421,9 +3784,22 @@
         if (isTwin && od) {
           p.fireCooldown *= 0.82;
         }
-        if (equippedCocktailId === 'espressomartini') {
+        if (hasPerk('espressomartini')) {
           p.fireCooldown *= 0.8;
         }
+      }
+
+      function finishRun() {
+        saveBest();
+        if (state.runMode === 'daily') saveDailyBest(state.score);
+        if (state.runMode === 'blitz' && state.score > blitzBestScore) {
+          blitzBestScore = state.score;
+          saveMeta();
+        }
+        state.lastReceipt = buildMissionReceipt();
+        state.mode = 'gameover';
+        playGameOver();
+        updateChrome();
       }
 
       function damagePlayer() {
@@ -3444,6 +3820,8 @@
         }
 
         state.lives -= 1;
+        state.waveTookDamage = true;
+        adjustEarthApproval(-7);
         state.shake = 10;
         state.hitFlash = 0.25;
         p.invuln = 1.6;
@@ -3452,12 +3830,7 @@
 
         if (state.lives <= 0) {
           state.lives = 0;
-          saveBest();
-          if (state.runMode === 'daily') saveDailyBest(state.score);
-          state.lastReceipt = buildMissionReceipt();
-          state.mode = 'gameover';
-          playGameOver();
-          updateChrome();
+          finishRun();
         } else {
           emitRadio(
             'CONTROL',
@@ -3492,8 +3865,9 @@
       function update(dt) {
         state.time += dt;
 
-        // Beat-synced TRON pulse clock (124 BPM grid / 128 BPM overdrive / 132 BPM boss)
-        const bpm = state.boss ? 132 : state.overdriveColor ? 128 : 124;
+        // Beat-synced synth pulse clock (Tron Grid 124 / Outrun 116 / Acid 303 134 BPM)
+        const genreBaseBpm = settings.synthGenre === 'outrun' ? 116 : (settings.synthGenre === 'acid303' ? 134 : 124);
+        const bpm = state.boss ? genreBaseBpm + 8 : state.overdriveColor ? genreBaseBpm + 4 : genreBaseBpm;
         const beatPeriod = 60 / bpm;
         state.beatAccum += dt;
         if (state.beatAccum >= beatPeriod) {
@@ -3547,6 +3921,15 @@
 
         if (state.mode !== 'playing') return;
 
+        // 60-Second Coffee Blitz countdown
+        if (state.runMode === 'blitz') {
+          state.blitzTimer = Math.max(0, state.blitzTimer - dt);
+          if (state.blitzTimer <= 0) {
+            finishRun();
+            return;
+          }
+        }
+
         if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 38);
         if (state.hitFlash > 0) state.hitFlash = Math.max(0, state.hitFlash - dt);
         if (state.waveBannerTimer > 0) state.waveBannerTimer = Math.max(0, state.waveBannerTimer - dt);
@@ -3566,7 +3949,7 @@
         if (p.fireCooldown > 0) p.fireCooldown = Math.max(0, p.fireCooldown - dt);
         if (p.twinTimer > 0) p.twinTimer = Math.max(0, p.twinTimer - dt);
 
-        const espressoBoost = equippedCocktailId === 'espressomartini' ? 1.18 : 1.0;
+        const espressoBoost = hasPerk('espressomartini') ? 1.18 : 1.0;
         const keySpeed = 275 * settings.sensitivity * espressoBoost;
         if (keys.left) p.targetX = clamp(p.targetX - keySpeed * dt, 24, W - 24);
         if (keys.right) p.targetX = clamp(p.targetX + keySpeed * dt, 24, W - 24);
@@ -3580,7 +3963,7 @@
         if (state.autoFire || keys.fire) tryFirePlayer();
 
         // Cryo slow (Mint Freeze Overdrive + Negroni/Uranium perk) slows ALL threats: bullets, invaders, boss & asteroids!
-        const negroniSlow = equippedCocktailId === 'negroni' ? 0.82 : 1.0;
+        const negroniSlow = hasPerk('negroni') ? 0.82 : 1.0;
         const cryoSlow = (state.overdriveColor === 'mint' ? 0.55 : 1.0) * negroniSlow;
 
         // Player bullets
@@ -3768,9 +4151,9 @@
         }
 
         // Bullet Collisions
-        const hasManhattan = equippedCocktailId === 'manhattan';
-        const hasGrog = equippedCocktailId === 'grog';
-        const hasChampagne = equippedCocktailId === 'champagne';
+        const hasManhattan = hasPerk('manhattan');
+        const hasGrog = hasPerk('grog');
+        const hasChampagne = hasPerk('champagne');
         const pwDropOdds = hasGrog ? 0.14 : 0.095;
 
         for (let bi = state.bullets.length - 1; bi >= 0; bi--) {
@@ -3861,10 +4244,12 @@
 
               if (boss.hp <= 0) {
                 awardScore(250, 40);
+                adjustEarthApproval(8);
                 state.shake = 12;
                 CHANNEL_ORDER.forEach((ck) => spawnParticles(boss.x, boss.y, CHANNELS[ck].hex, 12, 210));
                 spawnPulseRing(boss.x, boss.y, CHANNELS[boss.colorKey].hex, 140);
                 addFloatingText('+250 BOSS!', boss.x, boss.y, WHITE);
+                emitRadio('EARTH NEWS', `BOSS DOWN! APPROVAL ${state.earthApproval}%.`, 'green');
                 playExplosion(true);
                 playOverdrive();
                 if (state.lives < state.maxLives) {
@@ -4004,11 +4389,12 @@
               state.pewPewBannerSub = 'SUPER OVERCHARGE!';
               state.pewPewBannerColor = CHANNELS.solar.hex;
               state.shake = Math.max(state.shake, 8);
+              adjustEarthApproval(5);
               spawnPulseRing(p.x, p.y, CHANNELS.solar.hex, 150);
               ['red', 'amber', 'cyan', 'green', 'magenta'].forEach((ck) => {
                 spawnParticles(p.x, p.y, CHANNELS[ck].hex, 6, 195);
               });
-              emitRadio('CONTROL', 'SPECIAL DROP! PEW PEW OVERCHARGE!', 'solar');
+              emitRadio('EARTH NEWS', 'PEW PEW OVERCHARGE! MARKETS RALLY.', 'solar');
               playOverdrive();
               updateChrome();
             } else if (pw.type === 'novaBlast') {
@@ -4034,6 +4420,7 @@
                 state.boss.hitFlash = 0.18;
                 if (state.boss.hp <= 0) {
                   awardScore(250, 40);
+                  adjustEarthApproval(8);
                   spawnPulseRing(state.boss.x, state.boss.y, CHANNELS[state.boss.colorKey].hex, 140);
                   addFloatingText('+250 BOSS!', state.boss.x, state.boss.y, WHITE);
                   state.boss = null;
@@ -4051,9 +4438,10 @@
               state.pewPewBannerSub = 'COSMIC NOVA BLAST!';
               state.pewPewBannerColor = CHANNELS.magenta.hex;
               state.shake = Math.max(state.shake, 10);
+              adjustEarthApproval(5);
               spawnPulseRing(W / 2, H / 2, CHANNELS.magenta.hex, 230);
               spawnPulseRing(p.x, p.y, CHANNELS.amber.hex, 160);
-              emitRadio('CONTROL', 'PEW PEW NOVA! SECTOR VAPORIZED.', 'magenta');
+              emitRadio('EARTH NEWS', 'PEW PEW NOVA! SECTOR VAPORIZED.', 'magenta');
               playExplosion(true);
               playOverdrive();
             }
@@ -4061,9 +4449,15 @@
           }
         }
 
-        // Wave Clear Check -> Every 10 levels awards a Space Cocktail!
+        // Wave Clear Check -> Every 10 levels awards a Space Cocktail (skipped during 60s Blitz!)
         if (state.invaders.length === 0 && !state.boss) {
-          if (state.wave % 10 === 0) {
+          if (!state.waveTookDamage) {
+            adjustEarthApproval(7);
+            emitRadio('EARTH NEWS', `FLAWLESS WAVE! APPROVAL ${state.earthApproval}%.`, 'green');
+          } else {
+            adjustEarthApproval(4);
+          }
+          if (state.wave % 10 === 0 && state.runMode !== 'blitz') {
             triggerCocktailReward(state.wave);
             return;
           }
@@ -4157,8 +4551,16 @@
       // RENDERING
       // =========================================================================
       function drawMatrixBackdrop() {
-        ctx.fillStyle = BG_COLOR;
+        const pal = getActivePalette();
+        ctx.fillStyle = pal.bg || BG_COLOR;
         ctx.fillRect(0, 0, W, H);
+
+        if (pal.id === 'amberCRT') {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+          for (let y = 0; y < H; y += 3) {
+            ctx.fillRect(0, y, W, 1);
+          }
+        }
 
         const isBlackout = state.activeSectorEvent === 'blackout' && state.mode === 'playing';
         if (settings.showLEDGrid && !isBlackout) {
@@ -4508,6 +4910,24 @@
           ctx.fillStyle = WHITE;
           ctx.fillRect(W / 2 - 24, 42, 48 * twinRatio, 2.5);
         }
+
+        // Bottom Telemetry: 60s Blitz Countdown OR Live Earth Approval % + Dare Seed Code
+        if (state.runMode === 'blitz') {
+          const secs = Math.ceil(state.blitzTimer);
+          const urgent = secs <= 10;
+          const bCol = urgent ? CHANNELS.red.hex : CHANNELS.solar.hex;
+          drawDotText(
+            `BLITZ ${String(secs).padStart(2, '0')}S · 2X`,
+            W / 2, H - 18, 1.55, 0.66, bCol, 'center', urgent ? CHANNELS.red.glow : CHANNELS.solar.glow
+          );
+        } else {
+          const app = state.earthApproval;
+          const appCol = app >= 90 ? CHANNELS.green.hex : (app < 55 ? CHANNELS.red.hex : 'rgba(245,245,245,0.58)');
+          drawDotText(`EARTH ${app}%`, 14, H - 18, 1.35, 0.58, appCol, 'left');
+          if (state.activeDareCode) {
+            drawDotText(state.activeDareCode, W - 14, H - 18, 1.35, 0.58, 'rgba(245,245,245,0.45)', 'right');
+          }
+        }
       }
 
       function drawTitleScreen() {
@@ -4546,7 +4966,9 @@
         // Mini earned Space Cocktail / Space Unit shelf preview right under best score!
         const tLabels = getTrophyLabels();
         const earnedList = COCKTAILS.filter((c) => (earnedCocktails[c.id] || 0) > 0);
-        if (earnedList.length > 0) {
+        if (state.runMode === 'dare' && state.activeDareCode) {
+          drawDotText(`DARE SEED ${state.activeDareCode}`, W / 2, 344, 1.95, 0.82, CHANNELS.magenta.hex, 'center', CHANNELS.magenta.glow);
+        } else if (earnedList.length > 0) {
           const spacing = 36;
           const sx = W / 2 - ((earnedList.length - 1) * spacing) / 2;
           earnedList.forEach((drink, idx) => {
@@ -4561,7 +4983,7 @@
         ctx.fillStyle = `rgba(245, 245, 245, ${0.42 + pulse * 0.45})`;
         ctx.font = '500 18px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('TAP TO PLAY', W / 2, 408);
+        ctx.fillText(state.runMode === 'dare' ? 'TAP TO ACCEPT DARE' : 'TAP TO PLAY', W / 2, 408);
         ctx.restore();
 
         const previewX = W / 2 + Math.sin(state.time * 1.4) * 44;
@@ -5078,12 +5500,6 @@
         update(dt);
         render();
         requestAnimationFrame(loop);
-      }
-
-      window.addEventListener('themechange', render);
-      applySettingsToUI();
-      updateChrome();
-      requestAnimationFrame(loop);
       // Android Chrome PWA Haptics & Offline Service Worker
       if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
         window.addEventListener("load", () => {
@@ -5097,16 +5513,31 @@
           }
         } catch {}
       }
-      if (typeof playSfx === "function") {
-        const _origPlaySfx = playSfx;
-        playSfx = function(type, freq) {
-          _origPlaySfx(type, freq);
-          if (type === "overdrive") buzzAndroid([25, 20, 40]);
-          else if (type === "hit") buzzAndroid([40, 25, 40]);
-          else if (type === "cocktail") buzzAndroid([20, 20, 20, 20, 45]);
-          else if (type === "explosion") buzzAndroid(12);
-        };
+      const _origOverdrive = playOverdrive;
+      playOverdrive = function() { _origOverdrive(); buzzAndroid([25, 20, 40]); };
+      const _origHit = playHit;
+      playHit = function() { _origHit(); buzzAndroid([40, 25, 40]); };
+      const _origCocktail = playCocktailFanfare;
+      playCocktailFanfare = function() { _origCocktail(); buzzAndroid([20, 20, 20, 20, 45]); };
+      const _origExplosion = playExplosion;
+      playExplosion = function(big) { _origExplosion(big); buzzAndroid(big ? [30, 15, 30] : 12); };
       }
+
+      window.addEventListener('themechange', render);
+      try {
+        const urlSeed = new URLSearchParams(window.location.search).get('seed');
+        if (urlSeed) {
+          const normalized = normalizeDareCode(urlSeed);
+          state.runMode = 'dare';
+          state.activeDareCode = normalized;
+          if (dareCodeInput) dareCodeInput.value = normalized;
+        }
+      } catch (_) {}
+      applyDisplayPalette();
+      applySettingsToUI();
+      updateSynthGenreButtons();
+      updateChrome();
+      requestAnimationFrame(loop);
     })();
   </script>
 </body>

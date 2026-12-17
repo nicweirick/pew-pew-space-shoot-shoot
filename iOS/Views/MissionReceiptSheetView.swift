@@ -33,10 +33,12 @@ public struct MissionReceiptSheetView: View {
                         dashedRule
 
                         receiptRow("MODE", receipt.mode.label)
+                        receiptRow("DARE CODE", receipt.dareCode)
                         receiptRow("SHIP CHASSIS", receipt.shipSkin.name)
                         receiptRow(
-                            receipt.trophySystem.preFlightLabel,
-                            receipt.equippedCocktail?.displayShortName(for: receipt.trophySystem)
+                            receipt.fusionName != nil ? "FUSION MIX" : receipt.trophySystem.preFlightLabel,
+                            receipt.fusionName
+                                ?? receipt.equippedCocktail?.displayShortName(for: receipt.trophySystem)
                                 ?? (receipt.trophySystem == .elements ? "RAW HULL" : "SOBER FLIGHT")
                         )
 
@@ -47,6 +49,7 @@ public struct MissionReceiptSheetView: View {
                         receiptRow("BEST RECORD", "\(receipt.bestScore)")
                         receiptRow("OVERDRIVES", "\(receipt.bestOverdriveCount)")
                         receiptRow("STAR DUST", "+\(receipt.starDustEarned) ★")
+                        receiptRow("EARTH APPROVAL", "\(receipt.earthApproval)%")
                         receiptRow(
                             receipt.trophySystem == .elements ? "UNITS MINED" : "DRINKS POURED",
                             receipt.drinksEarnedThisRun.isEmpty
@@ -56,16 +59,18 @@ public struct MissionReceiptSheetView: View {
 
                         dashedRule
 
-                        VStack(alignment: .center, spacing: 4) {
-                            Text("PILOT RATING")
-                                .font(.system(size: 9.5, design: .monospaced))
-                                .foregroundStyle(.black.opacity(0.55))
+                        VStack(alignment: .center, spacing: 5) {
+                            Text("EARTH NEWS")
+                                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                .foregroundStyle(LEDChannel.red.color)
+                            Text("\"\(receipt.earthHeadline)\"")
+                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(.black.opacity(0.82))
+                                .multilineTextAlignment(.center)
                             Text(receipt.pilotRank)
                                 .font(.system(.headline, design: .monospaced).weight(.black))
                                 .foregroundStyle(.black)
-                            Text("PLANET STATUS: \(receipt.planetStatus)")
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(LEDChannel.red.color)
+                                .padding(.top, 2)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.top, 4)

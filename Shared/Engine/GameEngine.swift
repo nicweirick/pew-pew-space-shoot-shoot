@@ -30,7 +30,7 @@ public final class GameEngine {
     public var shake: Double = 0
     public var hitFlash: Double = 0
 
-    // Immersion Systems: Beat-Synced OLED, Cosmic Sector Events, Radio Chatter, Daily Seed & Receipt
+    // Immersion Systems: Beat-Synced OLED, Cosmic Sector Events, Radio Chatter, Daily/Dare Seed, Earth Approval & 60s Blitz
     public var runMode: RunMode = .endless
     public var activeSectorEvent: SectorEvent = .none
     public var beatPulse: Double = 0
@@ -39,7 +39,12 @@ public final class GameEngine {
     public var radioLog: [RadioTransmission] = []
     public var runOverdriveCount: Int = 0
     public var runStarDustEarned: Int = 0
+    public var earthApproval: Int = 78
+    public var activeDareCode: String = DareSeedHelper.randomCode()
+    public var blitzTimer: Double = 60.0
+    public let blitzDuration: Double = 60.0
     public var lastReceipt: MissionReceipt?
+    private var waveTookDamage: Bool = false
 
     // Space Cocktail milestone state (every 10 levels!)
     public var activeCocktail: SpaceCocktail?
@@ -47,7 +52,7 @@ public final class GameEngine {
     public var cocktailLockTimer: Double = 0
     public var runCocktailsEarned: [SpaceCocktail] = []
 
-    // Color-Chain Overdrive (3× same color = special weapon; 2× with Space Cosmo!)
+    // Color-Chain Overdrive (3× same color = special weapon; 2× with Space Cosmo / Platinum!)
     public var chainChannel: LEDChannel?
     public var chainCount: Int = 0
     public var overdriveChannel: LEDChannel?
@@ -55,18 +60,22 @@ public final class GameEngine {
     public let baseOverdriveDuration: Double = 7.5
 
     public var overdriveDuration: Double {
-        if store.equippedCocktail?.id == "margarita", let drink = store.equippedCocktail {
+        if store.hasPerk("margarita"), let drink = SpaceCocktail.byID("margarita") {
             return baseOverdriveDuration + 2.5 + Double(store.prestigeCount(for: drink)) * 0.5
         }
         return baseOverdriveDuration
     }
 
     public var requiredChainKills: Int {
-        store.equippedCocktail?.id == "cosmo" ? 2 : 3
+        store.hasPerk("cosmo") ? 2 : 3
     }
 
     public var activeShipSkin: ShipSkin {
         store.selectedShipSkin
+    }
+
+    public var activePalette: DisplayPalette {
+        store.selectedPalette
     }
 
     // Entities
@@ -90,7 +99,7 @@ public final class GameEngine {
     public let isWatch: Bool
     public var onEvent: ((GameEvent) -> Void)?
 
-    // Internal simulation timers & Daily Seed PRNG
+    // Internal simulation timers & Daily/Dare Seed PRNG
     private var invaderDir: Double = 1
     private var invaderStepTimer: Double = 0.55
     private var invaderBeatCount: Int = 0
@@ -144,6 +153,10 @@ public final class GameEngine {
         nextUnitRandom() < 0.5
     }
 
+    private func adjustEarthApproval(_ delta: Int) {
+        earthApproval = max(0, min(110, earthApproval + delta))
+    }
+
     private func emitRadio(_ transmission: RadioTransmission) {
         activeRadio = transmission
         radioTimer = 3.4
@@ -155,18 +168,21 @@ public final class GameEngine {
 
     private func awardScore(_ basePoints: Int, dust: Int = 2) {
         var mult = 1.0
-        if store.equippedCocktail?.id == "champagne", let drink = store.equippedCocktail {
+        if store.hasPerk("champagne"), let drink = SpaceCocktail.byID("champagne") {
             mult = 1.25 + Double(store.prestigeCount(for: drink)) * 0.05
         }
         let gained = Int((Double(basePoints) * mult).rounded())
         score += gained
         if runMode == .daily {
             store.recordDailyScore(score)
+        } else if runMode == .blitz {
+            store.recordBlitzScore(score)
         }
         store.recordScore(score)
 
-        // Watch Scout Runs earn +25% bonus Star Dust to fuel iPhone unlocks
-        let bonusDust = activeSectorEvent == .asteroidBelt ? dust * 2 : dust
+        // 60s Coffee Blitz pays 2× Star Dust; Watch Scout Runs earn an extra +25%!
+        var bonusDust = activeSectorEvent == .asteroidBelt ? dust * 2 : dust
+        if runMode == .blitz { bonusDust *= 2 }
         let finalDust = isWatch ? max(1, Int((Double(bonusDust) * 1.25).rounded())) : bonusDust
         runStarDustEarned += finalDust
         store.addStarDust(finalDust)
@@ -207,7 +223,7 @@ public final class GameEngine {
     public func handlePrimaryTap() {
         switch mode {
         case .title, .gameover:
-            startGame(mode: runMode)
+            startGame(mode: runMode, dareCode: runMode == .dare ? activeDareCode : nil)
         case .briefing:
             if briefingTimer >= 0.3 {
                 launchFromBriefing()
@@ -235,7 +251,7 @@ public final class GameEngine {
 
     public func movePlayerBy(dx: Double, dy: Double) {
         guard mode == .playing else { return }
-        let perkBoost = store.equippedCocktail?.id == "espressomartini" ? 1.18 : 1.0
+        let perkBoost = store.hasPerk("espressomartini") ? 1.18 : 1.0
         let sensitivity = (isWatch ? 1.35 : 1.18) * settings.controlSensitivity * perkBoost
         player.targetX = clamp(player.targetX + dx * sensitivity, 24, Self.logicalWidth - 24)
         player.targetY = clamp(player.targetY + dy * 0.9 * settings.controlSensitivity * perkBoost, Self.logicalHeight - 150, Self.logicalHeight - 44)
@@ -244,7 +260,7 @@ public final class GameEngine {
     /// Digital Crown steering for Apple Watch: spins move ship smoothly along the flight lane.
     public func movePlayerByCrown(delta: Double) {
         guard mode == .playing else { return }
-        let perkBoost = store.equippedCocktail?.id == "espressomartini" ? 1.18 : 1.0
+        let perkBoost = store.hasPerk("espressomartini") ? 1.18 : 1.0
         player.targetX = clamp(player.targetX + delta * 15.0 * settings.controlSensitivity * perkBoost, 24, Self.logicalWidth - 24)
     }
 
@@ -252,12 +268,21 @@ public final class GameEngine {
     public let briefingDuration: Double = 5.0
     private var lastBriefingBlipStep: Int = -1
 
-    public func startGame(mode requestedRunMode: RunMode = .endless) {
+    public func startGame(mode requestedRunMode: RunMode = .endless, dareCode: String? = nil) {
         runMode = requestedRunMode
-        if requestedRunMode == .daily {
-            dailyRNG = SeededGenerator(seed: DailySeedHelper.seedValue(for: DailySeedHelper.todayKey()))
-        } else {
-            dailyRNG = nil
+        switch requestedRunMode {
+        case .daily:
+            let key = DailySeedHelper.todayKey()
+            activeDareCode = "DAY-\(DailySeedHelper.shortDateLabel().replacingOccurrences(of: "/", with: ""))"
+            dailyRNG = SeededGenerator(seed: DailySeedHelper.seedValue(for: key))
+        case .dare:
+            let norm = DareSeedHelper.normalize(dareCode ?? activeDareCode)
+            activeDareCode = norm
+            dailyRNG = SeededGenerator(seed: DailySeedHelper.seedValue(for: norm))
+        case .endless, .blitz:
+            let code = DareSeedHelper.randomCode()
+            activeDareCode = code
+            dailyRNG = SeededGenerator(seed: DailySeedHelper.seedValue(for: code))
         }
 
         briefingTimer = 0
@@ -269,6 +294,9 @@ public final class GameEngine {
         shake = 0
         hitFlash = 0
         pewPewBannerTimer = 0
+        earthApproval = 78
+        waveTookDamage = false
+        blitzTimer = blitzDuration
         chainChannel = nil
         chainCount = 0
         overdriveChannel = nil
@@ -298,7 +326,7 @@ public final class GameEngine {
         player = PlayerState()
         player.invuln = 0.8
         player.fireCooldown = 0.1
-        player.shieldActive = (store.equippedCocktail?.id == "oldfashioned")
+        player.shieldActive = store.hasPerk("oldfashioned")
 
         if settings.showBriefing && requestedRunMode == .endless {
             mode = .briefing
@@ -306,6 +334,10 @@ public final class GameEngine {
             mode = .playing
             if requestedRunMode == .daily {
                 emitRadio(RadioTransmission.dailyLine(dateLabel: DailySeedHelper.shortDateLabel()))
+            } else if requestedRunMode == .dare {
+                emitRadio(RadioTransmission.dareLine(code: activeDareCode))
+            } else if requestedRunMode == .blitz {
+                emitRadio(RadioTransmission.blitzLine())
             }
             spawnWave(1)
         }
@@ -346,7 +378,7 @@ public final class GameEngine {
         ufo = nil
         player = PlayerState()
         player.invuln = 1.4
-        player.shieldActive = (store.equippedCocktail?.id == "oldfashioned")
+        player.shieldActive = store.hasPerk("oldfashioned")
         mode = .playing
         emitRadio(RadioTransmission(
             sender: "CONTROL",
@@ -376,7 +408,7 @@ public final class GameEngine {
 
         let od = overdriveChannel
         let isTwin = player.twinTimer > 0
-        let espressoScale = store.equippedCocktail?.id == "espressomartini" ? 0.80 : 1.0
+        let espressoScale = store.hasPerk("espressomartini") ? 0.80 : 1.0
         // TWIN PEW now stacks cleanly with ALL 10 Overdrive weapons (+18% fire rate + bonus bolts!)
         let fireScale = espressoScale * ((isTwin && od != nil) ? 0.82 : 1.0)
 
@@ -489,8 +521,13 @@ public final class GameEngine {
     private func update(dt: Double) {
         time += dt
 
-        // Beat-synced TRON pulse clock (124 BPM grid / 128 BPM overdrive / 132 BPM boss)
-        let bpm: Double = boss != nil ? 132.0 : (overdriveChannel != nil ? 128.0 : 124.0)
+        // Beat-synced TRON pulse clock (adapts to selected SynthGenre!)
+        let baseBpm: Double = switch settings.synthGenre {
+        case .tronGrid: 124.0
+        case .outrun: 116.0
+        case .acid303: 134.0
+        }
+        let bpm: Double = boss != nil ? baseBpm + 8.0 : (overdriveChannel != nil ? baseBpm + 4.0 : baseBpm)
         let beatPeriod = 60.0 / bpm
         beatAccum += dt
         if beatAccum >= beatPeriod {
@@ -537,6 +574,14 @@ public final class GameEngine {
 
         guard mode == .playing else { return }
 
+        if runMode == .blitz {
+            blitzTimer = max(0, blitzTimer - dt)
+            if blitzTimer <= 0 {
+                finishRun()
+                return
+            }
+        }
+
         if shake > 0 { shake = max(0, shake - dt * 38) }
         if hitFlash > 0 { hitFlash = max(0, hitFlash - dt) }
         if waveBannerTimer > 0 { waveBannerTimer = max(0, waveBannerTimer - dt) }
@@ -569,9 +614,15 @@ public final class GameEngine {
         resolveBulletCollisions()
         updatePowerUps(dt: dt)
 
-        // Check wave completion -> every 10th wave awards a Space Cocktail!
+        // Check wave completion -> Earth Approval boost + every 10th wave awards a Trophy!
         if invaders.isEmpty && boss == nil {
-            if wave % 10 == 0 {
+            if !waveTookDamage {
+                adjustEarthApproval(7)
+                emitRadio(RadioTransmission.earthNewsLine("NO-HIT WAVE! CONGRESS CANCELLED PANIC MEETING.", accent: .green))
+            } else {
+                adjustEarthApproval(4)
+            }
+            if wave % 10 == 0 && runMode != .blitz {
                 triggerCocktailReward(completedWave: wave)
                 return
             }
@@ -607,7 +658,7 @@ public final class GameEngine {
 
     private func updateEnemyBullets(dt: Double) {
         let cryoScale = overdriveChannel == .mint ? 0.52 : 1.0
-        let negroniScale = store.equippedCocktail?.id == "negroni" ? 0.82 : 1.0
+        let negroniScale = store.hasPerk("negroni") ? 0.82 : 1.0
         let speedScale = (isWatch ? 0.88 : 1.0) * cryoScale * negroniScale
         for i in stride(from: enemyBullets.count - 1, through: 0, by: -1) {
             enemyBullets[i].x += enemyBullets[i].vx * dt * speedScale
@@ -643,7 +694,7 @@ public final class GameEngine {
     private func updateInvaders(dt: Double) {
         guard !invaders.isEmpty else { return }
 
-        let cryoScale = (overdriveChannel == .mint ? 0.55 : 1.0) * (store.equippedCocktail?.id == "negroni" ? 0.82 : 1.0)
+        let cryoScale = (overdriveChannel == .mint ? 0.55 : 1.0) * (store.hasPerk("negroni") ? 0.82 : 1.0)
         // Smooth difficulty curve: full-grid pace ramps gently down to 0.30s floor; last stragglers still sprint to 0.16s!
         let frac = min(1.0, Double(invaders.count) / Double(max(6, waveInitialInvaderCount)))
         let fullGridStep = max(0.30, 0.52 - Double(max(0, wave - 1)) * 0.011)
@@ -700,7 +751,7 @@ public final class GameEngine {
 
     private func updateBoss(dt: Double) {
         guard var b = boss else { return }
-        let cryoScale = (overdriveChannel == .mint ? 0.58 : 1.0) * (store.equippedCocktail?.id == "negroni" ? 0.85 : 1.0)
+        let cryoScale = (overdriveChannel == .mint ? 0.58 : 1.0) * (store.hasPerk("negroni") ? 0.85 : 1.0)
         if b.hitFlash > 0 { b.hitFlash = max(0, b.hitFlash - dt) }
         b.x += b.vx * dt * cryoScale
         if b.x < 56 && b.vx < 0 { b.vx *= -1 }
@@ -735,7 +786,7 @@ public final class GameEngine {
             asteroidSpawnTimer = (beltBoost ? baseDelay * 0.42 : baseDelay) + nextRangeRandom(0...1.1)
         }
 
-        let cryoScale = (overdriveChannel == .mint ? 0.55 : 1.0) * (store.equippedCocktail?.id == "negroni" ? 0.85 : 1.0)
+        let cryoScale = (overdriveChannel == .mint ? 0.55 : 1.0) * (store.hasPerk("negroni") ? 0.85 : 1.0)
         let speedScale = (isWatch ? 0.90 : 1.0) * cryoScale
         for i in stride(from: asteroids.count - 1, through: 0, by: -1) {
             asteroids[i].x += asteroids[i].vx * dt * speedScale
@@ -815,9 +866,9 @@ public final class GameEngine {
     }
 
     private func resolveBulletCollisions() {
-        let hasManhattan = store.equippedCocktail?.id == "manhattan"
-        let hasGrog = store.equippedCocktail?.id == "grog"
-        let hasChampagne = store.equippedCocktail?.id == "champagne"
+        let hasManhattan = store.hasPerk("manhattan")
+        let hasGrog = store.hasPerk("grog")
+        let hasChampagne = store.hasPerk("champagne")
         let powerUpChance = hasGrog ? 0.14 : 0.095
 
         for bi in stride(from: bullets.count - 1, through: 0, by: -1) {
@@ -874,6 +925,8 @@ public final class GameEngine {
 
                     if currentBoss.hp <= 0 {
                         awardScore(250, dust: 40)
+                        adjustEarthApproval(8)
+                        emitRadio(RadioTransmission.earthNewsLine("BOSS DOWN. MAYOR DECLARED LASER DAY.", accent: .cyan))
                         shake = 12
                         for ch in LEDChannel.allCases {
                             spawnParticles(x: currentBoss.x, y: currentBoss.y, color: ch.color, count: 10, speed: 200)
@@ -960,7 +1013,7 @@ public final class GameEngine {
     }
 
     private func updatePowerUps(dt: Double) {
-        let hasGrog = store.equippedCocktail?.id == "grog"
+        let hasGrog = store.hasPerk("grog")
         for i in stride(from: powerups.count - 1, through: 0, by: -1) {
             if hasGrog {
                 let dx = player.x - powerups[i].x
@@ -1014,6 +1067,7 @@ public final class GameEngine {
 
                 case .overcharge:
                     // Ultra-rare Special Power-Up -> Big "PEW PEW!" screen callout!
+                    adjustEarthApproval(5)
                     let unlocked = LEDChannel.unlocked(forWave: wave)
                     let chosen = unlocked.last ?? .red
                     overdriveChannel = chosen
@@ -1033,11 +1087,12 @@ public final class GameEngine {
                     for ch in [LEDChannel.red, .amber, .cyan, .green, .magenta] {
                         spawnParticles(x: player.x, y: player.y, color: ch.color, count: 6, speed: 195)
                     }
-                    emitRadio(RadioTransmission(sender: "CONTROL", text: "SPECIAL DROP! PEW PEW OVERCHARGE!", accent: .solar))
+                    emitRadio(RadioTransmission.earthNewsLine("WHAT WAS THAT BEAM? APPROVAL SURGING.", accent: .solar))
                     onEvent?(.overdrive(chosen))
 
                 case .novaBlast:
                     // Ultra-rare Special Power-Up -> Big "PEW PEW!" screen callout!
+                    adjustEarthApproval(5)
                     for eb in enemyBullets {
                         spawnParticles(x: eb.x, y: eb.y, color: .white, count: 4, speed: 80)
                     }
@@ -1078,7 +1133,7 @@ public final class GameEngine {
                     shake = max(shake, 10)
                     spawnPulseRing(x: Self.logicalWidth / 2, y: Self.logicalHeight / 2, color: LEDChannel.magenta.color, maxRadius: 230)
                     spawnPulseRing(x: player.x, y: player.y, color: LEDChannel.amber.color, maxRadius: 160)
-                    emitRadio(RadioTransmission(sender: "CONTROL", text: "PEW PEW NOVA! SECTOR VAPORIZED.", accent: .magenta))
+                    emitRadio(RadioTransmission.earthNewsLine("PEW PEW NOVA! SECTOR VAPORIZED.", accent: .magenta))
                     onEvent?(.explosion(big: true))
                     onEvent?(.overdrive(.magenta))
                 }
@@ -1133,6 +1188,7 @@ public final class GameEngine {
         cocktailClearedWave = completedWave
         cocktailLockTimer = 0.75
         awardScore(500, dust: 75)
+        adjustEarthApproval(10)
         lives = maxLives
         enemyBullets.removeAll()
         bullets.removeAll()
@@ -1149,20 +1205,21 @@ public final class GameEngine {
         invaders = []
         boss = nil
         enemyBullets.removeAll()
+        waveTookDamage = false
         player.invuln = max(player.invuln, 0.55)
         invaderDir = 1
         invaderFrame = 0
         invaderStepTimer = max(0.32, 0.54 - Double(max(0, waveNum - 1)) * 0.011)
         waveBannerTimer = 2.0
 
-        // Apply wave-start Pre-Flight Cocktail / Space Unit perks
-        if store.equippedCocktail?.id == "maitai" {
+        // Apply wave-start Pre-Flight Cocktail / Space Unit / Fusion perks
+        if store.hasPerk("maitai") {
             player.twinTimer = max(player.twinTimer, 8.0)
         }
-        if store.equippedCocktail?.id == "oldfashioned" && waveNum % 2 == 1 {
+        if store.hasPerk("oldfashioned") && waveNum % 2 == 1 {
             player.shieldActive = true
         }
-        if store.equippedCocktail?.id == "supernova" {
+        if store.hasPerk("supernova") {
             let unlocked = LEDChannel.unlocked(forWave: waveNum)
             let chosen = unlocked[Int(nextUnitRandom() * Double(unlocked.count)) % unlocked.count]
             overdriveChannel = chosen
@@ -1404,6 +1461,45 @@ public final class GameEngine {
         }
     }
 
+    private func finishRun() {
+        if runMode == .daily {
+            store.recordDailyScore(score)
+        } else if runMode == .blitz {
+            store.recordBlitzScore(score)
+        }
+        store.recordScore(score)
+        let headline = EarthApprovalHelper.gameOverHeadline(
+            wave: wave,
+            approval: earthApproval,
+            mode: runMode,
+            system: settings.trophySystem
+        )
+        let bestForMode: Int = switch runMode {
+        case .daily: store.todayDailyBest
+        case .blitz: store.blitzBestScore
+        case .endless, .dare: store.bestScore
+        }
+        lastReceipt = MissionReceipt(
+            dateLabel: DailySeedHelper.shortDateLabel(),
+            mode: runMode,
+            wave: wave,
+            score: score,
+            bestScore: bestForMode,
+            bestOverdriveCount: runOverdriveCount,
+            starDustEarned: runStarDustEarned,
+            drinksEarnedThisRun: runCocktailsEarned,
+            equippedCocktail: store.equippedCocktail,
+            shipSkin: store.selectedShipSkin,
+            trophySystem: settings.trophySystem,
+            earthApproval: earthApproval,
+            earthHeadline: headline,
+            dareCode: activeDareCode,
+            fusionName: store.activeFusion?.displayName(for: settings.trophySystem)
+        )
+        mode = .gameover
+        onEvent?(.gameOver)
+    }
+
     private func damagePlayer() {
         guard player.invuln <= 0 else { return }
 
@@ -1420,6 +1516,8 @@ public final class GameEngine {
             return
         }
 
+        waveTookDamage = true
+        adjustEarthApproval(-7)
         lives -= 1
         shake = 10
         hitFlash = 0.25
@@ -1429,25 +1527,7 @@ public final class GameEngine {
 
         if lives <= 0 {
             lives = 0
-            if runMode == .daily {
-                store.recordDailyScore(score)
-            }
-            store.recordScore(score)
-            lastReceipt = MissionReceipt(
-                dateLabel: DailySeedHelper.shortDateLabel(),
-                mode: runMode,
-                wave: wave,
-                score: score,
-                bestScore: runMode == .daily ? store.todayDailyBest : store.bestScore,
-                bestOverdriveCount: runOverdriveCount,
-                starDustEarned: runStarDustEarned,
-                drinksEarnedThisRun: runCocktailsEarned,
-                equippedCocktail: store.equippedCocktail,
-                shipSkin: store.selectedShipSkin,
-                trophySystem: settings.trophySystem
-            )
-            mode = .gameover
-            onEvent?(.gameOver)
+            finishRun()
         } else {
             emitRadio(RadioTransmission.hitLine(livesRemaining: lives))
             onEvent?(.playerHit)

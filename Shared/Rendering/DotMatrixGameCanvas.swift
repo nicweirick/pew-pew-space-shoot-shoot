@@ -84,15 +84,30 @@ public struct DotMatrixGameCanvas: View {
     // MARK: - Scene Rendering
 
     private func renderScene(in ctx: inout GraphicsContext) {
+        let palette = engine.activePalette
         let W = GameEngine.logicalWidth
         let H = GameEngine.logicalHeight
+
+        // Pocket Hardware Display Mode Backdrop
+        ctx.fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), with: .color(palette.backgroundColor))
+
+        // Subtle CRT scanlines when 1982 Amber CRT mode is active
+        if palette == .amberCRT {
+            var scanPath = Path()
+            var sy: Double = 0
+            while sy < H {
+                scanPath.addRect(CGRect(x: 0, y: sy, width: W, height: 1))
+                sy += 4
+            }
+            ctx.fill(scanPath, with: .color(Color.black.opacity(0.22)))
+        }
 
         // Beat-synced unlit dot-matrix LED grid texture (dimmed during Blackout Sector)
         let isBlackout = engine.activeSectorEvent == .blackout && engine.mode == .playing
         if showLEDGrid && engine.settings.showLEDGrid && !isBlackout {
-            let tint = (engine.overdriveChannel ?? engine.accentChannel).color
+            let tint = palette.color(for: engine.overdriveChannel ?? engine.accentChannel)
             let beatBoost = engine.mode == .playing ? engine.beatPulse * 0.085 : 0.0
-            let gridColor = engine.mode == .playing ? tint.opacity(0.055 + beatBoost) : Color.white.opacity(0.038)
+            let gridColor = engine.mode == .playing ? tint.opacity(0.06 + beatBoost) : palette.primaryInk.opacity(0.04)
             var gridPath = Path()
             let pitch: Double = engine.isWatch ? 14 : 10
             var y: Double = 6
@@ -121,7 +136,7 @@ public struct DotMatrixGameCanvas: View {
         // Ambient star dots
         for star in engine.stars {
             let rect = CGRect(x: star.x - 1.1, y: star.y - 1.1, width: 2.2, height: 2.2)
-            ctx.fill(Path(ellipseIn: rect), with: .color(Color.white.opacity(isBlackout ? star.alpha * 0.35 : star.alpha)))
+            ctx.fill(Path(ellipseIn: rect), with: .color(palette.primaryInk.opacity(isBlackout ? star.alpha * 0.35 : star.alpha)))
         }
 
         switch engine.mode {
@@ -524,6 +539,17 @@ public struct DotMatrixGameCanvas: View {
             let twinRatio = max(0, min(1, engine.player.twinTimer / 8.0))
             ctx.fill(Path(CGRect(x: W / 2 - 24, y: 42, width: 48, height: 2.5)), with: .color(Color.white.opacity(0.14)))
             ctx.fill(Path(CGRect(x: W / 2 - 24, y: 42, width: 48 * twinRatio, height: 2.5)), with: .color(.white))
+        }
+
+        // 60-Second Coffee Blitz Timer OR Live Earth Approval % micro-status
+        if engine.runMode == .blitz {
+            let secs = Int(ceil(engine.blitzTimer))
+            let blitzCol = secs <= 10 ? LEDChannel.red.color : LEDChannel.solar.color
+            drawDotText("BLITZ \(secs)S", x: W / 2, y: GameEngine.logicalHeight - 24, step: 1.9, dotR: 0.8, color: blitzCol, align: .center, in: &ctx)
+        } else if !engine.isWatch {
+            let appCol = engine.earthApproval >= 80 ? LEDChannel.green.color : (engine.earthApproval < 55 ? LEDChannel.red.color : Color.white.opacity(0.55))
+            drawDotText("EARTH \(engine.earthApproval)%", x: 18, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: appCol.opacity(0.85), align: .left, in: &ctx)
+            drawDotText(engine.activeDareCode, x: W - 18, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: Color.white.opacity(0.35), align: .right, in: &ctx)
         }
     }
 

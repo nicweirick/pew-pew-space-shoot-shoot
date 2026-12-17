@@ -44,7 +44,9 @@ public struct DuoRootView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showSpaceBarSheet) {
-            SpaceBarSheetView(store: store, settings: settings)
+            SpaceBarSheetView(store: store, settings: settings) { dareCode in
+                engine.startGame(mode: .dare, dareCode: dareCode)
+            }
         }
         .sheet(isPresented: $showSettingsSheet) {
             SettingsSheetView(settings: settings, store: store)
@@ -89,6 +91,7 @@ public struct DuoRootView: View {
         .onChange(of: settings.musicVolume) { _, _ in syncAudioState() }
         .onChange(of: settings.sfxEnabled) { _, _ in syncAudioState() }
         .onChange(of: settings.sfxVolume) { _, _ in syncAudioState() }
+        .onChange(of: settings.synthGenre) { _, _ in syncAudioState() }
     }
 
     @ViewBuilder
@@ -191,11 +194,18 @@ public struct DuoRootView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 if engine.mode == .title {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         compactPill("DAILY \(DailySeedHelper.shortDateLabel())", active: true) {
                             engine.startGame(mode: .daily)
                         }
-                        if let drink = store.equippedCocktail {
+                        compactPill("60S BLITZ", active: true) {
+                            engine.startGame(mode: .blitz)
+                        }
+                        if let fusion = store.activeFusion {
+                            compactPill("MIX: \(fusion.displayName(for: settings.trophySystem))", active: true) {
+                                showSpaceBarSheet = true
+                            }
+                        } else if let drink = store.equippedCocktail {
                             compactPill("PERK: \(drink.displayShortName(for: settings.trophySystem))", active: true) {
                                 showSpaceBarSheet = true
                             }
@@ -207,8 +217,8 @@ public struct DuoRootView: View {
                         compactPill("MISSION RECEIPT", active: true) {
                             showReceiptSheet = true
                         }
-                        compactPill("DAILY SEED", active: true) {
-                            engine.startGame(mode: .daily)
+                        compactPill("60S BLITZ", active: true) {
+                            engine.startGame(mode: .blitz)
                         }
                     }
                     .padding(.bottom, 14)
@@ -360,7 +370,8 @@ public struct DuoRootView: View {
                 musicEnabled: settings.musicEnabled,
                 musicVolume: settings.musicVolume,
                 sfxEnabled: settings.sfxEnabled,
-                sfxVolume: settings.sfxVolume
+                sfxVolume: settings.sfxVolume,
+                synthGenre: settings.synthGenre
             )
         )
     }

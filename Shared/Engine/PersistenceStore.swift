@@ -7,10 +7,14 @@ import Observation
 @Observable
 public final class PersistenceStore {
     public private(set) var bestScore: Int = 0
+    public private(set) var blitzBestScore: Int = 0
     public private(set) var earnedCocktails: [String: Int] = [:]
     public private(set) var starDust: Int = 0
     public private(set) var equippedCocktailID: String?
+    public private(set) var secondaryCocktailID: String?
     public private(set) var selectedShipSkinID: String = ShipSkin.delta.rawValue
+    public private(set) var selectedPaletteID: String = DisplayPalette.midnight.rawValue
+    public private(set) var discoveredFusions: Set<String> = []
     public private(set) var dailyBestScores: [String: Int] = [:]
 
     /// Optional callback fired whenever progress changes so WatchConnectivity can push updates.
@@ -18,22 +22,34 @@ public final class PersistenceStore {
 
     private let defaults: UserDefaults
     private let bestScoreKey = "pew_pew_best_score_v1"
+    private let blitzBestKey = "pew_pew_blitz_best_v1"
     private let cocktailsKey = "pew_pew_space_bar_v1"
     private let starDustKey = "pew_pew_star_dust_v1"
     private let equippedCocktailKey = "pew_pew_equipped_cocktail_v1"
+    private let secondaryCocktailKey = "pew_pew_secondary_cocktail_v1"
     private let shipSkinKey = "pew_pew_ship_skin_v1"
+    private let paletteKey = "pew_pew_display_palette_v1"
+    private let fusionsKey = "pew_pew_discovered_fusions_v1"
     private let dailyBestKey = "pew_pew_daily_best_v1"
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.bestScore = defaults.integer(forKey: bestScoreKey)
+        self.blitzBestScore = defaults.integer(forKey: blitzBestKey)
         if let saved = defaults.dictionary(forKey: cocktailsKey) as? [String: Int] {
             self.earnedCocktails = saved
         }
         self.starDust = defaults.integer(forKey: starDustKey)
         self.equippedCocktailID = defaults.string(forKey: equippedCocktailKey)
+        self.secondaryCocktailID = defaults.string(forKey: secondaryCocktailKey)
         if let savedSkin = defaults.string(forKey: shipSkinKey), ShipSkin(rawValue: savedSkin) != nil {
             self.selectedShipSkinID = savedSkin
+        }
+        if let savedPalette = defaults.string(forKey: paletteKey), DisplayPalette(rawValue: savedPalette) != nil {
+            self.selectedPaletteID = savedPalette
+        }
+        if let savedFusions = defaults.stringArray(forKey: fusionsKey) {
+            self.discoveredFusions = Set(savedFusions)
         }
         if let savedDaily = defaults.dictionary(forKey: dailyBestKey) as? [String: Int] {
             self.dailyBestScores = savedDaily
@@ -54,8 +70,26 @@ public final class PersistenceStore {
         return SpaceCocktail.byID(id)
     }
 
+    public var secondaryCocktail: SpaceCocktail? {
+        guard let id = secondaryCocktailID, id != equippedCocktailID, (earnedCocktails[id] ?? 0) > 0 else { return nil }
+        return SpaceCocktail.byID(id)
+    }
+
+    public var activeFusion: TrophyFusion? {
+        TrophyFusion.resolve(primary: equippedCocktail, secondary: secondaryCocktail)
+    }
+
+    /// True if the given perk ID is active in EITHER primary Slot 1 or fused Slot 2.
+    public func hasPerk(_ id: String) -> Bool {
+        equippedCocktail?.id == id || secondaryCocktail?.id == id
+    }
+
     public var selectedShipSkin: ShipSkin {
         ShipSkin(rawValue: selectedShipSkinID) ?? .delta
+    }
+
+    public var selectedPalette: DisplayPalette {
+        DisplayPalette(rawValue: selectedPaletteID) ?? .midnight
     }
 
     public var todayDailyBest: Int {
@@ -74,10 +108,21 @@ public final class PersistenceStore {
         skin.isUnlocked(uniqueDrinks: uniqueCocktailsCount, starDust: starDust, bestScore: bestScore)
     }
 
+    public func isUnlocked(_ palette: DisplayPalette) -> Bool {
+        palette.isUnlocked(starDust: starDust, bestScore: bestScore)
+    }
+
     public func recordScore(_ score: Int) {
         guard score > bestScore else { return }
         bestScore = score
         defaults.set(bestScore, forKey: bestScoreKey)
+        onProgressChanged?()
+    }
+
+    public func recordBlitzScore(_ score: Int) {
+        guard score > blitzBestScore else { return }
+        blitzBestScore = score
+        defaults.set(blitzBestScore, forKey: blitzBestKey)
         onProgressChanged?()
     }
 
@@ -98,7 +143,7 @@ public final class PersistenceStore {
     public func recordCocktail(_ cocktail: SpaceCocktail) {
         earnedCocktails[cocktail.id, default: 0] += 1
         defaults.set(earnedCocktails, forKey: cocktailsKey)
-        // Auto-equip the player's very first drink so they immediately feel Cocktail Perks!
+        // Auto-equip the player's very first drink so they immediately feel Trophy Perks!
         if equippedCocktailID == nil {
             equippedCocktailID = cocktail.id
             defaults.set(cocktail.id, forKey: equippedCocktailKey)
@@ -106,19 +151,46 @@ public final class PersistenceStore {
         onProgressChanged?()
     }
 
+    /// 2-Slot Cocktail / Alloy Mixer:
+    /// - Tap an unlocked trophy to equip Slot 1
+    /// - Tap a second unlocked trophy to MIX into Slot 2 (discovering secret recipes!)
+    /// - Tap an already-equipped trophy to remove it
     public func equipCocktail(_ cocktail: SpaceCocktail?) {
-        if let cocktail {
-            guard count(for: cocktail) > 0 else { return }
-            if equippedCocktailID == cocktail.id {
-                equippedCocktailID = nil
-                defaults.removeObject(forKey: equippedCocktailKey)
-            } else {
-                equippedCocktailID = cocktail.id
-                defaults.set(cocktail.id, forKey: equippedCocktailKey)
-            }
-        } else {
+        guard let cocktail else {
             equippedCocktailID = nil
+            secondaryCocktailID = nil
             defaults.removeObject(forKey: equippedCocktailKey)
+            defaults.removeObject(forKey: secondaryCocktailKey)
+            onProgressChanged?()
+            return
+        }
+        guard count(for: cocktail) > 0 else { return }
+
+        if equippedCocktailID == cocktail.id {
+            equippedCocktailID = secondaryCocktailID
+            secondaryCocktailID = nil
+        } else if secondaryCocktailID == cocktail.id {
+            secondaryCocktailID = nil
+        } else if equippedCocktailID == nil {
+            equippedCocktailID = cocktail.id
+        } else {
+            secondaryCocktailID = cocktail.id
+        }
+
+        if let id = equippedCocktailID {
+            defaults.set(id, forKey: equippedCocktailKey)
+        } else {
+            defaults.removeObject(forKey: equippedCocktailKey)
+        }
+        if let sid = secondaryCocktailID {
+            defaults.set(sid, forKey: secondaryCocktailKey)
+        } else {
+            defaults.removeObject(forKey: secondaryCocktailKey)
+        }
+
+        if let fusion = activeFusion, fusion.isSecretRecipe {
+            discoveredFusions.insert(fusion.id)
+            defaults.set(Array(discoveredFusions), forKey: fusionsKey)
         }
         onProgressChanged?()
     }
@@ -130,16 +202,29 @@ public final class PersistenceStore {
         onProgressChanged?()
     }
 
+    public func selectPalette(_ palette: DisplayPalette) {
+        guard isUnlocked(palette) else { return }
+        selectedPaletteID = palette.rawValue
+        defaults.set(selectedPaletteID, forKey: paletteKey)
+        onProgressChanged?()
+    }
+
     public func syncDictionary() -> [String: Any] {
         var dict: [String: Any] = [
             "bestScore": bestScore,
+            "blitzBestScore": blitzBestScore,
             "cocktails": earnedCocktails,
             "starDust": starDust,
             "shipSkinID": selectedShipSkinID,
+            "paletteID": selectedPaletteID,
+            "discoveredFusions": Array(discoveredFusions),
             "dailyBestScores": dailyBestScores,
         ]
         if let equippedCocktailID {
             dict["equippedCocktailID"] = equippedCocktailID
+        }
+        if let secondaryCocktailID {
+            dict["secondaryCocktailID"] = secondaryCocktailID
         }
         return dict
     }
@@ -151,6 +236,11 @@ public final class PersistenceStore {
         if let remoteBest = payload["bestScore"] as? Int, remoteBest > bestScore {
             bestScore = remoteBest
             defaults.set(bestScore, forKey: bestScoreKey)
+            didChange = true
+        }
+        if let remoteBlitz = payload["blitzBestScore"] as? Int, remoteBlitz > blitzBestScore {
+            blitzBestScore = remoteBlitz
+            defaults.set(blitzBestScore, forKey: blitzBestKey)
             didChange = true
         }
         if let remoteDust = payload["starDust"] as? Int, remoteDust > starDust {
@@ -165,6 +255,13 @@ public final class PersistenceStore {
             }
             if didChange {
                 defaults.set(earnedCocktails, forKey: cocktailsKey)
+            }
+        }
+        if let remoteFusions = payload["discoveredFusions"] as? [String] {
+            let before = discoveredFusions.count
+            discoveredFusions.formUnion(remoteFusions)
+            if discoveredFusions.count > before {
+                defaults.set(Array(discoveredFusions), forKey: fusionsKey)
             }
         }
         if let remoteDaily = payload["dailyBestScores"] as? [String: Int] {
@@ -182,11 +279,23 @@ public final class PersistenceStore {
             equippedCocktailID = remoteEquip
             defaults.set(remoteEquip, forKey: equippedCocktailKey)
         }
+        if let remoteSecond = payload["secondaryCocktailID"] as? String,
+           remoteSecond != equippedCocktailID,
+           (earnedCocktails[remoteSecond] ?? 0) > 0 {
+            secondaryCocktailID = remoteSecond
+            defaults.set(remoteSecond, forKey: secondaryCocktailKey)
+        }
         if let remoteSkin = payload["shipSkinID"] as? String,
            let skin = ShipSkin(rawValue: remoteSkin),
            isUnlocked(skin) {
             selectedShipSkinID = remoteSkin
             defaults.set(remoteSkin, forKey: shipSkinKey)
+        }
+        if let remotePal = payload["paletteID"] as? String,
+           let pal = DisplayPalette(rawValue: remotePal),
+           isUnlocked(pal) {
+            selectedPaletteID = remotePal
+            defaults.set(remotePal, forKey: paletteKey)
         }
         validateSelections()
     }
@@ -195,24 +304,38 @@ public final class PersistenceStore {
         if let id = equippedCocktailID, (earnedCocktails[id] ?? 0) <= 0 {
             equippedCocktailID = nil
         }
+        if let sid = secondaryCocktailID, (earnedCocktails[sid] ?? 0) <= 0 || sid == equippedCocktailID {
+            secondaryCocktailID = nil
+        }
         if !isUnlocked(selectedShipSkin) {
             selectedShipSkinID = ShipSkin.delta.rawValue
         }
+        if !isUnlocked(selectedPalette) {
+            selectedPaletteID = DisplayPalette.midnight.rawValue
+        }
     }
 
-    /// Clears saved high score, Space Bar trophies, Star Dust, and Daily records when confirmed by the player in Settings.
+    /// Clears saved high score, Space Bar trophies, Star Dust, Fusions, Palettes, and Daily records when confirmed in Settings.
     public func resetAllProgress() {
         bestScore = 0
+        blitzBestScore = 0
         earnedCocktails = [:]
         starDust = 0
         equippedCocktailID = nil
+        secondaryCocktailID = nil
         selectedShipSkinID = ShipSkin.delta.rawValue
+        selectedPaletteID = DisplayPalette.midnight.rawValue
+        discoveredFusions = []
         dailyBestScores = [:]
         defaults.removeObject(forKey: bestScoreKey)
+        defaults.removeObject(forKey: blitzBestKey)
         defaults.removeObject(forKey: cocktailsKey)
         defaults.removeObject(forKey: starDustKey)
         defaults.removeObject(forKey: equippedCocktailKey)
+        defaults.removeObject(forKey: secondaryCocktailKey)
         defaults.removeObject(forKey: shipSkinKey)
+        defaults.removeObject(forKey: paletteKey)
+        defaults.removeObject(forKey: fusionsKey)
         defaults.removeObject(forKey: dailyBestKey)
         onProgressChanged?()
     }

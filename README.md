@@ -35,10 +35,19 @@ A minimalist OLED dot-matrix endless arcade space shooter inspired by *Space Inv
   - **Unlockable Ship Chassis, Daily Seed & Shareable Mission Receipt**: Earn Star Dust (with `+25%` bonus dust on Apple Watch Scout Runs) to unlock 4 dot-matrix ships (**Classic Delta**, **Twin Interceptor**, **Light-Wing**, **Retro Saucer**), play today's shared **Daily Seed**, hand off a live Watch run to iPhone with 1 tap (`CONTINUE ON IPHONE`), and share a minimalist dot-matrix **Mission Receipt** after Game Over.
 - **Persistent Settings Menu (iPhone Duo & Apple Watch)**:
   - Dedicated settings sheet (`⚙`) with independent **Music (BGM)** and **SFX** toggles + live volume sliders, **Auto-Pew** fire toggle, **Steering / Digital Crown Sensitivity** (`0.7×–1.8×`), **Haptics** toggle, **Trophy System (`Space Drinks` ↔ `Space Units`)** switcher, **OLED Dot-Matrix Grid** & **Screen Shake** visual toggles, **Mission Briefing Intro** toggle, and a confirmed **Reset Progress** action.
+- **5 Signature Differentiators (iOS, Apple Watch & Android PWA)**:
+  - **Space Shaker / Cosmic Forge (2-Slot Trophy Fusion Mixer)**: Equip up to **2 unlocked trophies** (`MIX 1` + `MIX 2`) to stack both flight perks simultaneously and discover **12 named secret recipes** (with unique Space Drink & Space Unit alloy names + dry-humor tasting notes).
+  - **Live "Earth Approval Rating" & Deadpan News Ticker**: Starts at `78%` and shifts live as you clear waves flawlessly (`+7%`), defeat bosses (`+8%`), earn trophies (`+10%`), grab ultra-rare **`PEW PEW!`** special drops (`+5%`), or dent the hull (`-7%`)—complete with `EARTH NEWS` bulletins and a headline printed on your **Thermal Mission Receipt**.
+  - **Cross-Platform "Dare a Friend" Seed Codes (`PEW-XXXX`)**: Every run generates a deterministic seed code printed on your Mission Receipt alongside a direct playable link (`https://nicweirick.github.io/pew-pew-space-shoot-shoot/?seed=PEW-XXXX`) so iPhone and Android friends face the exact same waves, asteroids, and drops.
+  - **4 Unlockable "Pocket Hardware" Display Modes**: Spend Star Dust to transform the entire display between **Midnight OLED** (Free), **1982 Amber CRT** (`180 ★`, warm phosphor + CRT scanlines), **Dot-Matrix LCD** (`260 ★`, olive handheld matrix), and **Stark Glyph** (`360 ★`, monochrome white + crimson).
+  - **3 Live Playable Synth Genres + 60-Second "Coffee Blitz"**: Switch the real-time synthesizer on the fly between **`TRON GRID`** (124 BPM), **`OUTRUN 1984`** (116 BPM), and **`ACID 303`** (134 BPM); plus a high-octane **60-Second Coffee Blitz** mode (`2× Star Dust`, 1-tap launch on Apple Watch, iPhone & Web).
+- **Android & Web Playable PWA (`docs/`)**:
+  - Live zero-install Progressive Web App at `https://nicweirick.github.io/pew-pew-space-shoot-shoot/` with offline Service Worker caching, Android vibration haptics, full 5-pillar parity, and `?seed=PEW-XXXX` deep-link support.
 - **Apple Watch Companion App (`watchOS`)**:
   - **Digital Crown Steering** (`digitalCrownRotation` continuous) + touch-drag fallback.
-  - **Taptic Engine Haptics** for chain pips, Overdrive activation, shield breaks, damage, and Space Cocktail unlocks.
-  - **WatchConnectivity Sync + Live Handoff**: Syncs Best Score, Space Cocktails, Star Dust, equipped drink, and ship skin—plus 1-tap `CONTINUE ON IPHONE` when paused.
+  - **1-Tap `60S BLITZ · 2× ★` Mode** right on the Title and Game Over screens for coffee-line arcade sprints.
+  - **Taptic Engine Haptics** for chain pips, Overdrive activation, shield breaks, damage, and trophy unlocks.
+  - **WatchConnectivity Sync + Live Handoff**: Syncs Best Score, trophies, Star Dust, equipped fusion mix, display palette, and ship skin—plus 1-tap `CONTINUE ON IPHONE` when paused.
 
 ## Running in Xcode 27.1
 

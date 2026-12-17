@@ -125,17 +125,208 @@ public enum SectorEvent: String, CaseIterable, Sendable {
     }
 }
 
-// MARK: - Run Mode & Daily Planet Defense Seed
+// MARK: - Unlockable Pocket Hardware Display Modes (Star Dust)
+
+public enum DisplayPalette: String, CaseIterable, Identifiable, Sendable {
+    case midnight
+    case amberCRT
+    case dotLCD
+    case starkGlyph
+
+    public var id: String { rawValue }
+
+    public var name: String {
+        switch self {
+        case .midnight: return "MIDNIGHT OLED"
+        case .amberCRT: return "1982 AMBER CRT"
+        case .dotLCD: return "DOT-MATRIX LCD"
+        case .starkGlyph: return "STARK GLYPH"
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .midnight: return "10 DISPLAY-P3 LEDS"
+        case .amberCRT: return "PHOSPHOR MONOCHROME"
+        case .dotLCD: return "OLIVE HANDHELD MATRIX"
+        case .starkGlyph: return "WHITE + CRIMSON DOT"
+        }
+    }
+
+    public var dustCost: Int {
+        switch self {
+        case .midnight: return 0
+        case .amberCRT: return 180
+        case .dotLCD: return 260
+        case .starkGlyph: return 360
+        }
+    }
+
+    public func isUnlocked(starDust: Int, bestScore: Int) -> Bool {
+        dustCost == 0 || starDust >= dustCost || bestScore >= dustCost * 12
+    }
+
+    public var backgroundColor: Color {
+        switch self {
+        case .midnight: return Color(red: 0.067, green: 0.067, blue: 0.067)
+        case .amberCRT: return Color(red: 0.075, green: 0.045, blue: 0.015)
+        case .dotLCD: return Color(red: 0.065, green: 0.145, blue: 0.065)
+        case .starkGlyph: return Color(red: 0.04, green: 0.04, blue: 0.045)
+        }
+    }
+
+    public var primaryInk: Color {
+        switch self {
+        case .midnight, .starkGlyph: return .white
+        case .amberCRT: return Color(red: 1.0, green: 0.84, blue: 0.45)
+        case .dotLCD: return Color(red: 0.78, green: 0.94, blue: 0.28)
+        }
+    }
+
+    public var previewColor: Color {
+        switch self {
+        case .midnight: return LEDChannel.cyan.color
+        case .amberCRT: return LEDChannel.amber.color
+        case .dotLCD: return Color(red: 0.61, green: 0.74, blue: 0.06)
+        case .starkGlyph: return LEDChannel.red.color
+        }
+    }
+
+    /// Maps an LED channel color into the active pocket hardware display palette.
+    public func color(for channel: LEDChannel) -> Color {
+        switch self {
+        case .midnight:
+            return channel.color
+        case .amberCRT:
+            switch channel {
+            case .red, .rose, .solar: return Color(red: 1.0, green: 0.54, blue: 0.06)
+            case .amber, .volt: return Color(red: 1.0, green: 0.76, blue: 0.18)
+            default: return Color(red: 1.0, green: 0.66, blue: 0.10)
+            }
+        case .dotLCD:
+            switch channel {
+            case .red, .magenta, .rose: return Color(red: 0.82, green: 0.96, blue: 0.24)
+            case .amber, .solar, .volt: return Color(red: 0.68, green: 0.84, blue: 0.16)
+            default: return Color(red: 0.56, green: 0.76, blue: 0.14)
+            }
+        case .starkGlyph:
+            switch channel {
+            case .red, .rose, .magenta, .solar: return LEDChannel.red.color
+            default: return Color(white: 0.92)
+            }
+        }
+    }
+}
+
+// MARK: - Playable Real-Time Synthesizer Genres
+
+public enum SynthGenre: String, CaseIterable, Identifiable, Sendable {
+    case tronGrid
+    case outrun
+    case acid303
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .tronGrid: return "TRON GRID"
+        case .outrun: return "OUTRUN 1984"
+        case .acid303: return "ACID 303"
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .tronGrid: return "124 BPM · C-MINOR ANALOG"
+        case .outrun: return "116 BPM · RETRO SYNTHWAVE"
+        case .acid303: return "134 BPM · SQUELCH TECHNO"
+        }
+    }
+}
+
+// MARK: - Cocktail & Alloy Mixing (The Space Shaker / Cosmic Forge)
+
+public struct TrophyFusion: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let pairKey: String
+    public let drinkName: String
+    public let elementName: String
+    public let quip: String
+    public let isSecretRecipe: Bool
+
+    public func displayName(for system: TrophySystem) -> String {
+        system == .elements ? elementName : drinkName
+    }
+
+    public static func canonicalKey(_ a: String, _ b: String) -> String {
+        a < b ? "\(a)+\(b)" : "\(b)+\(a)"
+    }
+
+    public static let secretRecipes: [TrophyFusion] = [
+        TrophyFusion(id: "carajillo", pairKey: canonicalKey("margarita", "espressomartini"), drinkName: "SPACE CARAJILLO", elementName: "SILVER NEUTRONIUM (Ag·Nt)", quip: "Questionable life choice. Incredible DPS.", isSecretRecipe: true),
+        TrophyFusion(id: "blackvelvet", pairKey: canonicalKey("grog", "champagne"), drinkName: "BLACK VELVET PIRATE", elementName: "GILDED TITANIUM (Au·Ti)", quip: "Zero-G treasure magnet with bubbles.", isSecretRecipe: true),
+        TrophyFusion(id: "atomictiki", pairKey: canonicalKey("negroni", "maitai"), drinkName: "ATOMIC TIKI", elementName: "CRITICAL MASS (U·Pu)", quip: "The Geiger counter is now the soundtrack.", isSecretRecipe: true),
+        TrophyFusion(id: "electrum", pairKey: canonicalKey("margarita", "grog"), drinkName: "NEBULA SWIZZLE", elementName: "ELECTRUM ALLOY (Ag·Au)", quip: "Ancient bullion. Modern laser problem.", isSecretRecipe: true),
+        TrophyFusion(id: "doublerye", pairKey: canonicalKey("manhattan", "oldfashioned"), drinkName: "DOUBLE RYE SHIELD", elementName: "COBALT IRIDIUM (Co·Ir)", quip: "Armor-piercing class. Shield included.", isSecretRecipe: true),
+        TrophyFusion(id: "kirroyale", pairKey: canonicalKey("cosmo", "supernova"), drinkName: "GALACTIC KIR ROYALE", elementName: "PLATINUM UNOBTAINIUM (Pt·Ub)", quip: "Earth accountants and aliens both fainted.", isSecretRecipe: true),
+        TrophyFusion(id: "bellini", pairKey: canonicalKey("champagne", "cosmo"), drinkName: "STARLIGHT BELLINI", elementName: "TITANIUM PLATINUM (Ti·Pt)", quip: "2x chains. +25% score. Very fancy.", isSecretRecipe: true),
+        TrophyFusion(id: "boulevardier", pairKey: canonicalKey("manhattan", "negroni"), drinkName: "BOULEVARDIER ZERO", elementName: "COBALT URANIUM (Co·U)", quip: "Bosses move slower and hurt faster.", isSecretRecipe: true),
+        TrophyFusion(id: "tikirocks", pairKey: canonicalKey("oldfashioned", "maitai"), drinkName: "TIKI ON THE ROCKS", elementName: "IRIDIUM PLUTONIUM (Ir·Pu)", quip: "Twin lasers behind a meteor shield.", isSecretRecipe: true),
+        TrophyFusion(id: "darkstormy", pairKey: canonicalKey("grog", "espressomartini"), drinkName: "DARK & STORMY SHOT", elementName: "GOLD NEUTRONIUM (Au·Nt)", quip: "Caffeinated pirate magnetism.", isSecretRecipe: true),
+        TrophyFusion(id: "cadillac", pairKey: canonicalKey("margarita", "cosmo"), drinkName: "NEON CADILLAC", elementName: "SILVER PLATINUM (Ag·Pt)", quip: "2-kill Overdrives that refuse to end.", isSecretRecipe: true),
+        TrophyFusion(id: "midnightsn", pairKey: canonicalKey("espressomartini", "supernova"), drinkName: "MIDNIGHT SUPERNOVA", elementName: "NEUTRON UNOBTAINIUM (Nt·Ub)", quip: "Peak caffeine. Peak physics.", isSecretRecipe: true),
+    ]
+
+    public static func resolve(primary: SpaceCocktail?, secondary: SpaceCocktail?) -> TrophyFusion? {
+        guard let a = primary, let b = secondary, a.id != b.id else { return nil }
+        let key = canonicalKey(a.id, b.id)
+        if let found = secretRecipes.first(where: { $0.pairKey == key }) {
+            return found
+        }
+        return TrophyFusion(
+            id: "custom_\(key)",
+            pairKey: key,
+            drinkName: "HOUSE MIX: \(a.shortName) + \(b.shortName)",
+            elementName: "ALLOY: \(a.spaceUnit.symbol)·\(b.spaceUnit.symbol)",
+            quip: "Experimental blend. Both flight perks active.",
+            isSecretRecipe: false
+        )
+    }
+}
+
+// MARK: - Run Mode, Dare Seed Codes & Daily Planet Defense
 
 public enum RunMode: String, Sendable, Equatable {
     case endless
     case daily
+    case blitz
+    case dare
 
     public var label: String {
         switch self {
         case .endless: return "ENDLESS"
         case .daily: return "DAILY SEED"
+        case .blitz: return "60S BLITZ"
+        case .dare: return "DARE SEED"
         }
+    }
+}
+
+public struct DareSeedHelper: Sendable {
+    private static let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+
+    public static func randomCode() -> String {
+        let chars = (0..<4).map { _ in alphabet.randomElement() ?? "X" }
+        return "PEW-\(String(chars))"
+    }
+
+    public static func normalize(_ raw: String) -> String {
+        let cleaned = raw.uppercased().filter { alphabet.contains($0) }
+        let suffix = cleaned.hasPrefix("PEW") && cleaned.count >= 7
+            ? String(cleaned.dropFirst(3).prefix(4))
+            : String(cleaned.prefix(4))
+        guard suffix.count == 4 else { return randomCode() }
+        return "PEW-\(suffix)"
     }
 }
 
@@ -165,7 +356,7 @@ public struct DailySeedHelper: Sendable {
     }
 }
 
-/// Deterministic SplitMix64 generator used for Daily Planet Defense runs.
+/// Deterministic SplitMix64 generator used for Daily Planet Defense & Cross-Platform Dare Seeds.
 public struct SeededGenerator: Sendable {
     private var state: UInt64
 
@@ -192,6 +383,36 @@ public struct SeededGenerator: Sendable {
     public mutating func nextInt(in range: ClosedRange<Int>) -> Int {
         let span = UInt64(range.upperBound - range.lowerBound + 1)
         return range.lowerBound + Int(nextUInt64() % span)
+    }
+}
+
+// MARK: - Live Earth Approval Headlines
+
+public struct EarthApprovalHelper: Sendable {
+    public static func gameOverHeadline(wave: Int, approval: Int, mode: RunMode, system: TrophySystem) -> String {
+        if mode == .blitz {
+            return approval >= 90
+                ? "60-SEC BLITZ COMPLETE. COFFEE STILL HOT."
+                : "BLITZ OVER. EARTH APPRECIATES THE HUSTLE."
+        }
+        if wave <= 1 {
+            return "ALIENS CONFUSED. THEY BARELY UNPACKED."
+        }
+        if approval >= 98 {
+            return "EARTH BUILT YOU TWO STATUES. NO NOTES."
+        }
+        if wave >= 10 {
+            return system == .elements
+                ? "PILOT MINED SPACE ORE MID-INVASION. MARKETS UP."
+                : "PILOT STOPPED FOR DRINKS MID-INVASION. APPROVAL UP."
+        }
+        if approval >= 80 {
+            return "CONGRESS CANCELLED PANIC MEETING. GOOD JOB."
+        }
+        if approval < 55 {
+            return "COMMITTEE FORMED TO REVIEW YOUR AIM."
+        }
+        return "PLANET STILL SPINNING. MODEST APPLAUSE."
     }
 }
 
@@ -222,6 +443,10 @@ public struct RadioTransmission: Identifiable, Sendable {
         ]
         let text = lines[(max(1, wave) - 1) % lines.count]
         return RadioTransmission(sender: "CONTROL", text: text, accent: channel)
+    }
+
+    public static func earthNewsLine(_ headline: String, accent: LEDChannel = .green) -> RadioTransmission {
+        RadioTransmission(sender: "EARTH NEWS", text: headline, accent: accent)
     }
 
     public static func bossLine(wave: Int, channel: LEDChannel, system: TrophySystem = .drinks) -> RadioTransmission {
@@ -282,6 +507,14 @@ public struct RadioTransmission: Identifiable, Sendable {
 
     public static func dailyLine(dateLabel: String) -> RadioTransmission {
         RadioTransmission(sender: "CONTROL", text: "DAILY SEED \(dateLabel). SAME SKY FOR ALL.", accent: .cyan)
+    }
+
+    public static func dareLine(code: String) -> RadioTransmission {
+        RadioTransmission(sender: "CONTROL", text: "DARE SEED \(code). BEAT THEIR SCORE.", accent: .amber)
+    }
+
+    public static func blitzLine() -> RadioTransmission {
+        RadioTransmission(sender: "CONTROL", text: "60S COFFEE BLITZ! 2X STAR DUST LIVE.", accent: .solar)
     }
 }
 
@@ -363,6 +596,44 @@ public struct MissionReceipt: Identifiable, Sendable {
     public let equippedCocktail: SpaceCocktail?
     public let shipSkin: ShipSkin
     public let trophySystem: TrophySystem
+    public let earthApproval: Int
+    public let earthHeadline: String
+    public let dareCode: String
+    public let fusionName: String?
+
+    public init(
+        dateLabel: String,
+        mode: RunMode,
+        wave: Int,
+        score: Int,
+        bestScore: Int,
+        bestOverdriveCount: Int,
+        starDustEarned: Int,
+        drinksEarnedThisRun: [SpaceCocktail],
+        equippedCocktail: SpaceCocktail?,
+        shipSkin: ShipSkin,
+        trophySystem: TrophySystem,
+        earthApproval: Int = 78,
+        earthHeadline: String = "PLANET STILL SPINNING.",
+        dareCode: String = "PEW-0000",
+        fusionName: String? = nil
+    ) {
+        self.dateLabel = dateLabel
+        self.mode = mode
+        self.wave = wave
+        self.score = score
+        self.bestScore = bestScore
+        self.bestOverdriveCount = bestOverdriveCount
+        self.starDustEarned = starDustEarned
+        self.drinksEarnedThisRun = drinksEarnedThisRun
+        self.equippedCocktail = equippedCocktail
+        self.shipSkin = shipSkin
+        self.trophySystem = trophySystem
+        self.earthApproval = earthApproval
+        self.earthHeadline = earthHeadline
+        self.dareCode = dareCode
+        self.fusionName = fusionName
+    }
 
     public var pilotRank: String {
         switch wave {
@@ -386,7 +657,8 @@ public struct MissionReceipt: Identifiable, Sendable {
         let trophiesText = drinksEarnedThisRun.isEmpty
             ? "NONE (KEEP SHOOTING)"
             : drinksEarnedThisRun.map { $0.displayShortName(for: trophySystem) }.joined(separator: ", ")
-        let perkText = equippedCocktail?.displayShortName(for: trophySystem)
+        let perkText = fusionName
+            ?? equippedCocktail?.displayShortName(for: trophySystem)
             ?? (trophySystem == .elements ? "RAW HULL" : "SOBER FLIGHT")
         let trophyRowLabel = trophySystem == .elements ? "SPACE UNITS " : "DRINKS      "
         return """
@@ -395,6 +667,7 @@ public struct MissionReceipt: Identifiable, Sendable {
            MISSION RECEIPT · \(dateLabel)
         ================================
         MODE        : \(mode.label)
+        DARE CODE   : \(dareCode)
         SHIP        : \(shipSkin.name)
         PRE-FLIGHT  : \(perkText)
         --------------------------------
@@ -404,10 +677,12 @@ public struct MissionReceipt: Identifiable, Sendable {
         OVERDRIVES  : \(bestOverdriveCount)
         STAR DUST   : +\(starDustEarned)
         \(trophyRowLabel): \(trophiesText)
+        EARTH APPRV : \(earthApproval)%
         --------------------------------
+        EARTH NEWS  : "\(earthHeadline)"
         PILOT RANK  : \(pilotRank)
-        PLANET      : \(planetStatus)
         ================================
+        BEAT MY RUN: https://nicweirick.github.io/pew-pew-space-shoot-shoot/?seed=\(dareCode)
         """
     }
 }

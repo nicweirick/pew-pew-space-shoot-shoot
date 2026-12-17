@@ -15,6 +15,7 @@ public final class TronSynthAudioEngine: @unchecked Sendable {
         public var musicVolume: Double = 0.85
         public var sfxEnabled: Bool = true
         public var sfxVolume: Double = 0.90
+        public var synthGenre: SynthGenre = .tronGrid
     }
 
     private let engine = AVAudioEngine()
@@ -118,7 +119,7 @@ private struct SynthState {
     var hatDecay: Double = 0.996
     var hatHpPrev: Double = 0
 
-    // Rolling 16th-note Moog Bass
+    // Rolling 16th-note Moog / Acid Bass
     var bassFreq: Double = 65.41
     var bassPhase1: Double = 0
     var bassPhase2: Double = 0
@@ -126,14 +127,14 @@ private struct SynthState {
     var bassLp: Double = 0
     var bassCutoffPeak: Double = 1400
 
-    // Cinematic TRON Detuned Pad (3 notes × 2 oscillators)
+    // Cinematic Detuned Pad (3 notes × 2 oscillators)
     var padFreqs: [Double] = [130.81, 196.00, 311.13]
     var padPhasesA: [Double] = [0, 0, 0]
     var padPhasesB: [Double] = [0, 0, 0]
     var padEnv: Double = 0
     var padLp: Double = 0
 
-    // Derezzed Lead Synth Arp
+    // Lead Synth Arp
     var leadFreq: Double = 261.63
     var leadPhase1: Double = 0
     var leadPhase2: Double = 0
@@ -159,26 +160,37 @@ private struct SynthState {
     var arpQueue: [Double] = []
     var arpSampleCountdown: Int = 0
 
-    // Musical Data (Key of C Minor)
+    // Musical Data: TRON GRID (C Minor)
     static let progNormalRoots: [Int] = [36, 32, 29, 31] // Cm, Ab, Fm, G
     static let progNormalPads: [[Int]] = [
-        [48, 55, 63],
-        [44, 51, 60],
-        [41, 48, 56],
-        [43, 50, 59],
+        [48, 55, 63], [44, 51, 60], [41, 48, 56], [43, 50, 59],
     ]
-    static let progBossRoots: [Int] = [36, 37, 36, 31] // Cm, Db, Cm, G (Phrygian!)
+    static let progBossRoots: [Int] = [36, 37, 36, 31] // Cm, Db, Cm, G
     static let progBossPads: [[Int]] = [
-        [48, 55, 63],
-        [49, 56, 61],
-        [48, 55, 63],
-        [43, 50, 59],
+        [48, 55, 63], [49, 56, 61], [48, 55, 63], [43, 50, 59],
     ]
     static let bassPattern: [Int] = [0, 0, 12, 0, 0, 12, 0, 7, 0, 0, 12, 0, 10, 12, 7, 0]
     static let bassAccents: [Bool] = [true, false, true, false, true, false, false, true, true, false, true, false, true, false, true, false]
     static let leadMotifA: [Int?] = [60, nil, 63, 67, nil, 65, 63, nil, 60, nil, 63, 62, 60, nil, 59, nil]
     static let leadMotifB: [Int?] = [72, nil, 70, 67, nil, 63, 65, 67, nil, 63, 62, nil, 60, 62, 63, 67]
     static let leadBoss: [Int?] = [60, 60, 61, 60, 67, nil, 63, 61, 60, 60, 67, 68, 67, 63, 61, 59]
+
+    // Musical Data: OUTRUN 1984 (A Minor Retro Synthwave)
+    static let outrunRoots: [Int] = [33, 29, 36, 31] // Am, F, C, G
+    static let outrunPads: [[Int]] = [
+        [45, 52, 60], [41, 48, 57], [48, 55, 64], [43, 50, 59],
+    ]
+    static let outrunBass: [Int] = [0, 0, 0, 12, 0, 0, 7, 0, 0, 0, 12, 0, 0, 7, 12, 0]
+    static let outrunLeadA: [Int?] = [69, nil, 67, nil, 64, nil, 67, 69, nil, 72, nil, 71, 69, nil, 64, nil]
+    static let outrunLeadB: [Int?] = [76, nil, 72, nil, 71, nil, 69, 67, nil, 64, nil, 67, 69, nil, 72, nil]
+
+    // Musical Data: ACID 303 (F Minor Squelch Techno)
+    static let acidRoots: [Int] = [29, 29, 32, 34] // Fm, Fm, Ab, Bb
+    static let acidPads: [[Int]] = [
+        [41, 48, 56], [41, 48, 56], [44, 51, 60], [46, 53, 61],
+    ]
+    static let acidBass: [Int] = [0, 12, 0, 15, 0, 12, 6, 0, 0, 12, 0, 10, 12, 15, 7, 12]
+    static let acidLead: [Int?] = [65, nil, 68, 65, nil, 72, nil, 71, 65, nil, 68, 72, nil, 75, 72, nil]
 
     mutating func configure(sampleRate: Double) {
         self.sampleRate = sampleRate
@@ -268,12 +280,23 @@ private struct SynthState {
         let phrase = (stepIndex / 64) % 2
         let stepInBar = stepIndex % 16
 
-        let rootMidi = isBoss ? Self.progBossRoots[bar] : Self.progNormalRoots[bar]
-        let padMidis = isBoss ? Self.progBossPads[bar] : Self.progNormalPads[bar]
+        let rootMidi: Int
+        let padMidis: [Int]
+        switch m.synthGenre {
+        case .tronGrid:
+            rootMidi = isBoss ? Self.progBossRoots[bar] : Self.progNormalRoots[bar]
+            padMidis = isBoss ? Self.progBossPads[bar] : Self.progNormalPads[bar]
+        case .outrun:
+            rootMidi = Self.outrunRoots[bar]
+            padMidis = Self.outrunPads[bar]
+        case .acid303:
+            rootMidi = Self.acidRoots[bar]
+            padMidis = Self.acidPads[bar]
+        }
 
         if stepInBar == 0 {
             for i in 0..<3 { padFreqs[i] = mtof(padMidis[i]) }
-            padEnv = isAmbient ? 0.18 : 0.14
+            padEnv = isAmbient ? 0.18 : (m.synthGenre == .outrun ? 0.19 : 0.14)
         }
 
         if isAmbient {
@@ -298,30 +321,45 @@ private struct SynthState {
 
         // Drums
         if stepInBar % 4 == 0 {
-            kickEnv = isBoss ? 0.85 : 0.72
+            kickEnv = isBoss ? 0.85 : (m.synthGenre == .acid303 ? 0.82 : 0.72)
             kickPhase = 0
         }
         if stepInBar == 4 || stepInBar == 12 {
-            snareEnv = isBoss ? 0.34 : 0.26
+            snareEnv = isBoss ? 0.34 : (m.synthGenre == .outrun ? 0.32 : 0.26)
         }
         let isOpenHat = stepInBar % 4 == 2
-        if isOpenHat || stepInBar % 2 == 0 || isOverdrive || isBoss {
+        if isOpenHat || stepInBar % 2 == 0 || isOverdrive || isBoss || m.synthGenre == .acid303 {
             hatEnv = isOpenHat ? 0.18 : 0.10
             hatDecay = isOpenHat ? 0.9982 : 0.994
         }
 
-        // Rolling Moog 16th-note Bass
-        bassFreq = mtof(rootMidi + Self.bassPattern[stepInBar])
+        // Genre Bassline
+        let bassOffset: Int
+        switch m.synthGenre {
+        case .tronGrid: bassOffset = Self.bassPattern[stepInBar]
+        case .outrun: bassOffset = Self.outrunBass[stepInBar]
+        case .acid303: bassOffset = Self.acidBass[stepInBar]
+        }
+        bassFreq = mtof(rootMidi + bassOffset)
         let accent = Self.bassAccents[stepInBar]
-        bassCutoffPeak = (accent ? 1750 : 950) * ((isOverdrive || isBoss) ? 1.45 : 1.0)
-        bassEnv = accent ? 0.36 : 0.25
+        let genrePeak = m.synthGenre == .acid303 ? 2550.0 : (m.synthGenre == .outrun ? 1450.0 : 1750.0)
+        bassCutoffPeak = (accent ? genrePeak : genrePeak * 0.56) * ((isOverdrive || isBoss) ? 1.45 : 1.0)
+        bassEnv = accent ? 0.37 : 0.25
 
-        // Derezzed Lead Synth
+        // Genre Lead Synth
         if isBoss || isOverdrive || phrase == 1 || m.wave >= 2 {
-            let motif = isBoss ? Self.leadBoss : (bar % 2 == 0 ? Self.leadMotifA : Self.leadMotifB)
+            let motif: [Int?]
+            switch m.synthGenre {
+            case .tronGrid:
+                motif = isBoss ? Self.leadBoss : (bar % 2 == 0 ? Self.leadMotifA : Self.leadMotifB)
+            case .outrun:
+                motif = bar % 2 == 0 ? Self.outrunLeadA : Self.outrunLeadB
+            case .acid303:
+                motif = Self.acidLead
+            }
             if let note = motif[stepInBar] {
                 leadFreq = mtof(note + (isOverdrive ? 12 : 0))
-                leadAggressive = isBoss || isOverdrive
+                leadAggressive = isBoss || isOverdrive || m.synthGenre == .acid303
                 leadEnv = leadAggressive ? 0.22 : 0.16
             }
         }
@@ -330,7 +368,12 @@ private struct SynthState {
     mutating func render(left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>, frameCount: Int) {
         let sr = sampleRate
         let m = musicState
-        let bpm: Double = (m.mode == .playing && m.isBoss) ? 132 : ((m.mode == .playing && m.isOverdrive) ? 128 : 124)
+        let baseBpm: Double = switch m.synthGenre {
+        case .tronGrid: 124
+        case .outrun: 116
+        case .acid303: 134
+        }
+        let bpm: Double = (m.mode == .playing && m.isBoss) ? baseBpm + 8 : ((m.mode == .playing && m.isOverdrive) ? baseBpm + 4 : baseBpm)
         let samplesPerStep = (60.0 / bpm / 4.0) * sr
         let delaySamplesL = min(delayBufL.count - 2, Int(samplesPerStep * 3.0)) // dotted 8th
         let delaySamplesR = min(delayBufR.count - 2, Int(samplesPerStep * 2.0)) // crisp stereo spread
@@ -340,7 +383,7 @@ private struct SynthState {
         case .title, .briefing, .gameover: 1050
         case .cocktail: 3400
         case .playing:
-            m.isOverdrive ? 6800 : (m.isBoss ? 5200 : 2800)
+            m.isOverdrive ? 6800 : (m.isBoss ? 5200 : (m.synthGenre == .acid303 ? 3800 : 2800))
         }
         let bgmAlpha = min(0.95, (2.0 * Double.pi * masterCutHz) / (2.0 * Double.pi * masterCutHz + sr))
 
