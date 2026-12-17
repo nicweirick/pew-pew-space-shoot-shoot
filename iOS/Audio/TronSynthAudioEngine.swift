@@ -37,30 +37,32 @@ public final class TronSynthAudioEngine: @unchecked Sendable {
         }
         #endif
 
-        let sampleRate = engine.outputNode.outputFormat(forBus: 0).sampleRate
-        let actualRate = sampleRate > 8000 ? sampleRate : 44100.0
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: actualRate, channels: 2) else { return }
+        if sourceNode == nil {
+            let sampleRate = engine.outputNode.outputFormat(forBus: 0).sampleRate
+            let actualRate = sampleRate > 8000 ? sampleRate : 44100.0
+            guard let format = AVAudioFormat(standardFormatWithSampleRate: actualRate, channels: 2) else { return }
 
-        stateLock.withLock { $0.configure(sampleRate: actualRate) }
+            stateLock.withLock { $0.configure(sampleRate: actualRate) }
 
-        let lock = self.stateLock
-        let node = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
-            let abl = UnsafeMutableAudioBufferListPointer(audioBufferList)
-            guard abl.count >= 2,
-                  let left = abl[0].mData?.assumingMemoryBound(to: Float.self),
-                  let right = abl[1].mData?.assumingMemoryBound(to: Float.self) else {
+            let lock = self.stateLock
+            let node = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
+                let abl = UnsafeMutableAudioBufferListPointer(audioBufferList)
+                guard abl.count >= 2,
+                      let left = abl[0].mData?.assumingMemoryBound(to: Float.self),
+                      let right = abl[1].mData?.assumingMemoryBound(to: Float.self) else {
+                    return noErr
+                }
+                lock.withLock { synth in
+                    synth.render(left: left, right: right, frameCount: Int(frameCount))
+                }
                 return noErr
             }
-            lock.withLock { synth in
-                synth.render(left: left, right: right, frameCount: Int(frameCount))
-            }
-            return noErr
-        }
 
-        engine.attach(node)
-        engine.connect(node, to: engine.mainMixerNode, format: format)
-        engine.mainMixerNode.outputVolume = 0.85
-        sourceNode = node
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: format)
+            engine.mainMixerNode.outputVolume = 0.85
+            sourceNode = node
+        }
 
         do {
             try engine.start()
@@ -99,7 +101,7 @@ public final class TronSynthAudioEngine: @unchecked Sendable {
 
 // MARK: - Lock-Protected Real-Time DSP State (Zero Allocations on Render Thread)
 
-private struct SynthState {
+private struct SynthState: Sendable {
     var sampleRate: Double = 44100.0
     var musicState = TronSynthAudioEngine.MusicState()
 

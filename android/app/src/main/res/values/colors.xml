@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- True OLED zero-flash black (#050506) for status bar, nav bar, and splash -->
+    <color name="colorPrimary">#050506</color>
+    <color name="colorPrimaryDark">#050506</color>
+    <color name="navigationColor">#050506</color>
+    <color name="navigationColorDark">#050506</color>
+    <color name="navigationDividerColor">#050506</color>
+    <color name="navigationDividerColorDark">#050506</color>
+    <color name="backgroundColor">#050506</color>
+
+    <!-- PWA surface and LED palette colors (from docs/play/manifest.webmanifest & icon.svg) -->
+    <color name="oledSurface">#08080A</color>
+    <color name="iconBackground">#0B0B0D</color>
+    <color name="accentLaserRed">#E51923</color>
+    <color name="accentAmber">#FFB000</color>
+    <color name="accentCyan">#00D8FF</color>
+    <color name="accentNeonGreen">#39FF14</color>
+    <color name="accentMagenta">#E040FB</color>
+</resources>

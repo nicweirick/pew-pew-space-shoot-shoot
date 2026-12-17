@@ -1,0 +1,127 @@
+plugins {
+    id 'com.android.application'
+}
+
+// ------------------------------------------------------------------------------
+// TWA Configuration (Production defaults + CLI Staging overrides)
+// ------------------------------------------------------------------------------
+// Production:
+//   https://pewpewspaceshootshoot.com/play/
+//
+// Staging override example:
+//   gradle bundleRelease \
+//     -PtwaHost=nicweirick.github.io \
+//     -PtwaPath=/pew-pew-space-shoot-shoot/play/
+// ------------------------------------------------------------------------------
+def rawTwaHost = (project.findProperty('twaHost') ?: 'pewpewspaceshootshoot.com').toString().trim()
+def rawTwaPath = (project.findProperty('twaPath') ?: '/play/').toString().trim()
+
+// Strip accidental scheme from host and ensure path begins and ends with '/'
+def twaHost = rawTwaHost.replaceFirst('^https?://', '').replaceFirst('/+$', '')
+def twaPath = rawTwaPath.startsWith('/') ? rawTwaPath : "/${rawTwaPath}"
+if (!twaPath.endsWith('/')) {
+    twaPath = "${twaPath}/"
+}
+
+def launchUrl = "https://${twaHost}${twaPath}"
+def webManifestUrl = "https://${twaHost}${twaPath}manifest.webmanifest"
+
+// Escaped for Android string resource compilation (AAPT2 unescapes \" to ")
+def assetStatements = '[{\\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"],' +
+    '\\"target\\": {\\"namespace\\": \\"web\\",\\"site\\": \\"https://' + twaHost + '\\"}}]'
+
+def appVersionCode = (project.findProperty('versionCode') ?: '1').toString().toInteger()
+def appVersionName = (project.findProperty('versionName') ?: '1.0.0').toString()
+
+// Optional local keystore.properties (gitignored) or CI environment variables
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH') ?: keystoreProps.getProperty('storeFile')
+def keystorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD') ?: keystoreProps.getProperty('storePassword')
+def keystoreAlias = System.getenv('ANDROID_KEY_ALIAS') ?: keystoreProps.getProperty('keyAlias')
+def keystoreKeyPassword = System.getenv('ANDROID_KEY_PASSWORD') ?: keystoreProps.getProperty('keyPassword')
+
+def hasReleaseSigning = keystorePath != null &&
+    !keystorePath.trim().isEmpty() &&
+    file(keystorePath).exists() &&
+    keystorePassword != null &&
+    !keystorePassword.isEmpty() &&
+    keystoreAlias != null &&
+    !keystoreAlias.trim().isEmpty() &&
+    keystoreKeyPassword != null &&
+    !keystoreKeyPassword.isEmpty()
+
+android {
+    namespace 'com.atomicphilosophy.pewpew'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.atomicphilosophy.pewpew'
+        minSdk 23
+        targetSdk 35
+        versionCode appVersionCode
+        versionName appVersionName
+
+        manifestPlaceholders = [
+            twaHost        : twaHost,
+            twaPath        : twaPath,
+            launchUrl      : launchUrl,
+            webManifestUrl : webManifestUrl
+        ]
+
+        resValue 'string', 'hostName', twaHost
+        resValue 'string', 'launchUrl', launchUrl
+        resValue 'string', 'assetStatements', assetStatements
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(keystorePath)
+                storePassword keystorePassword
+                keyAlias keystoreAlias
+                keyPassword keystoreKeyPassword
+                v1SigningEnabled true
+                v2SigningEnabled true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            versionNameSuffix '-debug'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds true
+    }
+
+    packaging {
+        resources {
+            excludes += ['/META-INF/{AL2.0,LGPL2.1}']
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

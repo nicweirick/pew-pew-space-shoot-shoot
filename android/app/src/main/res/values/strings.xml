@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appName" translatable="false">Pew Pew Space Shoot Shoot</string>
+    <string name="launcherName" translatable="false">Pew Pew</string>
+    <string name="fallbackType" translatable="false">customtabs</string>
+    <string name="providerAuthority" translatable="false">com.atomicphilosophy.pewpew.fileprovider</string>
+    <!--
+        Note: hostName, launchUrl, and assetStatements are dynamically generated via
+        Gradle resValue in app/build.gradle so -PtwaHost and -PtwaPath overrides work
+        cleanly without duplicate resource conflicts.
+    -->
+</resources>

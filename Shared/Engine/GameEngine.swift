@@ -878,6 +878,7 @@ public final class GameEngine {
 
             // 1. Invaders
             for ii in stride(from: invaders.count - 1, through: 0, by: -1) {
+                guard ii < invaders.count else { continue }
                 let inv = invaders[ii]
                 if b.hitIDs.contains(inv.id) { continue }
                 let ix = inv.renderedX

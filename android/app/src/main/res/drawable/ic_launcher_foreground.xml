@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Scaled into the 66dp adaptive icon safe zone, matching docs/play/icon.svg -->
+    <group
+        android:scaleX="0.145"
+        android:scaleY="0.145"
+        android:translateX="16.88"
+        android:translateY="19.925">
+
+        <!-- Top 5 OLED channel LED pips -->
+        <path
+            android:fillColor="#E51923"
+            android:pathData="M133,92a11,11 0 1,0 22,0a11,11 0 1,0 -22,0z" />
+        <path
+            android:fillColor="#FFB000"
+            android:pathData="M189,92a11,11 0 1,0 22,0a11,11 0 1,0 -22,0z" />
+        <path
+            android:fillColor="#00D8FF"
+            android:pathData="M245,92a11,11 0 1,0 22,0a11,11 0 1,0 -22,0z" />
+        <path
+            android:fillColor="#39FF14"
+            android:pathData="M301,92a11,11 0 1,0 22,0a11,11 0 1,0 -22,0z" />
+        <path
+            android:fillColor="#E040FB"
+            android:pathData="M357,92a11,11 0 1,0 22,0a11,11 0 1,0 -22,0z" />
+
+        <!-- Red laser bolt with white hot core -->
+        <path
+            android:fillColor="#E51923"
+            android:pathData="M256,132L256,132A10,10 0 0,1 266,142L266,166A10,10 0 0,1 256,176L256,176A10,10 0 0,1 246,166L246,142A10,10 0 0,1 256,132z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M256,136L256,136A6,6 0 0,1 262,142L262,152A6,6 0 0,1 256,158L256,158A6,6 0 0,1 250,152L250,142A6,6 0 0,1 256,136z" />
+
+        <!-- Dot-matrix Classic Delta player ship -->
+        <path
+            android:fillColor="#F5F5F5"
+            android:pathData="M243,212a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M219,242a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M243,242a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M267,242a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M195,272a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M219,272a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M243,272a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M267,272a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M291,272a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M171,302a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M195,302a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M219,302a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M243,302a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M267,302a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M291,302a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M315,302a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M147,332a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M171,332a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M195,332a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M243,332a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M291,332a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M315,332a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M339,332a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M147,362a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M171,362a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M315,362a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z M339,362a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z" />
+
+        <!-- Red and amber thruster glow -->
+        <path
+            android:fillColor="#E51923"
+            android:pathData="M221,362a11,11 0 1,0 22,0a11,11 0 1,0 -22,0z M269,362a11,11 0 1,0 22,0a11,11 0 1,0 -22,0z" />
+        <path
+            android:fillColor="#FFB000"
+            android:pathData="M243,366a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z" />
+
+        <!-- Cyan cockpit LED dot -->
+        <path
+            android:fillColor="#00D8FF"
+            android:pathData="M247,272a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z" />
+    </group>
+</vector>

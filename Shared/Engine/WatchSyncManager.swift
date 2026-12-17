@@ -31,6 +31,9 @@ public final class WatchSyncManager: NSObject {
         guard WCSession.isSupported(), let store else { return }
         let session = WCSession.default
         guard session.activationState == .activated else { return }
+        #if os(iOS)
+        guard session.isPaired, session.isWatchAppInstalled else { return }
+        #endif
         try? session.updateApplicationContext(store.syncDictionary())
     }
 
@@ -39,6 +42,9 @@ public final class WatchSyncManager: NSObject {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated else { return }
+        #if os(iOS)
+        guard session.isPaired, session.isWatchAppInstalled else { return }
+        #endif
 
         var payload = store?.syncDictionary() ?? [:]
         payload["handoff"] = snapshot.dictionary
