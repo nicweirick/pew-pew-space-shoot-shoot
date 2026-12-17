@@ -147,6 +147,15 @@ public struct BonusUFO: Identifiable, Sendable {
 public enum PowerUpKind: Sendable {
     case twin
     case heart
+    case shield
+    /// Ultra-rare special power-up: Super Overdrive + Twin Pew + Bullet Wipe -> triggers "PEW PEW!" banner
+    case overcharge
+    /// Ultra-rare special power-up: Screen-clearing Cosmic Nova Blast + OLED Shield -> triggers "PEW PEW!" banner
+    case novaBlast
+
+    public var isSpecial: Bool {
+        self == .overcharge || self == .novaBlast
+    }
 }
 
 public struct PowerUp: Identifiable, Sendable {

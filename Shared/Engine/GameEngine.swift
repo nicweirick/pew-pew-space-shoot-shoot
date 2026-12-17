@@ -24,6 +24,9 @@ public final class GameEngine {
 
     public var waveBannerTimer: Double = 0
     public var waveBannerSub: String = "CLASSIC"
+    public var pewPewBannerTimer: Double = 0
+    public var pewPewBannerSub: String = "SUPER OVERCHARGE!"
+    public var pewPewBannerColor: Color = LEDChannel.solar.color
     public var shake: Double = 0
     public var hitFlash: Double = 0
 
@@ -91,6 +94,7 @@ public final class GameEngine {
     private var invaderDir: Double = 1
     private var invaderStepTimer: Double = 0.55
     private var invaderBeatCount: Int = 0
+    private var waveInitialInvaderCount: Int = 8
     private var asteroidSpawnTimer: Double = 2.0
     private var ufoTimer: Double = 10.0
     private var beatAccum: Double = 0
@@ -264,6 +268,7 @@ public final class GameEngine {
         lives = maxLives
         shake = 0
         hitFlash = 0
+        pewPewBannerTimer = 0
         chainChannel = nil
         chainCount = 0
         overdriveChannel = nil
@@ -329,6 +334,7 @@ public final class GameEngine {
         runCocktailsEarned = []
         runStarDustEarned = 0
         lastReceipt = nil
+        pewPewBannerTimer = 0
         bullets = []
         enemyBullets = []
         asteroids = []
@@ -370,7 +376,9 @@ public final class GameEngine {
 
         let od = overdriveChannel
         let isTwin = player.twinTimer > 0
-        let fireScale = store.equippedCocktail?.id == "espressomartini" ? 0.80 : 1.0
+        let espressoScale = store.equippedCocktail?.id == "espressomartini" ? 0.80 : 1.0
+        // TWIN PEW now stacks cleanly with ALL 10 Overdrive weapons (+18% fire rate + bonus bolts!)
+        let fireScale = espressoScale * ((isTwin && od != nil) ? 0.82 : 1.0)
 
         switch od {
         case .red:
@@ -385,12 +393,18 @@ public final class GameEngine {
 
         case .amber:
             player.fireCooldown = 0.21 * fireScale
-            bullets.append(PlayerBullet(x: player.x, y: player.y - 16, vx: 0, vy: -580, channel: .amber, pierce: 2, damage: 2))
+            if isTwin {
+                bullets.append(PlayerBullet(x: player.x - 7, y: player.y - 15, vx: 0, vy: -580, channel: .amber, pierce: 2, damage: 2))
+                bullets.append(PlayerBullet(x: player.x + 7, y: player.y - 15, vx: 0, vy: -580, channel: .amber, pierce: 2, damage: 2))
+            } else {
+                bullets.append(PlayerBullet(x: player.x, y: player.y - 16, vx: 0, vy: -580, channel: .amber, pierce: 2, damage: 2))
+            }
             onEvent?(.pew(.amber))
 
         case .cyan:
             player.fireCooldown = 0.21 * fireScale
-            for vx in [-125.0, 0.0, 125.0] {
+            let spread: [Double] = isTwin ? [-145, -52, 52, 145] : [-125, 0, 125]
+            for vx in spread {
                 bullets.append(PlayerBullet(x: player.x, y: player.y - 14, vx: vx, vy: -480, channel: .cyan))
             }
             onEvent?(.pew(.cyan))
@@ -399,6 +413,9 @@ public final class GameEngine {
             player.fireCooldown = 0.20 * fireScale
             bullets.append(PlayerBullet(x: player.x - 8, y: player.y - 13, vx: -55, vy: -430, channel: .green, homing: true))
             bullets.append(PlayerBullet(x: player.x + 8, y: player.y - 13, vx: 55, vy: -430, channel: .green, homing: true))
+            if isTwin {
+                bullets.append(PlayerBullet(x: player.x, y: player.y - 16, vx: 0, vy: -450, channel: .green, homing: true))
+            }
             onEvent?(.pew(.green))
 
         case .magenta:
@@ -411,7 +428,12 @@ public final class GameEngine {
         case .solar:
             // SOLAR NOVA: Heavy explosive splash bolt damaging nearby enemies on impact
             player.fireCooldown = 0.24 * fireScale
-            bullets.append(PlayerBullet(x: player.x, y: player.y - 16, vx: 0, vy: -510, channel: .solar, damage: 2, splashRadius: 56))
+            if isTwin {
+                bullets.append(PlayerBullet(x: player.x - 8, y: player.y - 15, vx: -36, vy: -510, channel: .solar, damage: 2, splashRadius: 56))
+                bullets.append(PlayerBullet(x: player.x + 8, y: player.y - 15, vx: 36, vy: -510, channel: .solar, damage: 2, splashRadius: 56))
+            } else {
+                bullets.append(PlayerBullet(x: player.x, y: player.y - 16, vx: 0, vy: -510, channel: .solar, damage: 2, splashRadius: 56))
+            }
             onEvent?(.pew(.solar))
 
         case .mint:
@@ -419,18 +441,26 @@ public final class GameEngine {
             player.fireCooldown = 0.15 * fireScale
             bullets.append(PlayerBullet(x: player.x - 8, y: player.y - 14, vx: 0, vy: -530, channel: .mint))
             bullets.append(PlayerBullet(x: player.x + 8, y: player.y - 14, vx: 0, vy: -530, channel: .mint))
+            if isTwin {
+                bullets.append(PlayerBullet(x: player.x, y: player.y - 16, vx: 0, vy: -545, channel: .mint))
+            }
             onEvent?(.pew(.mint))
 
         case .indigo:
             // INDIGO WAVE: Wide piercing plasma wave bolt sweeping across columns
             player.fireCooldown = 0.20 * fireScale
-            bullets.append(PlayerBullet(x: player.x, y: player.y - 16, vx: 0, vy: -520, channel: .indigo, pierce: 1, damage: 1, wideHit: true))
+            bullets.append(PlayerBullet(x: player.x, y: player.y - 16, vx: 0, vy: -520, channel: .indigo, pierce: isTwin ? 2 : 1, damage: isTwin ? 2 : 1, wideHit: true))
             onEvent?(.pew(.indigo))
 
         case .volt:
             // VOLT CHAIN: High-velocity lightning bolts that arc to an adjacent target on hit
             player.fireCooldown = 0.14 * fireScale
-            bullets.append(PlayerBullet(x: player.x, y: player.y - 16, vx: 0, vy: -640, channel: .volt, chainArc: true))
+            if isTwin {
+                bullets.append(PlayerBullet(x: player.x - 7, y: player.y - 15, vx: 0, vy: -640, channel: .volt, chainArc: true))
+                bullets.append(PlayerBullet(x: player.x + 7, y: player.y - 15, vx: 0, vy: -640, channel: .volt, chainArc: true))
+            } else {
+                bullets.append(PlayerBullet(x: player.x, y: player.y - 16, vx: 0, vy: -640, channel: .volt, chainArc: true))
+            }
             onEvent?(.pew(.volt))
 
         case .rose:
@@ -510,6 +540,7 @@ public final class GameEngine {
         if shake > 0 { shake = max(0, shake - dt * 38) }
         if hitFlash > 0 { hitFlash = max(0, hitFlash - dt) }
         if waveBannerTimer > 0 { waveBannerTimer = max(0, waveBannerTimer - dt) }
+        if pewPewBannerTimer > 0 { pewPewBannerTimer = max(0, pewPewBannerTimer - dt) }
 
         if overdriveChannel != nil {
             overdriveTimer -= dt
@@ -613,8 +644,10 @@ public final class GameEngine {
         guard !invaders.isEmpty else { return }
 
         let cryoScale = (overdriveChannel == .mint ? 0.55 : 1.0) * (store.equippedCocktail?.id == "negroni" ? 0.82 : 1.0)
-        let ratio = Double(invaders.count) / max(8.0, 12.0 + Double(wave) * 1.5)
-        let stepInterval = max(0.14, 0.54 * ratio - min(0.16, Double(wave) * 0.012))
+        // Smooth difficulty curve: full-grid pace ramps gently down to 0.30s floor; last stragglers still sprint to 0.16s!
+        let frac = min(1.0, Double(invaders.count) / Double(max(6, waveInitialInvaderCount)))
+        let fullGridStep = max(0.30, 0.52 - Double(max(0, wave - 1)) * 0.011)
+        let stepInterval = max(0.16, fullGridStep * (0.45 + 0.55 * frac))
         invaderStepTimer -= dt * cryoScale
 
         for i in invaders.indices {
@@ -632,7 +665,7 @@ public final class GameEngine {
             let hitEdge = invaders.contains { ($0.x + stepX) < 24 || ($0.x + stepX) > Self.logicalWidth - 24 }
             if hitEdge {
                 invaderDir *= -1
-                for i in invaders.indices { invaders[i].y += 17 }
+                for i in invaders.indices { invaders[i].y += 16 }
             } else {
                 for i in invaders.indices {
                     invaders[i].x += stepX
@@ -645,8 +678,9 @@ public final class GameEngine {
                 }
             }
 
-            let shootChance = min(0.46, 0.18 + Double(wave) * 0.025)
-            if nextUnitRandom() < shootChance && enemyBullets.count < min(10, 4 + wave) {
+            let shootChance = min(0.42, 0.17 + Double(wave) * 0.015)
+            let maxBullets = min(8, 3 + Int(Double(wave) * 0.45))
+            if nextUnitRandom() < shootChance && enemyBullets.count < maxBullets {
                 let idx = Int(nextUnitRandom() * Double(invaders.count)) % invaders.count
                 fireInvaderShot(invaders[idx])
             }
@@ -684,7 +718,7 @@ public final class GameEngine {
 
         b.attackTimer -= dt * cryoScale
         if b.attackTimer <= 0 {
-            b.attackTimer = max(0.68, 1.32 - Double(wave) * 0.025)
+            b.attackTimer = max(0.76, 1.34 - Double(wave) * 0.018)
             fireBossPattern(b)
         }
 
@@ -784,7 +818,7 @@ public final class GameEngine {
         let hasManhattan = store.equippedCocktail?.id == "manhattan"
         let hasGrog = store.equippedCocktail?.id == "grog"
         let hasChampagne = store.equippedCocktail?.id == "champagne"
-        let powerUpChance = hasGrog ? 0.12 : 0.065
+        let powerUpChance = hasGrog ? 0.14 : 0.095
 
         for bi in stride(from: bullets.count - 1, through: 0, by: -1) {
             var removeBullet = false
@@ -883,13 +917,13 @@ public final class GameEngine {
                         awardScore(pts, dust: a.size == .large ? 4 : 2)
                         spawnParticles(x: a.x, y: a.y, color: a.channel.color, count: a.size == .large ? 15 : 9, speed: 145)
                         onEvent?(.explosion(big: a.size == .large))
-                        registerColorKill(a.channel)
+                        registerColorKill(a.channel, fromAsteroid: true)
 
                         if a.size == .large {
                             shake = max(shake, 4)
                             spawnAsteroid(x: a.x - 6, y: a.y, size: .small, channel: a.channel, vx: -nextRangeRandom(78...122), vy: a.vy * 1.15)
                             spawnAsteroid(x: a.x + 6, y: a.y, size: .small, channel: a.channel, vx: nextRangeRandom(78...122), vy: a.vy * 1.15)
-                        } else if nextUnitRandom() < (hasGrog ? 0.18 : 0.11) {
+                        } else if nextUnitRandom() < (hasGrog ? 0.18 : 0.12) {
                             spawnPowerUp(x: a.x, y: a.y)
                         }
                         asteroids.remove(at: ai)
@@ -916,7 +950,7 @@ public final class GameEngine {
                 spawnParticles(x: u.x, y: u.y, color: u.channel.color, count: 18, speed: 175)
                 spawnParticles(x: u.x, y: u.y, color: .white, count: 10, speed: 140)
                 addFloatingText("+50", x: u.x, y: u.y, color: u.channel.color)
-                spawnPowerUp(x: u.x, y: u.y)
+                spawnPowerUp(x: u.x, y: u.y, fromUFO: true)
                 onEvent?(.explosion(big: true))
                 registerColorKill(u.channel)
                 ufo = nil
@@ -946,14 +980,17 @@ public final class GameEngine {
                 powerups.remove(at: i)
                 continue
             }
-            if hypot(powerups[i].x - player.x, powerups[i].y - player.y) < 22 {
+            if hypot(powerups[i].x - player.x, powerups[i].y - player.y) < 24 {
                 let pw = powerups.remove(at: i)
-                onEvent?(.powerUp)
                 switch pw.kind {
                 case .twin:
-                    player.twinTimer = 8
+                    onEvent?(.powerUp)
+                    player.twinTimer = max(player.twinTimer, 8.0)
                     addFloatingText("TWIN PEW", x: player.x, y: player.y - 24, color: .white)
+                    spawnParticles(x: pw.x, y: pw.y, color: .white, count: 10, speed: 120)
+
                 case .heart:
+                    onEvent?(.powerUp)
                     if lives < maxLives {
                         lives += 1
                         addFloatingText("+1 LIFE", x: player.x, y: player.y - 24, color: .white)
@@ -961,19 +998,106 @@ public final class GameEngine {
                         awardScore(50, dust: 8)
                         addFloatingText("+50", x: player.x, y: player.y - 24, color: .white)
                     }
+                    spawnParticles(x: pw.x, y: pw.y, color: LEDChannel.red.color, count: 10, speed: 120)
+
+                case .shield:
+                    onEvent?(.powerUp)
+                    if !player.shieldActive {
+                        player.shieldActive = true
+                        addFloatingText("OLED SHIELD", x: player.x, y: player.y - 24, color: LEDChannel.cyan.color)
+                        spawnPulseRing(x: player.x, y: player.y, color: LEDChannel.cyan.color, maxRadius: 72)
+                    } else {
+                        awardScore(75, dust: 10)
+                        addFloatingText("+75 SHIELD", x: player.x, y: player.y - 24, color: LEDChannel.cyan.color)
+                    }
+                    spawnParticles(x: pw.x, y: pw.y, color: LEDChannel.cyan.color, count: 12, speed: 130)
+
+                case .overcharge:
+                    // Ultra-rare Special Power-Up -> Big "PEW PEW!" screen callout!
+                    let unlocked = LEDChannel.unlocked(forWave: wave)
+                    let chosen = unlocked.last ?? .red
+                    overdriveChannel = chosen
+                    overdriveTimer = overdriveDuration + 2.0
+                    runOverdriveCount += 1
+                    player.twinTimer = max(player.twinTimer, 10.0)
+                    player.shieldActive = true
+                    for eb in enemyBullets {
+                        spawnParticles(x: eb.x, y: eb.y, color: .white, count: 4, speed: 80)
+                    }
+                    enemyBullets.removeAll()
+                    pewPewBannerTimer = 1.65
+                    pewPewBannerSub = "SUPER OVERCHARGE!"
+                    pewPewBannerColor = LEDChannel.solar.color
+                    shake = max(shake, 8)
+                    spawnPulseRing(x: player.x, y: player.y, color: LEDChannel.solar.color, maxRadius: 150)
+                    for ch in [LEDChannel.red, .amber, .cyan, .green, .magenta] {
+                        spawnParticles(x: player.x, y: player.y, color: ch.color, count: 6, speed: 195)
+                    }
+                    emitRadio(RadioTransmission(sender: "CONTROL", text: "SPECIAL DROP! PEW PEW OVERCHARGE!", accent: .solar))
+                    onEvent?(.overdrive(chosen))
+
+                case .novaBlast:
+                    // Ultra-rare Special Power-Up -> Big "PEW PEW!" screen callout!
+                    for eb in enemyBullets {
+                        spawnParticles(x: eb.x, y: eb.y, color: .white, count: 4, speed: 80)
+                    }
+                    enemyBullets.removeAll()
+                    player.shieldActive = true
+                    // Cosmic shockwave damages all enemies & boss on screen
+                    for idx in stride(from: invaders.count - 1, through: 0, by: -1) {
+                        invaders[idx].hp -= 3
+                        invaders[idx].hitFlash = 0.14
+                        if invaders[idx].hp <= 0 {
+                            let inv = invaders.remove(at: idx)
+                            awardScore(inv.points, dust: 2)
+                            spawnParticles(x: inv.renderedX, y: inv.y, color: inv.channel.color, count: 10, speed: 160)
+                        }
+                    }
+                    if var b = boss {
+                        b.hp -= 10
+                        b.hitFlash = 0.18
+                        if b.hp <= 0 {
+                            awardScore(250, dust: 40)
+                            spawnPulseRing(x: b.x, y: b.y, color: b.channel.color, maxRadius: 140)
+                            addFloatingText("+250 BOSS!", x: b.x, y: b.y, color: .white)
+                            boss = nil
+                        } else {
+                            boss = b
+                        }
+                    }
+                    for ai in stride(from: asteroids.count - 1, through: 0, by: -1) {
+                        if asteroids[ai].size == .small {
+                            let a = asteroids.remove(at: ai)
+                            awardScore(10, dust: 2)
+                            spawnParticles(x: a.x, y: a.y, color: a.channel.color, count: 8, speed: 130)
+                        }
+                    }
+                    pewPewBannerTimer = 1.65
+                    pewPewBannerSub = "COSMIC NOVA BLAST!"
+                    pewPewBannerColor = LEDChannel.magenta.color
+                    shake = max(shake, 10)
+                    spawnPulseRing(x: Self.logicalWidth / 2, y: Self.logicalHeight / 2, color: LEDChannel.magenta.color, maxRadius: 230)
+                    spawnPulseRing(x: player.x, y: player.y, color: LEDChannel.amber.color, maxRadius: 160)
+                    emitRadio(RadioTransmission(sender: "CONTROL", text: "PEW PEW NOVA! SECTOR VAPORIZED.", accent: .magenta))
+                    onEvent?(.explosion(big: true))
+                    onEvent?(.overdrive(.magenta))
                 }
-                spawnParticles(x: pw.x, y: pw.y, color: .white, count: 10, speed: 120)
             }
         }
     }
 
     // MARK: - Spawning & Milestones
 
-    private func registerColorKill(_ channel: LEDChannel) {
+    private func registerColorKill(_ channel: LEDChannel, fromAsteroid: Bool = false) {
         if let active = overdriveChannel {
             if active == channel {
                 overdriveTimer = min(overdriveDuration, overdriveTimer + 0.55)
             }
+            return
+        }
+
+        // Smart color chains: stray asteroids never break an active invader color chain!
+        if fromAsteroid && chainChannel != nil && chainChannel != channel && chainCount > 0 {
             return
         }
 
@@ -1024,9 +1148,11 @@ public final class GameEngine {
         accentChannel = LEDChannel.accent(forWave: waveNum)
         invaders = []
         boss = nil
+        enemyBullets.removeAll()
+        player.invuln = max(player.invuln, 0.55)
         invaderDir = 1
         invaderFrame = 0
-        invaderStepTimer = max(0.28, 0.54 - Double(waveNum) * 0.012)
+        invaderStepTimer = max(0.32, 0.54 - Double(max(0, waveNum - 1)) * 0.011)
         waveBannerTimer = 2.0
 
         // Apply wave-start Pre-Flight Cocktail / Space Unit perks
@@ -1063,16 +1189,17 @@ public final class GameEngine {
             boss = SectorBoss(
                 x: Self.logicalWidth / 2,
                 y: 112,
-                vx: 64 + min(80, Double(tier) * 10),
-                hp: 26 + tier * 12,
-                maxHp: 26 + tier * 12,
+                vx: 64 + min(70, Double(tier) * 8),
+                hp: 26 + tier * 10,
+                maxHp: 26 + tier * 10,
                 colorIndex: (tier - 1) % LEDChannel.allCases.count,
                 channel: startChannel,
                 colorSwitchTimer: 4.2,
-                attackTimer: 1.2
+                attackTimer: 1.25
             )
             invaders.append(makeInvader(x: Self.logicalWidth / 2 - 96, y: 178, channel: .magenta, kind: .phase))
             invaders.append(makeInvader(x: Self.logicalWidth / 2 + 96, y: 178, channel: .magenta, kind: .phase))
+            waveInitialInvaderCount = max(6, invaders.count)
             emitRadio(RadioTransmission.bossLine(wave: waveNum, channel: startChannel, system: settings.trophySystem))
             return
         }
@@ -1131,6 +1258,7 @@ public final class GameEngine {
                 ))
             }
         }
+        waveInitialInvaderCount = max(6, invaders.count)
     }
 
     private func makeInvader(x: Double, y: Double, channel: LEDChannel, kind: InvaderKind) -> Invader {
@@ -1168,8 +1296,8 @@ public final class GameEngine {
         let speedBoost: Double = (chosenChannel == .green || chosenChannel == .volt) ? 1.25 : ((chosenChannel == .cyan || chosenChannel == .mint) ? 1.15 : 1.0)
         let drift = Double.random(in: -0.5...0.5) * (size == .large ? 74 : 128) * speedBoost
         let fall = (size == .large
-            ? 56 + min(70, Double(wave) * 5) + Double.random(in: 0...24)
-            : 94 + min(85, Double(wave) * 6) + Double.random(in: 0...34)) * speedBoost
+            ? 56 + min(65, Double(wave) * 4.2) + Double.random(in: 0...22)
+            : 92 + min(75, Double(wave) * 5.0) + Double.random(in: 0...30)) * speedBoost
 
         asteroids.append(Asteroid(
             x: x ?? Double.random(in: 26...(Self.logicalWidth - 26)),
@@ -1184,14 +1312,28 @@ public final class GameEngine {
         ))
     }
 
-    private func spawnPowerUp(x: Double, y: Double) {
-        let kind: PowerUpKind = (lives < maxLives && Bool.random()) ? .heart : .twin
-        powerups.append(PowerUp(x: x, y: y, vy: 82, kind: kind))
+    private func spawnPowerUp(x: Double, y: Double, fromUFO: Bool = false) {
+        // Ultra-rare "PEW PEW!" Special Power-Ups (35% from Bonus UFOs, ~18% of normal drops!)
+        let specialOdds = fromUFO ? 0.35 : (wave >= 5 ? 0.20 : 0.14)
+        let kind: PowerUpKind
+        if nextUnitRandom() < specialOdds {
+            kind = nextBoolRandom() ? .overcharge : .novaBlast
+        } else {
+            let roll = nextUnitRandom()
+            if !player.shieldActive && roll < 0.28 {
+                kind = .shield
+            } else if lives < maxLives && roll < 0.62 {
+                kind = .heart
+            } else {
+                kind = .twin
+            }
+        }
+        powerups.append(PowerUp(x: x, y: y, vy: kind.isSpecial ? 74 : 82, kind: kind))
     }
 
     private func fireInvaderShot(_ shooter: Invader) {
         let sx = shooter.renderedX
-        let speedBase = 175 + min(110, Double(wave) * 7)
+        let speedBase = 170 + min(85, Double(wave) * 4.5)
         switch shooter.channel {
         case .cyan:
             enemyBullets.append(EnemyBullet(x: sx, y: shooter.y + 10, vx: -55, vy: speedBase, kind: .bolt, channel: .cyan))

@@ -155,10 +155,44 @@ public struct DotMatrixGameCanvas: View {
 
         // PowerUps
         for pw in engine.powerups {
-            let r = 7 + sin(pw.pulse) * 1.4
-            ctx.stroke(Path(ellipseIn: CGRect(x: pw.x - r, y: pw.y - r, width: r * 2, height: r * 2)), with: .color(.white), lineWidth: 1.8)
-            let coreColor = pw.kind == .heart ? LEDChannel.red.color : .white
-            ctx.fill(Path(ellipseIn: CGRect(x: pw.x - 3.2, y: pw.y - 3.2, width: 6.4, height: 6.4)), with: .color(coreColor))
+            let r = 7.2 + sin(pw.pulse) * 1.5
+            switch pw.kind {
+            case .twin:
+                ctx.stroke(Path(ellipseIn: CGRect(x: pw.x - r, y: pw.y - r, width: r * 2, height: r * 2)), with: .color(.white), lineWidth: 1.8)
+                ctx.fill(Path(ellipseIn: CGRect(x: pw.x - 4.2, y: pw.y - 2.0, width: 3.4, height: 3.4)), with: .color(.white))
+                ctx.fill(Path(ellipseIn: CGRect(x: pw.x + 0.8, y: pw.y - 2.0, width: 3.4, height: 3.4)), with: .color(.white))
+            case .heart:
+                ctx.stroke(Path(ellipseIn: CGRect(x: pw.x - r, y: pw.y - r, width: r * 2, height: r * 2)), with: .color(.white), lineWidth: 1.8)
+                ctx.fill(Path(ellipseIn: CGRect(x: pw.x - 3.4, y: pw.y - 3.4, width: 6.8, height: 6.8)), with: .color(LEDChannel.red.color))
+            case .shield:
+                ctx.stroke(
+                    Path(ellipseIn: CGRect(x: pw.x - r - 1.2, y: pw.y - r - 1.2, width: (r + 1.2) * 2, height: (r + 1.2) * 2)),
+                    with: .color(LEDChannel.cyan.color),
+                    style: StrokeStyle(lineWidth: 2.0, dash: [4, 3])
+                )
+                ctx.fill(Path(ellipseIn: CGRect(x: pw.x - 3.6, y: pw.y - 3.6, width: 7.2, height: 7.2)), with: .color(LEDChannel.cyan.color))
+                ctx.fill(Path(ellipseIn: CGRect(x: pw.x - 1.6, y: pw.y - 1.6, width: 3.2, height: 3.2)), with: .color(.white))
+            case .overcharge:
+                // Ultra-rare prismatic star capsule -> triggers "PEW PEW!"
+                let channels = LEDChannel.allCases
+                let prismCol = channels[Int(engine.time * 12) % channels.count].color
+                let outerR = r + 3.6
+                ctx.stroke(
+                    Path(ellipseIn: CGRect(x: pw.x - outerR, y: pw.y - outerR, width: outerR * 2, height: outerR * 2)),
+                    with: .color(prismCol),
+                    style: StrokeStyle(lineWidth: 2.2, dash: [5, 3])
+                )
+                ctx.stroke(Path(ellipseIn: CGRect(x: pw.x - r, y: pw.y - r, width: r * 2, height: r * 2)), with: .color(.white), lineWidth: 1.8)
+                ctx.fill(Path(ellipseIn: CGRect(x: pw.x - 4.4, y: pw.y - 4.4, width: 8.8, height: 8.8)), with: .color(LEDChannel.solar.color))
+                ctx.fill(Path(ellipseIn: CGRect(x: pw.x - 2.0, y: pw.y - 2.0, width: 4.0, height: 4.0)), with: .color(.white))
+            case .novaBlast:
+                // Ultra-rare cosmic nova core -> triggers "PEW PEW!"
+                let outerR = r + 3.6
+                ctx.stroke(Path(ellipseIn: CGRect(x: pw.x - outerR, y: pw.y - outerR, width: outerR * 2, height: outerR * 2)), with: .color(LEDChannel.magenta.color), lineWidth: 2.2)
+                ctx.stroke(Path(ellipseIn: CGRect(x: pw.x - r, y: pw.y - r, width: r * 2, height: r * 2)), with: .color(LEDChannel.amber.color), lineWidth: 1.8)
+                ctx.fill(Path(ellipseIn: CGRect(x: pw.x - 4.5, y: pw.y - 4.5, width: 9.0, height: 9.0)), with: .color(LEDChannel.red.color))
+                ctx.fill(Path(ellipseIn: CGRect(x: pw.x - 2.2, y: pw.y - 2.2, width: 4.4, height: 4.4)), with: .color(.white))
+            }
         }
 
         // UFO
@@ -232,8 +266,17 @@ public struct DotMatrixGameCanvas: View {
             drawDotText(ft.text, x: ft.x, y: ft.y, step: 2.0, dotR: 0.85, color: ft.color.opacity(alpha), align: .center, in: &ctx)
         }
 
-        // Wave Reveal Banner
-        if engine.waveBannerTimer > 0 && engine.mode == .playing {
+        // Iconic "PEW PEW!" Special Power-Up Callout (reserved exclusively for ultra-rare drops!)
+        if engine.pewPewBannerTimer > 0 && engine.mode == .playing {
+            let alpha = min(1.0, engine.pewPewBannerTimer * 1.5)
+            let pulse = 1.0 + sin(engine.time * 24) * 0.05
+            let bannerBox = CGRect(x: 24, y: H / 2 - 58, width: W - 48, height: 96)
+            ctx.fill(Path(roundedRect: bannerBox, cornerRadius: 18), with: .color(Color.black.opacity(0.76 * alpha)))
+            ctx.stroke(Path(roundedRect: bannerBox, cornerRadius: 18), with: .color(engine.pewPewBannerColor.opacity(0.85 * alpha)), lineWidth: 2.0)
+            drawDotText("PEW PEW!", x: W / 2, y: H / 2 - 42, step: 4.5 * pulse, dotR: 1.85, color: Color.white.opacity(alpha), align: .center, in: &ctx)
+            drawDotText(engine.pewPewBannerSub, x: W / 2, y: H / 2 + 10, step: 2.0, dotR: 0.85, color: engine.pewPewBannerColor.opacity(alpha), align: .center, in: &ctx)
+        } else if engine.waveBannerTimer > 0 && engine.mode == .playing {
+            // Wave Reveal Banner
             let alpha = min(1, engine.waveBannerTimer * 1.2)
             drawDotText("WAVE \(engine.wave)", x: W / 2, y: H / 2 - 32, step: 4.2, dotR: 1.7, color: Color.white.opacity(alpha), align: .center, in: &ctx)
             let bannerColor = engine.activeSectorEvent != .none ? engine.activeSectorEvent.accent.color : engine.accentChannel.color
@@ -474,6 +517,13 @@ public struct DotMatrixGameCanvas: View {
                     ctx.stroke(Path(ellipseIn: CGRect(x: px - 3.4, y: py - 3.4, width: 6.8, height: 6.8)), with: .color(ringCol), lineWidth: 1.4)
                 }
             }
+        }
+
+        // Compact TWIN PEW countdown bar (stacks cleanly with Overdrive!)
+        if engine.player.twinTimer > 0 {
+            let twinRatio = max(0, min(1, engine.player.twinTimer / 8.0))
+            ctx.fill(Path(CGRect(x: W / 2 - 24, y: 42, width: 48, height: 2.5)), with: .color(Color.white.opacity(0.14)))
+            ctx.fill(Path(CGRect(x: W / 2 - 24, y: 42, width: 48 * twinRatio, height: 2.5)), with: .color(.white))
         }
     }
 
