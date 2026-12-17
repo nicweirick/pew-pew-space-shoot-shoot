@@ -1,0 +1,20 @@
+{
+  "name": "Pew Pew Space Shoot Shoot",
+  "short_name": "Pew Pew",
+  "description": "Dot-matrix OLED endless space shooter with 10 LED channels, Space Drinks / Space Units trophies, and a real-time TRON-inspired techno soundtrack.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08080A",
+  "theme_color": "#08080A",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

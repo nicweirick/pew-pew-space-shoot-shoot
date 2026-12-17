@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#0B0B0D"/>
+  <!-- Subtle OLED dot matrix grid -->
+  <g fill="#FFFFFF" opacity="0.08">
+    <circle cx="96" cy="96" r="5"/><circle cx="160" cy="96" r="5"/><circle cx="224" cy="96" r="5"/><circle cx="288" cy="96" r="5"/><circle cx="352" cy="96" r="5"/><circle cx="416" cy="96" r="5"/>
+    <circle cx="96" cy="160" r="5"/><circle cx="160" cy="160" r="5"/><circle cx="224" cy="160" r="5"/><circle cx="288" cy="160" r="5"/><circle cx="352" cy="160" r="5"/><circle cx="416" cy="160" r="5"/>
+    <circle cx="96" cy="224" r="5"/><circle cx="160" cy="224" r="5"/><circle cx="224" cy="224" r="5"/><circle cx="288" cy="224" r="5"/><circle cx="352" cy="224" r="5"/><circle cx="416" cy="224" r="5"/>
+    <circle cx="96" cy="288" r="5"/><circle cx="160" cy="288" r="5"/><circle cx="224" cy="288" r="5"/><circle cx="288" cy="288" r="5"/><circle cx="352" cy="288" r="5"/><circle cx="416" cy="288" r="5"/>
+    <circle cx="96" cy="352" r="5"/><circle cx="160" cy="352" r="5"/><circle cx="224" cy="352" r="5"/><circle cx="288" cy="352" r="5"/><circle cx="352" cy="352" r="5"/><circle cx="416" cy="352" r="5"/>
+    <circle cx="96" cy="416" r="5"/><circle cx="160" cy="416" r="5"/><circle cx="224" cy="416" r="5"/><circle cx="288" cy="416" r="5"/><circle cx="352" cy="416" r="5"/><circle cx="416" cy="416" r="5"/>
+  </g>
+  <!-- Top 5 OLED channel LED pips -->
+  <circle cx="144" cy="92" r="11" fill="#E51923"/>
+  <circle cx="200" cy="92" r="11" fill="#FFB000"/>
+  <circle cx="256" cy="92" r="11" fill="#00D8FF"/>
+  <circle cx="312" cy="92" r="11" fill="#39FF14"/>
+  <circle cx="368" cy="92" r="11" fill="#E040FB"/>
+  <!-- Red laser bolt -->
+  <rect x="246" y="132" width="20" height="44" rx="10" fill="#E51923"/>
+  <rect x="250" y="136" width="12" height="22" rx="6" fill="#FFFFFF"/>
+  <!-- Dot-matrix Classic Delta player ship -->
+  <g fill="#F5F5F5">
+    <circle cx="256" cy="212" r="13"/>
+    <circle cx="232" cy="242" r="13"/><circle cx="256" cy="242" r="13"/><circle cx="280" cy="242" r="13"/>
+    <circle cx="208" cy="272" r="13"/><circle cx="232" cy="272" r="13"/><circle cx="256" cy="272" r="13"/><circle cx="280" cy="272" r="13"/><circle cx="304" cy="272" r="13"/>
+    <circle cx="184" cy="302" r="13"/><circle cx="208" cy="302" r="13"/><circle cx="232" cy="302" r="13"/><circle cx="256" cy="302" r="13"/><circle cx="280" cy="302" r="13"/><circle cx="304" cy="302" r="13"/><circle cx="328" cy="302" r="13"/>
+    <circle cx="160" cy="332" r="13"/><circle cx="184" cy="332" r="13"/><circle cx="208" cy="332" r="13"/><circle cx="256" cy="332" r="13"/><circle cx="304" cy="332" r="13"/><circle cx="328" cy="332" r="13"/><circle cx="352" cy="332" r="13"/>
+    <circle cx="160" cy="362" r="13"/><circle cx="184" cy="362" r="13"/><circle cx="328" cy="362" r="13"/><circle cx="352" cy="362" r="13"/>
+  </g>
+  <!-- Red thruster glow -->
+  <circle cx="232" cy="362" r="11" fill="#E51923"/>
+  <circle cx="256" cy="366" r="13" fill="#FFB000"/>
+  <circle cx="280" cy="362" r="11" fill="#E51923"/>
+  <!-- Cyan cockpit dot -->
+  <circle cx="256" cy="272" r="9" fill="#00D8FF"/>
+</svg>
