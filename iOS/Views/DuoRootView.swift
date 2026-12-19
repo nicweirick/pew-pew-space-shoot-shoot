@@ -92,6 +92,7 @@ public struct DuoRootView: View {
         .onChange(of: settings.sfxEnabled) { _, _ in syncAudioState() }
         .onChange(of: settings.sfxVolume) { _, _ in syncAudioState() }
         .onChange(of: settings.synthGenre) { _, _ in syncAudioState() }
+        .onChange(of: settings.musicIntensity) { _, _ in syncAudioState() }
     }
 
     @ViewBuilder
@@ -189,36 +190,80 @@ public struct DuoRootView: View {
                 watchHandoffBanner(handoff)
             }
 
-            ZStack(alignment: .bottom) {
+            ZStack {
                 DotMatrixGameCanvas(engine: engine, cornerRadius: 32)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                if engine.mode == .title {
-                    HStack(spacing: 6) {
-                        compactPill("DAILY \(DailySeedHelper.shortDateLabel())", active: true) {
-                            engine.startGame(mode: .daily)
-                        }
-                        compactPill("60S BLITZ", active: true) {
-                            engine.startGame(mode: .blitz)
-                        }
-                        if let fusion = store.activeFusion {
-                            compactPill("MIX: \(fusion.displayName(for: settings.trophySystem))", active: true) {
-                                showSpaceBarSheet = true
+                // Unmistakable in-game floating top-right Pause button during live play
+                if engine.mode == .playing {
+                    VStack {
+                        HStack {
+                            Spacer()
+                            Button {
+                                engine.togglePause()
+                            } label: {
+                                Text("❚❚")
+                                    .font(.system(size: 13, weight: .black, design: .monospaced))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 40, height: 34)
+                                    .background(
+                                        Capsule()
+                                            .fill(Color.black.opacity(0.74))
+                                    )
+                                    .overlay(
+                                        Capsule()
+                                            .strokeBorder(Color.white.opacity(0.32), lineWidth: 1.2)
+                                    )
                             }
-                        } else if let drink = store.equippedCocktail {
-                            compactPill("PERK: \(drink.displayShortName(for: settings.trophySystem))", active: true) {
-                                showSpaceBarSheet = true
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Pause Game")
+                        }
+                        Spacer()
+                    }
+                    .padding(.top, 10)
+                    .padding(.trailing, 10)
+                }
+
+                // Crisp OLED Pause Overlay with big thumb buttons
+                if engine.mode == .paused {
+                    pauseOverlayView
+                }
+
+                // Bottom overlays on Title & Game Over screens
+                if engine.mode == .title {
+                    VStack(spacing: 8) {
+                        Spacer()
+                        titleDifficultyPicker
+                        HStack(spacing: 6) {
+                            compactPill("DAILY \(DailySeedHelper.shortDateLabel())", active: true) {
+                                engine.startGame(mode: .daily)
+                            }
+                            compactPill("60S BLITZ", active: true) {
+                                engine.startGame(mode: .blitz)
+                            }
+                            if let fusion = store.activeFusion {
+                                compactPill("MIX: \(fusion.displayName(for: settings.trophySystem))", active: true) {
+                                    showSpaceBarSheet = true
+                                }
+                            } else if let drink = store.equippedCocktail {
+                                compactPill("PERK: \(drink.displayShortName(for: settings.trophySystem))", active: true) {
+                                    showSpaceBarSheet = true
+                                }
                             }
                         }
                     }
-                    .padding(.bottom, 14)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
                 } else if engine.mode == .gameover, engine.lastReceipt != nil {
-                    HStack(spacing: 8) {
-                        compactPill("MISSION RECEIPT", active: true) {
-                            showReceiptSheet = true
-                        }
-                        compactPill("60S BLITZ", active: true) {
-                            engine.startGame(mode: .blitz)
+                    VStack {
+                        Spacer()
+                        HStack(spacing: 8) {
+                            compactPill("MISSION RECEIPT", active: true) {
+                                showReceiptSheet = true
+                            }
+                            compactPill("60S BLITZ", active: true) {
+                                engine.startGame(mode: .blitz)
+                            }
                         }
                     }
                     .padding(.bottom, 14)
@@ -231,6 +276,116 @@ public struct DuoRootView: View {
         }
         .padding(.horizontal, compactHeader ? 12 : 8)
         .padding(.vertical, 8)
+    }
+
+    private var titleDifficultyPicker: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                ForEach(DifficultyMode.allCases) { diff in
+                    let selected = store.difficultyMode == diff
+                    Button {
+                        store.selectDifficulty(diff)
+                    } label: {
+                        Text(diff.displayName)
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .foregroundStyle(selected ? .black : .white.opacity(0.68))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(
+                                Capsule()
+                                    .fill(selected ? diff.accentColor : Color.white.opacity(0.08))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(3)
+            .background(Capsule().fill(Color.black.opacity(0.75)))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+
+            Text(store.difficultyMode.tagline)
+                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                .foregroundStyle(store.difficultyMode.accentColor.opacity(0.95))
+        }
+        .frame(maxWidth: 270)
+    }
+
+    private var pauseOverlayView: some View {
+        VStack(spacing: 14) {
+            VStack(spacing: 4) {
+                Text("PAUSED")
+                    .font(.system(size: 24, weight: .black, design: .monospaced))
+                    .tracking(3)
+                    .foregroundStyle(.white)
+                Text("WAVE \(String(format: "%02d", engine.wave)) · \(store.difficultyMode.displayName)")
+                    .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(store.difficultyMode.accentColor)
+            }
+
+            VStack(spacing: 10) {
+                Button {
+                    engine.mode = .playing
+                } label: {
+                    Text("RESUME")
+                        .font(.system(size: 14, weight: .black, design: .monospaced))
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(Capsule().fill(Color.white))
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    showSettingsSheet = true
+                } label: {
+                    Text("SETTINGS")
+                        .font(.system(size: 13, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Capsule().fill(Color.white.opacity(0.12)))
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    engine.startGame(mode: engine.runMode, dareCode: engine.runMode == .dare ? engine.activeDareCode : nil)
+                } label: {
+                    Text("RESTART RUN")
+                        .font(.system(size: 13, weight: .bold, design: .monospaced))
+                        .foregroundStyle(LEDChannel.amber.color)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Capsule().fill(LEDChannel.amber.color.opacity(0.14)))
+                        .overlay(Capsule().strokeBorder(LEDChannel.amber.color.opacity(0.4), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    engine.returnToTitle()
+                } label: {
+                    Text("TITLE")
+                        .font(.system(size: 13, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.72))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .background(Capsule().fill(Color.white.opacity(0.06)))
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(22)
+        .frame(maxWidth: 264)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color(red: 0.05, green: 0.05, blue: 0.06).opacity(0.95))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder((engine.overdriveChannel ?? engine.accentChannel).color.opacity(0.5), lineWidth: 1.5)
+        )
+        .shadow(color: .black.opacity(0.7), radius: 24)
     }
 
     private func watchHandoffBanner(_ snapshot: RunHandoffSnapshot) -> some View {
@@ -308,7 +463,7 @@ public struct DuoRootView: View {
                 if engine.mode == .playing { engine.mode = .paused }
                 showSettingsSheet = true
             }
-            compactPill(engine.mode == .paused ? "GO" : "II", active: engine.mode != .paused) {
+            compactPill(engine.mode == .paused ? "▶" : "❚❚", active: engine.mode != .paused) {
                 engine.togglePause()
             }
         }
@@ -371,7 +526,8 @@ public struct DuoRootView: View {
                 musicVolume: settings.musicVolume,
                 sfxEnabled: settings.sfxEnabled,
                 sfxVolume: settings.sfxVolume,
-                synthGenre: settings.synthGenre
+                synthGenre: settings.synthGenre,
+                musicIntensity: settings.musicIntensity
             )
         )
     }

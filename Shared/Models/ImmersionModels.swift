@@ -244,6 +244,34 @@ public enum SynthGenre: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Soundtrack intensity layer override (purely musical — never alters gameplay difficulty).
+public enum MusicIntensity: String, CaseIterable, Identifiable, Codable, Sendable {
+    case auto
+    case grid
+    case drive
+    case boss
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .auto: return "AUTO"
+        case .grid: return "GRID"
+        case .drive: return "DRIVE"
+        case .boss: return "BOSS"
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .auto: return "ADAPTS TO WAVE, OVERDRIVE & BOSS"
+        case .grid: return "STEADY MINIMAL PULSE GROOVE"
+        case .drive: return "FULL SYNTH LEAD & HI-HAT DRIVE"
+        case .boss: return "MAX TEMPO BOSS PROGRESSION"
+        }
+    }
+}
+
 // MARK: - Cocktail & Alloy Mixing (The Space Shaker / Cosmic Forge)
 
 public struct TrophyFusion: Identifiable, Hashable, Sendable {
@@ -449,16 +477,25 @@ public struct RadioTransmission: Identifiable, Sendable {
         RadioTransmission(sender: "EARTH NEWS", text: headline, accent: accent)
     }
 
-    public static func bossLine(wave: Int, channel: LEDChannel, system: TrophySystem = .drinks) -> RadioTransmission {
-        let lines: [String] = [
-            "BIG GUY INCOMING. DO NOT SCRATCH PAINT.",
-            "SECTOR DREADNOUGHT. AIM FOR THE CORE.",
-            system == .elements ? "BOSS DETECTED. MINE THAT ELEMENT." : "BOSS DETECTED. TIME TO EARN THAT DRINK.",
-            "HEAVY SIGNAL. TURN UP THE SYNTH.",
-        ]
+    public static func bossLine(wave: Int, channel: LEDChannel, archetype: BossArchetype = .dreadnought, system: TrophySystem = .drinks) -> RadioTransmission {
+        let text: String
+        switch archetype {
+        case .dreadnought:
+            text = "DREADNOUGHT INCOMING. WATCH THE TWIN TURRETS."
+        case .prismSerpent:
+            text = "PRISM SERPENT DETECTED. RICOCHETS INCOMING."
+        case .hiveCarrier:
+            text = "HIVE CARRIER ONLINE. CLEAR THOSE ESCORT DRONES."
+        case .solarReactor:
+            text = "SOLAR REACTOR! DODGE THE VERTICAL CORE BEAM."
+        case .apexMonolith:
+            text = system == .elements
+                ? "APEX MONOLITH. SHIFTING LEDS. MINE THAT ELEMENT."
+                : "APEX MONOLITH. SHIFTING LEDS. EARN THAT DRINK."
+        }
         return RadioTransmission(
             sender: "CONTROL",
-            text: lines[(wave / 5) % lines.count],
+            text: text,
             accent: channel
         )
     }
@@ -491,8 +528,8 @@ public struct RadioTransmission: Identifiable, Sendable {
         RadioTransmission(sender: "CONTROL", text: "\(channel.weaponName) ONLINE. VERY SHINY.", accent: channel)
     }
 
-    public static func cocktailLine(_ cocktail: SpaceCocktail, prestige: Bool, system: TrophySystem = .drinks) -> RadioTransmission {
-        let label = cocktail.displayShortName(for: system)
+    public static func cocktailLine(_ cocktail: SpaceCocktail, completedWave: Int = 10, prestige: Bool, system: TrophySystem = .drinks) -> RadioTransmission {
+        let label = cocktail.tieredShortName(forWave: completedWave, system: system)
         if system == .elements {
             if prestige {
                 return RadioTransmission(sender: "LAB", text: "PURE ISOTOPE MINED: \(label)!", accent: .magenta)
@@ -600,6 +637,7 @@ public struct MissionReceipt: Identifiable, Sendable {
     public let earthHeadline: String
     public let dareCode: String
     public let fusionName: String?
+    public let difficulty: DifficultyMode
 
     public init(
         dateLabel: String,
@@ -616,7 +654,8 @@ public struct MissionReceipt: Identifiable, Sendable {
         earthApproval: Int = 78,
         earthHeadline: String = "PLANET STILL SPINNING.",
         dareCode: String = "PEW-0000",
-        fusionName: String? = nil
+        fusionName: String? = nil,
+        difficulty: DifficultyMode = .sober
     ) {
         self.dateLabel = dateLabel
         self.mode = mode
@@ -633,6 +672,7 @@ public struct MissionReceipt: Identifiable, Sendable {
         self.earthHeadline = earthHeadline
         self.dareCode = dareCode
         self.fusionName = fusionName
+        self.difficulty = difficulty
     }
 
     public var pilotRank: String {
@@ -666,7 +706,7 @@ public struct MissionReceipt: Identifiable, Sendable {
           PEW PEW SPACE SHOOT SHOOT
            MISSION RECEIPT · \(dateLabel)
         ================================
-        MODE        : \(mode.label)
+        MODE        : \(mode.label) (\(difficulty.displayName))
         DARE CODE   : \(dareCode)
         SHIP        : \(shipSkin.name)
         PRE-FLIGHT  : \(perkText)

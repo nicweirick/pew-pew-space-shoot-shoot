@@ -113,15 +113,75 @@ public enum DotMatrixGlyphs {
         "01110", "11011", "10011", "11110", "01100",
     ]
 
-    public static let boss = [
-        "000111111111000",
-        "001111111111100",
-        "011101111101110",
-        "111101111101111",
-        "111111000111111",
-        "111111000111111",
+    public static let bossDreadnought = [
+        "001100111001100",
         "011111111111110",
-        "001101101101100",
-        "011000101000110",
+        "111011111110111",
+        "111111000111111",
+        "111110000011111",
+        "111111111111111",
+        "011011111110110",
+        "011001101100110",
+        "011000000000110",
     ]
+
+    public static let bossPrismSerpent = [
+        "000000111000000",
+        "000011111110000",
+        "001110111011100",
+        "111100101001111",
+        "111001101100111",
+        "011111000111110",
+        "001101111101100",
+        "000100101001000",
+        "000000101000000",
+    ]
+
+    public static let bossHiveCarrier = [
+        "011111111111110",
+        "111101111101111",
+        "111111111111111",
+        "110111000111011",
+        "110110000011011",
+        "111110000011111",
+        "011110101011110",
+        "001110000011100",
+        "001100000001100",
+    ]
+
+    public static let bossSolarReactor = [
+        "000011010110000",
+        "001111111111100",
+        "011011000110110",
+        "111001010100111",
+        "111100101001111",
+        "111001010100111",
+        "011011000110110",
+        "001111111111100",
+        "000011010110000",
+    ]
+
+    public static let bossApexMonolith = [
+        "100011111110001",
+        "100110111011001",
+        "110111111111011",
+        "111110000011111",
+        "011110101011110",
+        "111110000011111",
+        "110111111111011",
+        "000011010110000",
+        "000001111100000",
+    ]
+
+    public static let boss = bossDreadnought
+
+    public static func bossSprite(for archetype: BossArchetype) -> [String] {
+        switch archetype {
+        case .dreadnought: return bossDreadnought
+        case .prismSerpent: return bossPrismSerpent
+        case .hiveCarrier: return bossHiveCarrier
+        case .solarReactor: return bossSolarReactor
+        case .apexMonolith: return bossApexMonolith
+        }
+    }
 }

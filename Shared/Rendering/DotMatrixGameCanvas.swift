@@ -303,17 +303,15 @@ public struct DotMatrixGameCanvas: View {
         // Deadpan Dot-Matrix Radio Transmission Banner (Phone / Duo)
         if !engine.isWatch, engine.mode == .playing, let radio = engine.activeRadio, engine.radioTimer > 0 {
             let alpha = min(1.0, engine.radioTimer * 1.5)
-            let barRect = CGRect(x: 16, y: 52, width: W - 32, height: 22)
+            let barRect = CGRect(x: 16, y: 62, width: W - 32, height: 22)
             ctx.fill(Path(roundedRect: barRect, cornerRadius: 8), with: .color(Color.black.opacity(0.68 * alpha)))
             ctx.stroke(Path(roundedRect: barRect, cornerRadius: 8), with: .color(radio.accent.color.opacity(0.45 * alpha)), lineWidth: 1)
-            ctx.fill(Path(ellipseIn: CGRect(x: 24, y: 60.5, width: 5, height: 5)), with: .color(radio.accent.color.opacity(alpha)))
-            drawDotText(radio.text, x: 35, y: 58.5, step: 1.38, dotR: 0.62, color: Color.white.opacity(0.88 * alpha), align: .left, in: &ctx)
+            ctx.fill(Path(ellipseIn: CGRect(x: 24, y: 70.5, width: 5, height: 5)), with: .color(radio.accent.color.opacity(alpha)))
+            drawDotText(radio.text, x: 35, y: 68.5, step: 1.38, dotR: 0.62, color: Color.white.opacity(0.88 * alpha), align: .left, in: &ctx)
         }
 
         if engine.mode == .paused {
             ctx.fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), with: .color(Color.black.opacity(0.76)))
-            drawDotText("PAUSED", x: W / 2, y: H / 2 - 24, step: 4.4, dotR: 1.8, color: .white, align: .center, in: &ctx)
-            drawDotText("TAP TO RESUME", x: W / 2, y: H / 2 + 28, step: 2.0, dotR: 0.85, color: Color.white.opacity(0.55), align: .center, in: &ctx)
         } else if engine.mode == .gameover {
             ctx.fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), with: .color(Color.black.opacity(0.84)))
             drawGameOverScreen(in: &ctx)
@@ -332,6 +330,16 @@ public struct DotMatrixGameCanvas: View {
                 Path(ellipseIn: CGRect(x: x - sr, y: y - sr, width: sr * 2, height: sr * 2)),
                 with: .color(LEDChannel.amber.color.opacity(0.8)),
                 style: StrokeStyle(lineWidth: 1.8, dash: [4, 4])
+            )
+        }
+
+        // Overclock pulse ring when firing in Tier 3 Overclock
+        if engine.player.overclockTimer > 0 {
+            let ocr = 15.2 + sin(engine.time * 16) * 1.3
+            ctx.stroke(
+                Path(ellipseIn: CGRect(x: x - ocr, y: y - ocr, width: ocr * 2, height: ocr * 2)),
+                with: .color(LEDChannel.volt.color.opacity(0.7)),
+                style: StrokeStyle(lineWidth: 1.4, dash: [3, 3])
             )
         }
 
@@ -391,7 +399,12 @@ public struct DotMatrixGameCanvas: View {
             ctx.fill(Path(ellipseIn: CGRect(x: x - 3.1, y: y - 0.6, width: 6.2, height: 6.2)), with: .color(odCol))
             ctx.fill(Path(ellipseIn: CGRect(x: x - 15.1, y: y + 4.9, width: 4.2, height: 4.2)), with: .color(odCol))
             ctx.fill(Path(ellipseIn: CGRect(x: x + 10.9, y: y + 4.9, width: 4.2, height: 4.2)), with: .color(odCol))
-        } else if engine.player.twinTimer > 0 {
+        } else if engine.player.weaponTier >= 3 {
+            let tierCol = engine.player.overclockTimer > 0 ? palette.color(for: .volt) : palette.color(for: .cyan)
+            ctx.fill(Path(ellipseIn: CGRect(x: x - 15.2, y: y + 4.0, width: 4.0, height: 4.0)), with: .color(tierCol))
+            ctx.fill(Path(ellipseIn: CGRect(x: x + 11.2, y: y + 4.0, width: 4.0, height: 4.0)), with: .color(tierCol))
+            ctx.fill(Path(ellipseIn: CGRect(x: x - 2.0, y: y - 16.5, width: 4.0, height: 4.0)), with: .color(tierCol))
+        } else if engine.player.weaponTier == 2 {
             ctx.fill(Path(ellipseIn: CGRect(x: x - 14.8, y: y + 4.2, width: 3.6, height: 3.6)), with: .color(ink))
             ctx.fill(Path(ellipseIn: CGRect(x: x + 11.2, y: y + 4.2, width: 3.6, height: 3.6)), with: .color(ink))
         }
@@ -480,12 +493,61 @@ public struct DotMatrixGameCanvas: View {
 
     private func drawBoss(_ boss: SectorBoss, in ctx: inout GraphicsContext) {
         let palette = engine.activePalette
+        let H = GameEngine.logicalHeight
         let bossCol = palette.color(for: boss.channel)
         let col = boss.hitFlash > 0 ? palette.primaryInk : bossCol
-        drawSprite(DotMatrixGlyphs.boss, cx: boss.x, cy: boss.y, step: 5.2, dotR: 2.2, color: col, in: &ctx)
 
-        let coreR = 4.2 + sin(engine.time * 12) * 1.1
+        // Telegraphed vertical CORE BEAM warning corridor (0.85s telegraph -> 0.55s lethal laser!)
+        if boss.beamTelegraphTimer > 0 {
+            let pulse = 0.45 + 0.55 * abs(sin(engine.time * 24))
+            let beamTop = boss.y + 18
+            let beamH = H - beamTop
+            let corridor = CGRect(x: boss.beamX - 15, y: beamTop, width: 30, height: beamH)
+            ctx.fill(Path(corridor), with: .color(bossCol.opacity(0.14 * pulse)))
+
+            var leftEdge = Path()
+            leftEdge.move(to: CGPoint(x: boss.beamX - 15, y: beamTop))
+            leftEdge.addLine(to: CGPoint(x: boss.beamX - 15, y: H))
+            ctx.stroke(leftEdge, with: .color(bossCol.opacity(0.75 * pulse)), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+
+            var rightEdge = Path()
+            rightEdge.move(to: CGPoint(x: boss.beamX + 15, y: beamTop))
+            rightEdge.addLine(to: CGPoint(x: boss.beamX + 15, y: H))
+            ctx.stroke(rightEdge, with: .color(bossCol.opacity(0.75 * pulse)), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+
+            var centerLine = Path()
+            centerLine.move(to: CGPoint(x: boss.beamX, y: beamTop))
+            centerLine.addLine(to: CGPoint(x: boss.beamX, y: H))
+            ctx.stroke(centerLine, with: .color(palette.primaryInk.opacity(0.6 * pulse)), lineWidth: 1.2)
+
+            let chargeR = 6.0 + (1.0 - min(1.0, boss.beamTelegraphTimer / 0.85)) * 11.0
+            ctx.stroke(
+                Path(ellipseIn: CGRect(x: boss.beamX - chargeR, y: beamTop - chargeR, width: chargeR * 2, height: chargeR * 2)),
+                with: .color(palette.primaryInk.opacity(0.85)),
+                lineWidth: 1.8
+            )
+        } else if boss.beamActiveTimer > 0 {
+            // Active vertical lethal OLED Core Beam column!
+            let flicker = 0.85 + 0.15 * sin(engine.time * 60)
+            let beamTop = boss.y + 16
+            let beamH = H - beamTop
+            ctx.fill(Path(CGRect(x: boss.beamX - 18, y: beamTop, width: 36, height: beamH)), with: .color(bossCol.opacity(0.30 * flicker)))
+            ctx.fill(Path(CGRect(x: boss.beamX - 11, y: beamTop, width: 22, height: beamH)), with: .color(bossCol.opacity(0.88 * flicker)))
+            ctx.fill(Path(CGRect(x: boss.beamX - 4.5, y: beamTop, width: 9, height: beamH)), with: .color(palette.primaryInk))
+            ctx.fill(Path(ellipseIn: CGRect(x: boss.beamX - 16, y: beamTop - 10, width: 32, height: 20)), with: .color(palette.primaryInk.opacity(0.95)))
+        }
+
+        // Distinct 15×9 dot-matrix sprite per Boss Archetype
+        let sprite = DotMatrixGlyphs.bossSprite(for: boss.archetype)
+        drawSprite(sprite, cx: boss.x, cy: boss.y, step: 5.2, dotR: 2.2, color: col, in: &ctx)
+
+        let coreR = (boss.phase >= 2 ? 5.2 : 4.2) + sin(engine.time * (boss.phase >= 2 ? 18 : 12)) * 1.2
         ctx.fill(Path(ellipseIn: CGRect(x: boss.x - coreR, y: boss.y + 2 - coreR, width: coreR * 2, height: coreR * 2)), with: .color(palette.primaryInk))
+
+        // Boss Archetype + Phase 2 Indicator above HP bar
+        let bossLabel = boss.phase >= 2 ? "\(boss.archetype.displayName) · P2" : boss.archetype.displayName
+        let labelCol = boss.phase >= 2 ? (Int(engine.time * 8) % 2 == 0 ? palette.primaryInk : bossCol) : bossCol.opacity(0.9)
+        drawDotText(bossLabel, x: boss.x, y: boss.y - 48, step: 1.45, dotR: 0.62, color: labelCol, align: .center, in: &ctx)
 
         let barW: Double = 116
         let ratio = max(0, min(1, Double(boss.hp) / Double(max(1, boss.maxHp))))
@@ -512,14 +574,14 @@ public struct DotMatrixGameCanvas: View {
         let W = GameEngine.logicalWidth
         drawDotText("\(engine.score)", x: 22, y: 22, step: 4.0, dotR: 1.6, color: ink, align: .left, in: &ctx)
 
-        // 3 Pixel Hearts top-right
-        let heartStartX = W - 26
+        // Pixel Hearts top-right (shifted left of the floating top-right Pause button so they never overlap)
+        let heartStartX = W - 58
         for i in 0..<engine.maxLives {
-            let hx = heartStartX - Double(engine.maxLives - 1 - i) * 26
+            let hx = heartStartX - Double(engine.maxLives - 1 - i) * 22
             let filled = i < engine.lives
             drawSprite(
                 filled ? DotMatrixGlyphs.heartFilled : DotMatrixGlyphs.heartOutline,
-                cx: hx, cy: 34, step: 2.4, dotR: 1.05,
+                cx: hx, cy: 34, step: 2.2, dotR: 0.98,
                 color: filled ? ink : ink.opacity(0.65),
                 in: &ctx
             )
@@ -538,7 +600,7 @@ public struct DotMatrixGameCanvas: View {
             let startX = W / 2 - Double(needed - 1) * spacing / 2
             for i in 0..<needed {
                 let px = startX + Double(i) * spacing
-                let py: Double = 33
+                let py: Double = 32
                 if let cc = engine.chainChannel, i < engine.chainCount {
                     ctx.fill(Path(ellipseIn: CGRect(x: px - 3.8, y: py - 3.8, width: 7.6, height: 7.6)), with: .color(palette.color(for: cc)))
                 } else {
@@ -548,14 +610,20 @@ public struct DotMatrixGameCanvas: View {
             }
         }
 
-        // Compact TWIN PEW countdown bar (stacks cleanly with Overdrive!)
-        if engine.player.twinTimer > 0 {
-            let twinRatio = max(0, min(1, engine.player.twinTimer / 8.0))
-            ctx.fill(Path(CGRect(x: W / 2 - 24, y: 42, width: 48, height: 2.5)), with: .color(ink.opacity(0.14)))
-            ctx.fill(Path(CGRect(x: W / 2 - 24, y: 42, width: 48 * twinRatio, height: 2.5)), with: .color(ink))
+        // Persistent Weapon Tier / Overclock HUD readout (TWIN / TRIPLE / OVERCLOCK)
+        if engine.player.overclockTimer > 0 {
+            let ocCol = palette.color(for: .volt)
+            let ocRatio = max(0, min(1, engine.player.overclockTimer / 6.0))
+            drawDotText("OVERCLOCK", x: W / 2, y: 44, step: 1.38, dotR: 0.60, color: ocCol, align: .center, in: &ctx)
+            ctx.fill(Path(CGRect(x: W / 2 - 26, y: 56, width: 52, height: 2.2)), with: .color(ink.opacity(0.14)))
+            ctx.fill(Path(CGRect(x: W / 2 - 26, y: 56, width: 52 * ocRatio, height: 2.2)), with: .color(ocCol))
+        } else if engine.player.weaponTier >= 3 {
+            drawDotText("TRIPLE", x: W / 2, y: 44, step: 1.48, dotR: 0.64, color: palette.color(for: .cyan), align: .center, in: &ctx)
+        } else if engine.player.weaponTier == 2 {
+            drawDotText("TWIN", x: W / 2, y: 44, step: 1.48, dotR: 0.64, color: ink.opacity(0.92), align: .center, in: &ctx)
         }
 
-        // 60-Second Coffee Blitz Timer OR Live Earth Approval % micro-status
+        // 60-Second Coffee Blitz Timer OR Live Earth Approval % + Difficulty micro-status
         if engine.runMode == .blitz {
             let secs = Int(ceil(engine.blitzTimer))
             let blitzCol = palette.color(for: secs <= 10 ? .red : .solar)
@@ -563,6 +631,9 @@ public struct DotMatrixGameCanvas: View {
         } else if !engine.isWatch {
             let appCol = engine.earthApproval >= 80 ? palette.color(for: .green) : (engine.earthApproval < 55 ? palette.color(for: .red) : ink.opacity(0.55))
             drawDotText("EARTH \(engine.earthApproval)%", x: 18, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: appCol.opacity(0.85), align: .left, in: &ctx)
+            if engine.difficulty != .sober {
+                drawDotText(engine.difficulty.displayName, x: W / 2, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: engine.difficulty.accentColor.opacity(0.9), align: .center, in: &ctx)
+            }
             drawDotText(engine.activeDareCode, x: W - 18, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: ink.opacity(0.38), align: .right, in: &ctx)
         }
     }
@@ -595,18 +666,18 @@ public struct DotMatrixGameCanvas: View {
             let spacing: Double = 36
             let sx = W / 2 - Double(earned.count - 1) * spacing / 2
             for (idx, drink) in earned.enumerated() {
-                drawCocktail(drink, cx: sx + Double(idx) * spacing, cy: 348, step: 2.3, dotR: 0.95, unlocked: true, animateFizz: false, in: &ctx)
+                drawCocktail(drink, cx: sx + Double(idx) * spacing, cy: 344, step: 2.3, dotR: 0.95, unlocked: true, animateFizz: false, in: &ctx)
             }
         } else {
-            drawDotText(system.titleHint, x: W / 2, y: 344, step: 1.85, dotR: 0.78, color: Color.white.opacity(0.45), align: .center, in: &ctx)
+            drawDotText(system.titleHint, x: W / 2, y: 340, step: 1.85, dotR: 0.78, color: Color.white.opacity(0.45), align: .center, in: &ctx)
         }
 
         let pulse = 0.45 + 0.45 * (0.5 + 0.5 * sin(engine.time * 4.2))
-        drawDotText(engine.isWatch ? "TAP TO PLAY" : "TAP TO PLAY", x: W / 2, y: 396, step: 2.5, dotR: 1.0, color: Color.white.opacity(pulse), align: .center, in: &ctx)
+        drawDotText("TAP TO PLAY", x: W / 2, y: 386, step: 2.5, dotR: 1.0, color: Color.white.opacity(pulse), align: .center, in: &ctx)
 
         let previewX = W / 2 + sin(engine.time * 1.4) * 44
-        drawPlayerShip(x: previewX, y: H - 62, in: &ctx)
-        let boltY = H - 94 - (engine.time * 140).truncatingRemainder(dividingBy: 44)
+        drawPlayerShip(x: previewX, y: H - 88, in: &ctx)
+        let boltY = H - 120 - (engine.time * 140).truncatingRemainder(dividingBy: 40)
         ctx.fill(Path(CGRect(x: previewX - 2, y: boltY, width: 4, height: 8)), with: .color(.white))
     }
 
@@ -652,25 +723,28 @@ public struct DotMatrixGameCanvas: View {
         guard let drink = engine.activeCocktail else { return }
         let W = GameEngine.logicalWidth
         let system = engine.settings.trophySystem
+        let clearedWave = engine.cocktailClearedWave
 
         for pt in engine.particles {
             let alpha = max(0, min(1, pt.life / pt.maxLife))
             ctx.fill(Path(ellipseIn: CGRect(x: pt.x - pt.radius, y: pt.y - pt.radius, width: pt.radius * 2, height: pt.radius * 2)), with: .color(pt.color.opacity(alpha)))
         }
 
-        let isPrestige = SpaceCocktail.isPrestigePour(completedWave: engine.cocktailClearedWave)
+        let isPrestige = SpaceCocktail.isPrestigePour(completedWave: clearedWave)
         let headerText = system.celebrationHeader(prestige: isPrestige)
-        drawDotText("LEVEL \(engine.cocktailClearedWave) CLEAR!", x: W / 2, y: 50, step: 2.6, dotR: 1.08, color: .white, align: .center, in: &ctx)
+        drawDotText("LEVEL \(clearedWave) CLEAR!", x: W / 2, y: 50, step: 2.6, dotR: 1.08, color: .white, align: .center, in: &ctx)
         drawDotText(headerText, x: W / 2, y: 84, step: 2.9, dotR: 1.2, color: drink.liquidColor, align: .center, in: &ctx)
 
         let bobY = 184 + sin(engine.time * 3.5) * 4
         drawCocktail(drink, cx: W / 2, cy: bobY, step: 5.6, dotR: 2.35, unlocked: true, animateFizz: true, in: &ctx)
 
-        drawDotText(drink.displayShortName(for: system), x: W / 2, y: 248, step: 2.6, dotR: 1.08, color: drink.liquidColor, align: .center, in: &ctx)
-        drawDotText(drink.displayTagline(for: system), x: W / 2, y: 282, step: 1.75, dotR: 0.74, color: Color.white.opacity(0.55), align: .center, in: &ctx)
+        let tieredName = drink.tieredShortName(forWave: clearedWave, system: system)
+        let nameStep: Double = tieredName.count > 16 ? 1.95 : (tieredName.count > 13 ? 2.25 : 2.6)
+        drawDotText(tieredName, x: W / 2, y: 248, step: nameStep, dotR: nameStep * 0.42, color: drink.liquidColor, align: .center, in: &ctx)
+        drawDotText(drink.tieredTagline(forWave: clearedWave, system: system), x: W / 2, y: 282, step: 1.75, dotR: 0.74, color: Color.white.opacity(0.55), align: .center, in: &ctx)
 
         // Framed OLED dry-humor encouragement box
-        let quote = drink.displayEncouragement(for: system)
+        let quote = drink.tieredEncouragement(forWave: clearedWave, system: system)
         let lines = wrapMonospaceQuote(quote, maxChars: 34)
         let lineH: Double = 16.5
         let boxH = max(56.0, Double(lines.count) * lineH + 22.0)
@@ -693,7 +767,7 @@ public struct DotMatrixGameCanvas: View {
 
         if engine.cocktailLockTimer <= 0 {
             let pulse = 0.48 + 0.44 * (0.5 + 0.5 * sin(engine.time * 4.5))
-            drawDotText("TAP FOR WAVE \(engine.cocktailClearedWave + 1)", x: W / 2, y: bonusY + 42, step: 2.0, dotR: 0.84, color: Color.white.opacity(pulse), align: .center, in: &ctx)
+            drawDotText("TAP FOR WAVE \(clearedWave + 1)", x: W / 2, y: bonusY + 42, step: 2.0, dotR: 0.84, color: Color.white.opacity(pulse), align: .center, in: &ctx)
         }
     }
 
@@ -729,7 +803,7 @@ public struct DotMatrixGameCanvas: View {
             color: isNewBest ? engine.accentChannel.color : Color.white.opacity(0.5),
             align: .center, in: &ctx
         )
-        drawDotText("WAVE \(engine.wave)", x: W / 2, y: 314, step: 2.1, dotR: 0.88, color: Color.white.opacity(0.5), align: .center, in: &ctx)
+        drawDotText("WAVE \(engine.wave) · \(engine.difficulty.displayName)", x: W / 2, y: 314, step: 1.9, dotR: 0.82, color: Color.white.opacity(0.55), align: .center, in: &ctx)
 
         if !engine.runCocktailsEarned.isEmpty {
             let latest = engine.runCocktailsEarned.last!
@@ -737,7 +811,10 @@ public struct DotMatrixGameCanvas: View {
             drawDotText("EARNED \(engine.runCocktailsEarned.count) \(noun)", x: W / 2, y: 348, step: 2.0, dotR: 0.84, color: latest.liquidColor, align: .center, in: &ctx)
         } else {
             let nextD = engine.nextCocktail
-            drawDotText("\(nextD.displayShortName(for: system)) AT LV \(engine.nextCocktailMilestone)", x: W / 2, y: 348, step: 1.9, dotR: 0.8, color: nextD.liquidColor, align: .center, in: &ctx)
+            let nextName = nextD.tieredShortName(forWave: engine.nextCocktailMilestone, system: system)
+            let nextLine = "\(nextName) AT LV \(engine.nextCocktailMilestone)"
+            let step: Double = nextLine.count > 22 ? 1.55 : 1.85
+            drawDotText(nextLine, x: W / 2, y: 348, step: step, dotR: step * 0.42, color: nextD.liquidColor, align: .center, in: &ctx)
         }
 
         let pulse = 0.45 + 0.45 * (0.5 + 0.5 * sin(engine.time * 4.5))

@@ -178,6 +178,55 @@ public struct CompanionDeckView: View {
 
                     controlPills
 
+                    // Difficulty Mode Selector (SOBER / TIPSY / BLACKOUT)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("DIFFICULTY · \(engine.store.difficultyMode.tagline)")
+                            .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(engine.store.difficultyMode.accentColor)
+                            .lineLimit(1)
+                        HStack(spacing: 4) {
+                            ForEach(DifficultyMode.allCases) { diff in
+                                let selected = engine.store.difficultyMode == diff
+                                Button {
+                                    engine.store.selectDifficulty(diff)
+                                } label: {
+                                    Text(diff.displayName)
+                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(selected ? .black : .white.opacity(0.65))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 5)
+                                        .background(Capsule().fill(selected ? diff.accentColor : Color.white.opacity(0.06)))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    // Clearly labeled Soundtrack Layer Override (never confused with gameplay modes!)
+                    if settings.musicEnabled {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("MUSIC INTENSITY")
+                                .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(.white.opacity(0.5))
+                            HStack(spacing: 4) {
+                                ForEach(MusicIntensity.allCases) { layer in
+                                    let selected = settings.musicIntensity == layer
+                                    Button {
+                                        settings.musicIntensity = layer
+                                    } label: {
+                                        Text(layer.displayName)
+                                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                            .foregroundStyle(selected ? .black : .white.opacity(0.6))
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 4)
+                                            .background(Capsule().fill(selected ? LEDChannel.cyan.color : Color.white.opacity(0.06)))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+
                     HStack(spacing: 8) {
                         Button("DAILY \(DailySeedHelper.shortDateLabel())", action: onStartDaily)
                             .font(.system(size: 10, weight: .bold, design: .monospaced))
@@ -309,12 +358,13 @@ public struct CompanionDeckView: View {
                             let isSlot1 = engine.store.equippedCocktailID == drink.id
                             let isSlot2 = engine.store.secondaryCocktailID == drink.id
                             let equipped = isSlot1 || isSlot2
+                            let highestWave = drink.highestUnlockedWave(forCount: count)
                             Button {
                                 if unlocked { engine.store.equipCocktail(drink) }
                             } label: {
                                 VStack(spacing: 4) {
                                     DotMatrixCocktailIcon(cocktail: drink, unlocked: unlocked, trophySystem: settings.trophySystem, size: 38)
-                                    Text(unlocked ? drink.displayShortName(for: settings.trophySystem) : "LV \(drink.milestone)")
+                                    Text(unlocked ? drink.tieredShortName(forWave: highestWave, system: settings.trophySystem) : "LV \(drink.milestone)")
                                         .font(.system(size: 9, design: .monospaced).weight(.semibold))
                                         .foregroundStyle(unlocked ? drink.liquidColor : .white.opacity(0.35))
                                         .lineLimit(1)
@@ -362,7 +412,7 @@ public struct CompanionDeckView: View {
             pillButton(title: settings.autoFire ? "AUTO" : "TAP", active: settings.autoFire) {
                 settings.autoFire.toggle()
             }
-            pillButton(title: engine.mode == .paused ? "GO" : "II", active: engine.mode != .paused) {
+            pillButton(title: engine.mode == .paused ? "▶" : "❚❚", active: engine.mode != .paused) {
                 engine.togglePause()
             }
             pillButton(title: "⚙", active: true, action: onOpenSettings)

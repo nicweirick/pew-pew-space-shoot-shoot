@@ -15,6 +15,25 @@ public struct SettingsSheetView: View {
     public var body: some View {
         NavigationStack {
             Form {
+                Section("DIFFICULTY") {
+                    Picker(
+                        "Difficulty",
+                        selection: Binding(
+                            get: { store.difficultyMode },
+                            set: { store.difficultyMode = $0 }
+                        )
+                    ) {
+                        ForEach(DifficultyMode.allCases) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    Text(store.difficultyMode.tagline)
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(store.difficultyMode.accentColor)
+                }
+
                 Section("AUDIO & SYNTH") {
                     Toggle("Live Synth Soundtrack (BGM)", isOn: $settings.musicEnabled)
                     if settings.musicEnabled {
@@ -28,6 +47,22 @@ public struct SettingsSheetView: View {
                         Text(settings.synthGenre.subtitle)
                             .font(.system(size: 10, design: .monospaced))
                             .foregroundStyle(.secondary)
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("MUSIC INTENSITY")
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                            Picker("Music Intensity", selection: $settings.musicIntensity) {
+                                ForEach(MusicIntensity.allCases) { layer in
+                                    Text(layer.displayName).tag(layer)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            Text(settings.musicIntensity.subtitle)
+                                .font(.system(size: 9.5, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 2)
 
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {

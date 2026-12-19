@@ -212,6 +212,7 @@ public struct SpaceBarSheetView: View {
                                 let isSlot1 = store.equippedCocktailID == drink.id
                                 let isSlot2 = store.secondaryCocktailID == drink.id
                                 let equipped = isSlot1 || isSlot2
+                                let highestWave = drink.highestUnlockedWave(forCount: count)
                                 Button {
                                     if unlocked { store.equipCocktail(drink) }
                                 } label: {
@@ -239,7 +240,7 @@ public struct SpaceBarSheetView: View {
 
                                         DotMatrixCocktailIcon(cocktail: drink, unlocked: unlocked, trophySystem: system, size: 52)
 
-                                        Text(unlocked ? drink.displayShortName(for: system) : "LEVEL \(drink.milestone)")
+                                        Text(unlocked ? drink.tieredShortName(forWave: highestWave, system: system) : "LEVEL \(drink.milestone)")
                                             .font(.system(.caption2, design: .monospaced).weight(.bold))
                                             .foregroundStyle(unlocked ? drink.liquidColor : .white.opacity(0.4))
                                             .multilineTextAlignment(.center)

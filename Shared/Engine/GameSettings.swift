@@ -43,6 +43,9 @@ public final class GameSettings {
     public var synthGenre: SynthGenre {
         didSet { defaults.set(synthGenre.rawValue, forKey: Keys.synthGenre) }
     }
+    public var musicIntensity: MusicIntensity {
+        didSet { defaults.set(musicIntensity.rawValue, forKey: Keys.musicIntensity) }
+    }
 
     private enum Keys {
         static let musicEnabled = "pew_set_music_enabled"
@@ -57,6 +60,7 @@ public final class GameSettings {
         static let showBriefing = "pew_set_briefing"
         static let trophySystem = "pew_set_trophy_system"
         static let synthGenre = "pew_set_synth_genre"
+        static let musicIntensity = "pew_set_music_intensity"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -75,5 +79,7 @@ public final class GameSettings {
         self.trophySystem = savedSystem.flatMap(TrophySystem.init(rawValue:)) ?? .drinks
         let savedGenre = defaults.string(forKey: Keys.synthGenre)
         self.synthGenre = savedGenre.flatMap(SynthGenre.init(rawValue:)) ?? .tronGrid
+        let savedIntensity = defaults.string(forKey: Keys.musicIntensity)
+        self.musicIntensity = savedIntensity.flatMap(MusicIntensity.init(rawValue:)) ?? .auto
     }
 }

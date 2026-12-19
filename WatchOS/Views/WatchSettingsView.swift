@@ -14,6 +14,23 @@ public struct WatchSettingsView: View {
 
     public var body: some View {
         List {
+            Section("DIFFICULTY") {
+                Picker(
+                    "Mode",
+                    selection: Binding(
+                        get: { store.difficultyMode },
+                        set: { store.difficultyMode = $0 }
+                    )
+                ) {
+                    ForEach(DifficultyMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
+                }
+                Text(store.difficultyMode.tagline)
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(store.difficultyMode.accentColor)
+            }
+
             Section("CONTROLS") {
                 Toggle("Auto-Pew", isOn: $settings.autoFire)
                 VStack(alignment: .leading, spacing: 4) {

@@ -252,7 +252,7 @@ public struct SpaceCocktail: Identifiable, Hashable, Sendable {
         case "cosmo": return "Only 2 same-color kills needed to trigger LED Overdrive."
         case "oldfashioned": return "Start with a rechargeable 1-hit OLED Shield (every 2 waves)."
         case "negroni": return "Your shots chill enemies, slowing their march & dive."
-        case "maitai": return "Start every wave with 8 seconds of Twin Laser active."
+        case "maitai": return "Start runs & waves at persistent Twin Laser (Tier 2+)."
         case "espressomartini": return "+20% fire rate & snappier ship thruster response."
         case "supernova": return "Begin every wave already charged in a random LED Overdrive."
         default: return "Enhances your flight systems."
@@ -278,6 +278,86 @@ public struct SpaceCocktail: Identifiable, Hashable, Sendable {
 
     public func displaySprite(for system: TrophySystem) -> [String] {
         system == .elements ? spaceUnit.sprite : sprite
+    }
+
+    /// 0 for Lv 10–100, 1 for Lv 110–200 (SUPER), 2 for Lv 210–300 (COSMIC), etc.
+    public static func prestigeCycle(forWave completedWave: Int) -> Int {
+        max(0, (max(1, completedWave) - 1) / (menu.count * 10))
+    }
+
+    /// Returns the prestige tier prefix for post-Level-100 waves forever, or `nil` for Classic Lv 10–100.
+    /// - Cycle 0 (Lv 10–100): nil
+    /// - Cycle 1 (Lv 110–200): "SUPER"
+    /// - Cycle 2 (Lv 210–300): "COSMIC"
+    /// - Cycle 3 (Lv 310–400): "HYPER"
+    /// - Cycle 4 (Lv 410–500): "QUANTUM"
+    /// - Cycle 5 (Lv 510–600): "ATOMIC"
+    /// - Cycle 6+ (Lv 610+): "OMEGA", "OMEGA II", "OMEGA III", ...
+    public static func prestigeTierPrefix(forWave completedWave: Int) -> String? {
+        let cycle = prestigeCycle(forWave: completedWave)
+        switch cycle {
+        case 0: return nil
+        case 1: return "SUPER"
+        case 2: return "COSMIC"
+        case 3: return "HYPER"
+        case 4: return "QUANTUM"
+        case 5: return "ATOMIC"
+        case 6: return "OMEGA"
+        default:
+            return "OMEGA \(romanNumeral(cycle - 5))"
+        }
+    }
+
+    private static func romanNumeral(_ value: Int) -> String {
+        guard value > 0 else { return "I" }
+        let table: [(Int, String)] = [
+            (100, "C"), (90, "XC"), (50, "L"), (40, "XL"),
+            (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"),
+        ]
+        var remaining = value
+        var out = ""
+        for (n, sym) in table {
+            while remaining >= n {
+                out += sym
+                remaining -= n
+            }
+        }
+        return out
+    }
+
+    private static func strippingLeadingSpace(_ raw: String) -> String {
+        raw.hasPrefix("SPACE ") ? String(raw.dropFirst(6)) : raw
+    }
+
+    /// Highest milestone wave unlocked for this slot given how many times the player has earned it.
+    public func highestUnlockedWave(forCount count: Int) -> Int {
+        milestone + max(0, count - 1) * (Self.menu.count * 10)
+    }
+
+    /// Unique full trophy name scaling infinitely past Level 100 (e.g. Lv 110 -> "SUPER MARGARITA").
+    public func tieredDisplayName(forWave completedWave: Int, system: TrophySystem) -> String {
+        guard let prefix = Self.prestigeTierPrefix(forWave: completedWave) else {
+            return displayName(for: system)
+        }
+        let base = Self.strippingLeadingSpace(displayName(for: system))
+        return "\(prefix) \(base)"
+    }
+
+    /// Unique compact trophy name scaling infinitely past Level 100 (e.g. Lv 110 -> "SUPER MARGARITA", "SUPER GOLD").
+    public func tieredShortName(forWave completedWave: Int, system: TrophySystem) -> String {
+        guard let prefix = Self.prestigeTierPrefix(forWave: completedWave) else {
+            return displayShortName(for: system)
+        }
+        let base = Self.strippingLeadingSpace(displayShortName(for: system))
+        return "\(prefix) \(base)"
+    }
+
+    /// Tier-aware tagline for celebration banners and Space Bar detail cards.
+    public func tieredTagline(forWave completedWave: Int, system: TrophySystem) -> String {
+        guard let prefix = Self.prestigeTierPrefix(forWave: completedWave) else {
+            return displayTagline(for: system)
+        }
+        return "\(prefix) TIER · LV \(completedWave)"
     }
 
     /// Deadpan dry-humor encouragement shown on the LV 10–100 milestone celebration screen.
@@ -312,8 +392,97 @@ public struct SpaceCocktail: Identifiable, Hashable, Sendable {
         system == .elements ? spaceUnit.encouragement : drinkEncouragement
     }
 
+    /// Fresh dry-humor celebration copy for every post-Level-100 prestige cycle forever.
+    public func tieredEncouragement(forWave completedWave: Int, system: TrophySystem) -> String {
+        let cycle = Self.prestigeCycle(forWave: completedWave)
+        guard cycle > 0 else {
+            return displayEncouragement(for: system)
+        }
+
+        if system == .elements {
+            let tiered = tieredShortName(forWave: completedWave, system: .elements)
+            switch cycle {
+            case 1:
+                switch id {
+                case "margarita":
+                    return "Well done. Double-refined bullion, zero gravity. Get back out there to pew pew shoot shoot."
+                case "grog":
+                    return "Super Gold secured. Earth central banks just fainted in unison. Keep mining."
+                case "champagne":
+                    return "Super Titanium hull alloy. Alien lasers are filing a formal complaint."
+                case "manhattan":
+                    return "Super Cobalt core. Radiating confidence and mild gamma rays. Carry on."
+                case "cosmo":
+                    return "Level 150 Super Platinum. The periodic table had to add a VIP velvet rope."
+                case "oldfashioned":
+                    return "Super Iridium slab. Two extinction events in one pocket. Nice flying."
+                case "negroni":
+                    return "Super Uranium rod. Glowing bright enough to read the wave banner from Mars."
+                case "maitai":
+                    return "Super Plutonium. TSA has revoked your boarding pass forever. Keep zapping."
+                case "espressomartini":
+                    return "Super Neutronium. Your ship now has its own gravitational pull. Impressive."
+                case "supernova":
+                    return "Level 200 Super Unobtainium. Physicists have left the building. Keep going."
+                default:
+                    return "\(tiered) acquired. Science cannot explain your reflexes. Carry on."
+                }
+            case 2:
+                return "\(tiered) mined at Level \(completedWave). Cosmic metallurgy achieved. Do not drop it on Earth."
+            case 3:
+                return "\(tiered) synthesized. Hyper-tier ore is technically illegal in 12 galaxies. Keep shooting."
+            case 4:
+                return "\(tiered) stabilized. It exists in two waves at once and both are losing to you."
+            case 5:
+                return "\(tiered) forged at Level \(completedWave). Your Geiger counter is playing synthwave now."
+            default:
+                return "\(tiered) unlocked at Level \(completedWave). You outlasted the periodic table. Legend."
+            }
+        }
+
+        // Space Drinks prestige encouragement copy
+        let tiered = tieredShortName(forWave: completedWave, system: .drinks)
+        switch cycle {
+        case 1:
+            switch id {
+            case "margarita":
+                return "Well done. Double salt, extra tequila, zero gravity. Get back out there to pew pew shoot shoot."
+            case "grog":
+                return "Super Grog poured. Even the space kraken is impressed. Chug and blast."
+            case "champagne":
+                return "Super Champagne uncorked. Bubbles now travel faster than light. Stay classy."
+            case "manhattan":
+                return "Super Manhattan served. Two cherries, zero mercy for Sector Bosses."
+            case "cosmo":
+                return "Level 150 Super Cosmo. Neon pink, dangerously accurate. Back to the grid."
+            case "oldfashioned":
+                return "Super Old Fashioned on comet rocks. Cool nerves, hotter lasers."
+            case "negroni":
+                return "Super Negroni. Extra bitter, extra bold, extra aliens regretting today."
+            case "maitai":
+                return "Super Mai Tai with a reinforced titanium umbrella. Sip fast, shoot faster."
+            case "espressomartini":
+                return "Super Espresso Martini. You can now see bullets in slow motion. Probably fine."
+            case "supernova":
+                return "Level 200 Super Supernova. Earth ran out of marble for statues. Legend."
+            default:
+                return "\(tiered) poured. Double strength, zero gravity. Keep saving the planet."
+            }
+        case 2:
+            return "\(tiered) served at Level \(completedWave). Starlight garnish, reckless heroics. Back out there."
+        case 3:
+            return "\(tiered) mixed at lightspeed. Earth's bartender is sweating just watching your score."
+        case 4:
+            return "\(tiered) shaken into superposition. Simultaneously chilled and on fire. Keep zapping."
+        case 5:
+            return "\(tiered) glowing softly at Level \(completedWave). Probably safe to sip. Definitely safe to shoot."
+        default:
+            return "\(tiered) unlocked at Level \(completedWave). You are now the patron saint of arcade space bars."
+        }
+    }
+
     /// Returns the trophy unlocked at a multiple-of-10 wave.
-    /// Levels 10–100 award 10 unique trophies; Level 110+ awards endless prestige pours / pure isotopes.
+    /// Levels 10–100 award 10 unique trophies; Level 110+ awards endless unique prestige tiers forever.
     public static func forCompletedWave(_ completedWave: Int) -> SpaceCocktail {
         let tierIndex = max(0, (completedWave / 10) - 1)
         return menu[tierIndex % menu.count]

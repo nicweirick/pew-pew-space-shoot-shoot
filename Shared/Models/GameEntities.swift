@@ -25,6 +25,109 @@ public enum GameEvent: Sendable {
     case briefingBlip
 }
 
+public enum DifficultyMode: String, CaseIterable, Identifiable, Codable, Sendable {
+    case sober
+    case tipsy
+    case blackout
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .sober: return "SOBER"
+        case .tipsy: return "TIPSY"
+        case .blackout: return "BLACKOUT"
+        }
+    }
+
+    public var speedMult: Double {
+        switch self {
+        case .sober: return 1.0
+        case .tipsy: return 1.22
+        case .blackout: return 1.44
+        }
+    }
+
+    public var fireRateMult: Double {
+        switch self {
+        case .sober: return 1.0
+        case .tipsy: return 1.28
+        case .blackout: return 1.55
+        }
+    }
+
+    public var bulletSpeedMult: Double {
+        switch self {
+        case .sober: return 1.0
+        case .tipsy: return 1.18
+        case .blackout: return 1.35
+        }
+    }
+
+    public var bossHpMult: Double {
+        switch self {
+        case .sober: return 1.0
+        case .tipsy: return 1.20
+        case .blackout: return 1.40
+        }
+    }
+
+    public var scoreMult: Double {
+        switch self {
+        case .sober: return 1.0
+        case .tipsy: return 1.5
+        case .blackout: return 2.5
+        }
+    }
+
+    public var startingLives: Int {
+        switch self {
+        case .sober: return 3
+        case .tipsy: return 3
+        case .blackout: return 2
+        }
+    }
+
+    public var tagline: String {
+        switch self {
+        case .sober: return "CLASSIC TUNING · 1.0× SCORE"
+        case .tipsy: return "FASTER WAVES · 1.5× SCORE"
+        case .blackout: return "2 HEARTS · CHAOS · 2.5× SCORE"
+        }
+    }
+
+    public var accentColor: Color {
+        switch self {
+        case .sober: return LEDChannel.green.color
+        case .tipsy: return LEDChannel.amber.color
+        case .blackout: return LEDChannel.red.color
+        }
+    }
+}
+
+public enum BossArchetype: String, CaseIterable, Sendable {
+    case dreadnought
+    case prismSerpent
+    case hiveCarrier
+    case solarReactor
+    case apexMonolith
+
+    public var displayName: String {
+        switch self {
+        case .dreadnought: return "DREADNOUGHT"
+        case .prismSerpent: return "PRISM SERPENT"
+        case .hiveCarrier: return "HIVE CARRIER"
+        case .solarReactor: return "SOLAR REACTOR"
+        case .apexMonolith: return "APEX MONOLITH"
+        }
+    }
+
+    public static func forBossTier(_ tier: Int) -> BossArchetype {
+        let all = Self.allCases
+        return all[max(0, tier - 1) % all.count]
+    }
+}
+
 public struct PlayerState: Sendable {
     public var x: Double = 180
     public var y: Double = 474
@@ -32,7 +135,10 @@ public struct PlayerState: Sendable {
     public var targetY: Double = 474
     public var fireCooldown: Double = 0
     public var invuln: Double = 0
-    public var twinTimer: Double = 0
+    /// Persistent weapon upgrade tier: 1 = SINGLE, 2 = TWIN, 3 = TRIPLE.
+    public var weaponTier: Int = 1
+    /// 6-second rapid-fire Overclock bonus when collecting a weapon upgrade at Tier 3.
+    public var overclockTimer: Double = 0
     public var shieldActive: Bool = false
 }
 
@@ -113,6 +219,14 @@ public struct SectorBoss: Identifiable, Sendable {
     public var colorSwitchTimer: Double
     public var attackTimer: Double
     public var hitFlash: Double = 0
+    public var archetype: BossArchetype = .dreadnought
+    public var phase: Int = 1
+    public var waveTime: Double = 0
+    public var summonTimer: Double = 3.8
+    public var blinkTimer: Double = 2.8
+    public var beamTelegraphTimer: Double = 0
+    public var beamActiveTimer: Double = 0
+    public var beamX: Double = 180
 }
 
 public enum AsteroidSize: Sendable {

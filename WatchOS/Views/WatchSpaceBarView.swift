@@ -25,10 +25,11 @@ public struct WatchSpaceBarView: View {
                 ForEach(SpaceCocktail.menu) { drink in
                     let count = store.count(for: drink)
                     let unlocked = count > 0
+                    let highestWave = drink.highestUnlockedWave(forCount: count)
                     HStack(spacing: 10) {
                         DotMatrixCocktailIcon(cocktail: drink, unlocked: unlocked, trophySystem: trophySystem, size: 36)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(unlocked ? drink.displayShortName(for: trophySystem) : "LEVEL \(drink.milestone)")
+                            Text(unlocked ? drink.tieredShortName(forWave: highestWave, system: trophySystem) : "LEVEL \(drink.milestone)")
                                 .font(.system(.caption2, design: .monospaced).weight(.bold))
                                 .foregroundStyle(unlocked ? drink.liquidColor : .white.opacity(0.4))
                             Text(unlocked ? "\(trophySystem.earnedVerb) ×\(count)" : (trophySystem == .elements ? drink.spaceUnit.badge : "LOCKED"))

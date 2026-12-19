@@ -165,6 +165,65 @@
     <div class="w-full relative">
       <canvas id="game-canvas" width="360" height="540" aria-label="Pew Pew Space Shoot Shoot Game"></canvas>
 
+      <!-- Floating In-Game Pause Button (Always Accessible Under Your Thumb) -->
+      <button
+        id="btn-canvas-pause"
+        type="button"
+        class="hidden absolute bottom-3 right-3 z-20 px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold tracking-[0.14em] uppercase bg-[#111111]/85 text-[#F5F5F5]/92 border border-white/25 backdrop-blur-sm hover:border-white/70 active:scale-95 transition cursor-pointer"
+        aria-label="Pause game"
+        title="Pause (P / Esc)"
+      >
+        ❚❚ PAUSE
+      </button>
+
+      <!-- OLED Pause Overlay Modal -->
+      <section
+        id="pause-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Game Paused"
+        class="hidden absolute inset-0 z-25 rounded-[32px] bg-[#111111]/92 backdrop-blur-md border border-white/15 p-5 flex flex-col items-center justify-center gap-4 text-[#F5F5F5] font-mono"
+      >
+        <div class="flex flex-col items-center gap-1 text-center">
+          <span class="text-[10px] tracking-[0.22em] uppercase text-white/50">MISSION ON HOLD</span>
+          <h2 class="text-2xl font-bold tracking-[0.18em] uppercase text-[#F5F5F5]">PAUSED</h2>
+          <p id="pause-status-line" class="text-[11px] tracking-[0.1em] uppercase text-white/70 mt-1">
+            WAVE 01 · SOBER · WPN SINGLE
+          </p>
+        </div>
+
+        <div class="w-full max-w-[230px] flex flex-col gap-2.5 mt-1">
+          <button
+            id="btn-pause-resume"
+            type="button"
+            class="control-pill w-full py-2.5 rounded-full text-xs font-mono font-semibold tracking-[0.14em] uppercase bg-[#F5F5F5] text-[#111111] cursor-pointer"
+          >
+            ▶ RESUME MISSION
+          </button>
+          <button
+            id="btn-pause-settings"
+            type="button"
+            class="control-pill w-full py-2 rounded-full text-xs font-mono tracking-[0.12em] uppercase border border-white/25 bg-white/[0.06] text-[#F5F5F5] cursor-pointer"
+          >
+            ⚙ SETTINGS
+          </button>
+          <button
+            id="btn-pause-restart"
+            type="button"
+            class="control-pill w-full py-2 rounded-full text-xs font-mono tracking-[0.12em] uppercase border border-white/20 bg-white/[0.04] text-white/85 cursor-pointer"
+          >
+            ↻ RESTART RUN
+          </button>
+          <button
+            id="btn-pause-title"
+            type="button"
+            class="control-pill w-full py-2 rounded-full text-xs font-mono tracking-[0.12em] uppercase border border-white/15 bg-transparent text-white/65 cursor-pointer"
+          >
+            ⌂ TITLE SCREEN
+          </button>
+        </div>
+      </section>
+
       <!-- OLED Dot-Matrix Settings Overlay Modal -->
       <section
         id="settings-modal"
@@ -211,6 +270,19 @@
               </div>
             </div>
             <input id="set-sfx-vol" type="range" min="0" max="100" step="5" value="90" class="oled-range" aria-label="Sound effects volume" />
+          </div>
+        </div>
+
+        <!-- DIFFICULTY MODE (SOBER / TIPSY / BLACKOUT) -->
+        <div class="flex flex-col gap-2 p-3 rounded-2xl bg-white/[0.04] border border-white/10">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs tracking-[0.16em] uppercase text-white/50">DIFFICULTY MODE</span>
+            <span id="set-diff-desc" class="text-[10px] tracking-[0.08em] uppercase text-white/70">CLASSIC · 1.0× SCORE</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-difficulty="sober" class="diff-mode-btn control-pill flex-1 py-1.5 rounded-full text-xs font-mono font-semibold border border-white/70 bg-white/15 text-white cursor-pointer">SOBER</button>
+            <button type="button" data-difficulty="tipsy" class="diff-mode-btn control-pill flex-1 py-1.5 rounded-full text-xs font-mono border border-white/20 text-white/65 cursor-pointer">TIPSY</button>
+            <button type="button" data-difficulty="blackout" class="diff-mode-btn control-pill flex-1 py-1.5 rounded-full text-xs font-mono border border-white/20 text-white/65 cursor-pointer">BLACKOUT</button>
           </div>
         </div>
 
@@ -391,7 +463,7 @@
             class="control-pill px-2 py-1 rounded-full text-xs font-mono border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--foreground)] cursor-pointer"
             title="Toggle automatic shooting"
           >
-            AUTO: ON
+            AUTO-PEW: ON
           </button>
           <button
             id="btn-daily"
@@ -431,6 +503,17 @@
           <span data-channel="rose" class="flex items-center opacity-25" title="W10 Rose: 5-Way Prism"><span class="led-pip" style="background:#FF2E88;"></span></span>
         </div>
       </div>
+
+      <!-- Difficulty Mode Selector (SOBER / TIPSY / BLACKOUT) -->
+      <div class="w-full flex items-center justify-between gap-1.5 pt-0.5">
+        <span class="text-[10px] tracking-[0.12em] uppercase shrink-0 text-[var(--muted-foreground)]">MODE</span>
+        <div class="flex items-center gap-1 flex-1">
+          <button type="button" data-difficulty="sober" class="diff-footer-btn control-pill flex-1 py-1 rounded-full text-[11px] font-mono font-semibold border border-[var(--foreground)] text-[var(--foreground)] cursor-pointer" title="Classic balanced tuning (1.0× score)">SOBER</button>
+          <button type="button" data-difficulty="tipsy" class="diff-footer-btn control-pill flex-1 py-1 rounded-full text-[11px] font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer" title="Faster waves & smarter bosses (1.5× score)">TIPSY</button>
+          <button type="button" data-difficulty="blackout" class="diff-footer-btn control-pill flex-1 py-1 rounded-full text-[11px] font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer" title="2 Hearts · Max speed chaos (2.5× score)">BLACKOUT</button>
+        </div>
+      </div>
+
       <div class="w-full flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
         <span id="overdrive-hint" class="truncate">3× SAME COLOR = SPECIAL WEAPON</span>
         <span id="next-cocktail-hint" class="shrink-0 tabular-nums">DRINK @ LV 10</span>
@@ -455,12 +538,16 @@
           <button type="button" data-synth-genre="outrun" class="synth-genre-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">OUTRUN 84</button>
           <button type="button" data-synth-genre="acid303" class="synth-genre-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">ACID 303</button>
         </div>
+        <div class="flex items-center justify-between gap-2 text-[10px] tracking-[0.1em] uppercase text-[var(--muted-foreground)] px-0.5">
+          <span>MUSIC INTENSITY</span>
+          <span id="ost-mode-explain" class="truncate">AUTO: FOLLOWS ACTION</span>
+        </div>
         <div class="flex items-center justify-between gap-1">
-          <button type="button" data-ost-mode="auto" class="ost-mode-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--foreground)] text-[var(--foreground)] cursor-pointer">AUTO</button>
-          <button type="button" data-ost-mode="grid" class="ost-mode-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">GRID</button>
-          <button type="button" data-ost-mode="overdrive" class="ost-mode-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">DRIVE</button>
-          <button type="button" data-ost-mode="boss" class="ost-mode-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">BOSS</button>
-          <button type="button" data-ost-mode="lounge" class="ost-mode-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">BAR</button>
+          <button type="button" data-ost-mode="auto" title="Auto: Music automatically speeds up during Overdrive and Boss fights" class="ost-mode-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--foreground)] text-[var(--foreground)] cursor-pointer">AUTO</button>
+          <button type="button" data-ost-mode="grid" title="Grid: Lock music to standard wave groove (124 BPM)" class="ost-mode-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">GRID</button>
+          <button type="button" data-ost-mode="overdrive" title="Drive: Lock music to high-energy Overdrive arpeggio (128 BPM)" class="ost-mode-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">DRIVE</button>
+          <button type="button" data-ost-mode="boss" title="Boss: Lock music to heavy distorted Boss theme (132 BPM)" class="ost-mode-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">BOSS</button>
+          <button type="button" data-ost-mode="lounge" title="Bar: Lock music to chill Space Bar synth lounge" class="ost-mode-btn control-pill flex-1 py-1 rounded-full text-xs font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">BAR</button>
         </div>
       </div>
     </footer>
@@ -766,6 +853,17 @@
       const btnMusic = document.getElementById('btn-music');
       const btnSound = document.getElementById('btn-sound');
       const btnPause = document.getElementById('btn-pause');
+      const btnCanvasPause = document.getElementById('btn-canvas-pause');
+      const pauseModal = document.getElementById('pause-modal');
+      const pauseStatusLine = document.getElementById('pause-status-line');
+      const btnPauseResume = document.getElementById('btn-pause-resume');
+      const btnPauseSettings = document.getElementById('btn-pause-settings');
+      const btnPauseRestart = document.getElementById('btn-pause-restart');
+      const btnPauseTitle = document.getElementById('btn-pause-title');
+      const setDiffDesc = document.getElementById('set-diff-desc');
+      const diffModeButtons = document.querySelectorAll('.diff-mode-btn');
+      const diffFooterButtons = document.querySelectorAll('.diff-footer-btn');
+      const ostModeExplain = document.getElementById('ost-mode-explain');
       const btnSettings = document.getElementById('btn-settings');
       const btnAutoFire = document.getElementById('btn-autofire');
       const settingsModal = document.getElementById('settings-modal');
@@ -952,16 +1050,70 @@
       const ASTEROID_SMALL = [
         '01110', '11011', '10011', '11110', '01100',
       ];
-      const BOSS_SPRITE = [
-        '000111111111000',
-        '001111111111100',
-        '011101111101110',
-        '111101111101111',
-        '111111000111111',
-        '111111000111111',
-        '011111111111110',
-        '001101101101100',
-        '011000101000110',
+      const BOSS_SPRITES = {
+        dreadnought: [
+          '000111111111000',
+          '001111111111100',
+          '011101111101110',
+          '111101111101111',
+          '111111000111111',
+          '111111000111111',
+          '011111111111110',
+          '001101101101100',
+          '011000101000110',
+        ],
+        prismSerpent: [
+          '000000111000000',
+          '000011111110000',
+          '001110111011100',
+          '011100101001110',
+          '111111000111111',
+          '011100101001110',
+          '001110111011100',
+          '000011000110000',
+          '000100000001000',
+        ],
+        hiveCarrier: [
+          '011111111111110',
+          '111011111110111',
+          '111111000111111',
+          '110111111111011',
+          '110011000110011',
+          '111111111111111',
+          '011011010110110',
+          '011001000100110',
+          '001000000000100',
+        ],
+        solarReactor: [
+          '000010111010000',
+          '001011111110100',
+          '011110000011110',
+          '001100111001100',
+          '111101101101111',
+          '001100111001100',
+          '011110000011110',
+          '001011111110100',
+          '000010111010000',
+        ],
+        apexMonolith: [
+          '110001111100011',
+          '111011111110111',
+          '111110111011111',
+          '011110101011110',
+          '001111000111100',
+          '011111101111110',
+          '111011111110111',
+          '110001101100011',
+          '100000101000001',
+        ],
+      };
+      const BOSS_SPRITE = BOSS_SPRITES.dreadnought;
+      const BOSS_ARCHETYPES = [
+        { id: 'dreadnought', name: 'DREADNOUGHT', radio: 'TWIN-TURRET DREADNOUGHT. WATCH THE SALVOS.' },
+        { id: 'prismSerpent', name: 'PRISM SERPENT', radio: 'PRISM SERPENT DETECTED. IT WEAVES AND BLINKS.' },
+        { id: 'hiveCarrier', name: 'HIVE CARRIER', radio: 'HIVE CARRIER INBOUND. EXPECT DRONE ESCORTS.' },
+        { id: 'solarReactor', name: 'SOLAR REACTOR', radio: 'SOLAR REACTOR ONLINE. DODGE THE CORE BEAM!' },
+        { id: 'apexMonolith', name: 'APEX MONOLITH', radio: 'APEX MONOLITH. ALL LED CHANNELS HOT.' },
       ];
 
       function drawDotSprite(matrix, cx, cy, step, dotR, color, square = false) {
@@ -1213,17 +1365,64 @@
         return (sysOverride || settings.trophySystem) === 'elements';
       }
 
-      function getTrophyDisplay(cocktail, sysOverride = null) {
-        if (isElementsMode(sysOverride) && SPACE_UNITS[cocktail.id]) {
-          return SPACE_UNITS[cocktail.id];
-        }
+      const PRESTIGE_TIERS = [
+        { prefix: 'SUPER', drinkToast: 'Double salt, extra gravity, zero chill. Drink up and keep pew-pewing.', unitToast: 'Super-refined isotope harvested. Earth scientists are visibly emotional.' },
+        { prefix: 'COSMIC', drinkToast: 'Aged in deep nebula barrels. Sip responsibly at Mach 9.', unitToast: 'Cosmic-grade ore secured. Your vault now glows from orbit.' },
+        { prefix: 'HYPER', drinkToast: 'Shaken at warp speed. Do not spill on the targeting console.', unitToast: 'Hyper-dense sample logged. Periodic table committee called an emergency meeting.' },
+        { prefix: 'QUANTUM', drinkToast: 'Simultaneously full and empty until you drink it. Back to the grid.', unitToast: 'Quantum-stabilized element. Exists in two lanes at once.' },
+        { prefix: 'ATOMIC', drinkToast: 'Atomic Philosophy house reserve. Bomb atomically, pilot.', unitToast: 'Atomic-tier perfection. Pure studio legend material.' },
+      ];
+
+      function getPrestigeTierForWave(completedWave) {
+        if (!completedWave || completedWave <= 100) return null;
+        const cycle = Math.floor((completedWave - 1) / 100); // 1 = Lv 110..200, 2 = Lv 210..300...
+        if (cycle <= PRESTIGE_TIERS.length) return PRESTIGE_TIERS[cycle - 1];
+        const omegaNum = cycle - PRESTIGE_TIERS.length;
+        const roman = omegaNum === 1 ? '' : ` ${['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][omegaNum] || omegaNum}`;
         return {
+          prefix: `OMEGA${roman}`,
+          drinkToast: `Level ${completedWave}. Nobody on Earth expected you to make it this far. Pour another.`,
+          unitToast: `Level ${completedWave}. You literally invented a new row on the periodic table.`,
+        };
+      }
+
+      function getTrophyDisplay(cocktail, sysOverride = null, completedWave = 0) {
+        const tier = getPrestigeTierForWave(completedWave);
+        const stripBase = (label) => label.replace(/^SPACE\s+/i, '');
+
+        if (isElementsMode(sysOverride) && SPACE_UNITS[cocktail.id]) {
+          const base = SPACE_UNITS[cocktail.id];
+          if (!tier) return base;
+          const coreName = stripBase(base.name);
+          const coreShort = stripBase(base.shortName);
+          return {
+            ...base,
+            name: `${tier.prefix} ${coreName}`,
+            shortName: `${tier.prefix} ${coreShort}`,
+            tagline: `LV ${completedWave} ${tier.prefix} GRADE`,
+            encouragement: `${tier.prefix} ${coreName} mined! ${tier.unitToast}`,
+            prestigeTier: tier.prefix,
+          };
+        }
+
+        const baseObj = {
           badge: '',
           name: cocktail.name,
           shortName: cocktail.shortName,
           tagline: cocktail.tagline,
           encouragement: DRINK_ENCOURAGEMENTS[cocktail.id] || 'Well done. Get back out there and pew pew shoot shoot.',
           sprite: cocktail.sprite,
+        };
+        if (!tier) return baseObj;
+        const coreName = stripBase(cocktail.name);
+        const coreShort = stripBase(cocktail.shortName);
+        return {
+          ...baseObj,
+          name: `${tier.prefix} ${coreName}`,
+          shortName: `${tier.prefix} ${coreShort}`,
+          tagline: `LV ${completedWave} ${tier.prefix} POUR`,
+          encouragement: `Well done. ${tier.prefix} ${coreName} earned! ${tier.drinkToast}`,
+          prestigeTier: tier.prefix,
         };
       }
 
@@ -1313,6 +1512,45 @@
       // =========================================================================
       // PERSISTENT GAME SETTINGS (Synced with Audio, Controls, Display & Intro)
       // =========================================================================
+      const DIFFICULTY_MODES = {
+        sober: {
+          id: 'sober',
+          name: 'SOBER',
+          shortDesc: 'CLASSIC · 1.0× SCORE',
+          speedMult: 1.0,
+          fireRateMult: 1.0,
+          bulletSpeedMult: 1.0,
+          bossHpMult: 1.0,
+          scoreMult: 1.0,
+          startLives: 3,
+          color: '#39FF14',
+        },
+        tipsy: {
+          id: 'tipsy',
+          name: 'TIPSY',
+          shortDesc: 'FASTER WAVES · 1.5× SCORE',
+          speedMult: 1.22,
+          fireRateMult: 1.28,
+          bulletSpeedMult: 1.18,
+          bossHpMult: 1.2,
+          scoreMult: 1.5,
+          startLives: 3,
+          color: '#FFB000',
+        },
+        blackout: {
+          id: 'blackout',
+          name: 'BLACKOUT',
+          shortDesc: '2 HEARTS · CHAOS · 2.5× SCORE',
+          speedMult: 1.44,
+          fireRateMult: 1.55,
+          bulletSpeedMult: 1.35,
+          bossHpMult: 1.4,
+          scoreMult: 2.5,
+          startLives: 2,
+          color: '#E51923',
+        },
+      };
+
       const STORAGE_SETTINGS = 'pew_pew_settings_v1';
       const settings = {
         musicEnabled: true,
@@ -1325,7 +1563,12 @@
         screenShakeEnabled: true,
         showBriefing: true,
         trophySystem: 'drinks', // 'drinks' | 'elements'
+        difficulty: 'sober', // 'sober' | 'tipsy' | 'blackout'
       };
+
+      function getDifficultyConfig() {
+        return DIFFICULTY_MODES[settings.difficulty] || DIFFICULTY_MODES.sober;
+      }
 
       function loadSettings() {
         try {
@@ -1350,6 +1593,9 @@
           if (typeof parsed.showBriefing === 'boolean') settings.showBriefing = parsed.showBriefing;
           if (parsed.trophySystem === 'drinks' || parsed.trophySystem === 'elements') {
             settings.trophySystem = parsed.trophySystem;
+          }
+          if (parsed.difficulty && DIFFICULTY_MODES[parsed.difficulty]) {
+            settings.difficulty = parsed.difficulty;
           }
         } catch (_) {}
       }
@@ -1878,12 +2124,23 @@
         });
       }
 
+      const OST_MODE_EXPLAIN = {
+        auto: 'AUTO: FOLLOWS ACTION',
+        grid: 'GRID: WAVE GROOVE (124 BPM)',
+        overdrive: 'DRIVE: OVERDRIVE ARP (128 BPM)',
+        boss: 'BOSS: HEAVY BOSS THEME (132 BPM)',
+        lounge: 'BAR: CHILL LOUNGE SYNTH',
+      };
+
       function updateOstModeButtons() {
         ostModeButtons.forEach((b) => {
           const active = b.getAttribute('data-ost-mode') === ostPreviewMode;
           b.style.borderColor = active ? 'var(--foreground)' : 'var(--border)';
           b.style.color = active ? 'var(--foreground)' : 'var(--muted-foreground)';
         });
+        if (ostModeExplain) {
+          ostModeExplain.textContent = OST_MODE_EXPLAIN[ostPreviewMode] || OST_MODE_EXPLAIN.auto;
+        }
       }
 
       function updateSynthGenreButtons() {
@@ -2335,9 +2592,9 @@
       function getOverdriveDuration() {
         if (hasPerk('margarita')) {
           const prestige = Math.max(0, (earnedCocktails.margarita || 1) - 1);
-          return 7.5 + 2.5 + prestige * 0.5;
+          return 9.0 + 2.5 + prestige * 0.5;
         }
-        return 7.5;
+        return 9.0;
       }
 
       function getRequiredChainKills() {
@@ -2365,10 +2622,10 @@
       }
 
       function awardScore(basePoints, dust = 2) {
-        let mult = 1.0;
+        let mult = getDifficultyConfig().scoreMult;
         if (hasPerk('champagne')) {
           const prestige = Math.max(0, (earnedCocktails.champagne || 1) - 1);
-          mult = 1.25 + prestige * 0.05;
+          mult *= (1.25 + prestige * 0.05);
         }
         state.score += Math.round(basePoints * mult);
         saveBest();
@@ -2545,7 +2802,7 @@
         chainCount: 0,
         overdriveColor: null,
         overdriveTimer: 0,
-        overdriveDuration: 7.5,
+        overdriveDuration: 9.0,
 
         player: {
           x: W / 2,
@@ -2554,6 +2811,8 @@
           targetY: H - 64,
           fireCooldown: 0,
           invuln: 0,
+          weaponTier: 1, // Persistent: 1 = SINGLE, 2 = TWIN PEW, 3 = TRIPLE (steps down only on unshielded hit!)
+          overclockTimer: 0,
           twinTimer: 0,
           shieldActive: false,
         },
@@ -2584,6 +2843,31 @@
         })),
       };
 
+      function getWeaponTierLabel(tier) {
+        if (tier >= 3) return 'TRIPLE';
+        if (tier === 2) return 'TWIN PEW';
+        return 'SINGLE';
+      }
+
+      function syncPauseUI() {
+        const isPlaying = state.mode === 'playing';
+        const isPaused = state.mode === 'paused';
+        if (btnCanvasPause) {
+          btnCanvasPause.classList.toggle('hidden', !isPlaying);
+        }
+        if (pauseModal) {
+          pauseModal.classList.toggle('hidden', !isPaused || settingsOpen || hangarOpen || receiptOpen);
+        }
+        if (btnPause) {
+          btnPause.textContent = isPaused ? 'RESUME' : 'PAUSE';
+        }
+        if (pauseStatusLine) {
+          const diff = getDifficultyConfig();
+          const wpn = getWeaponTierLabel(state.player.weaponTier);
+          pauseStatusLine.textContent = `WAVE ${String(state.wave).padStart(2, '0')} · ${diff.name} · WPN ${wpn}`;
+        }
+      }
+
       function getWaveAccentKey(waveNum) {
         return CHANNEL_ORDER[(waveNum - 1) % CHANNEL_ORDER.length];
       }
@@ -2594,9 +2878,12 @@
 
       function updateChrome() {
         const ch = CHANNELS[state.accentKey];
+        const diff = getDifficultyConfig();
         const isBoss = state.wave % 5 === 0;
-        const tag = isBoss ? 'BOSS' : (state.activeSectorEvent ? SECTOR_EVENTS[state.activeSectorEvent].badge : ch.name);
-        statusWave.textContent = `WAVE ${String(state.wave).padStart(2, '0')} · ${tag}`;
+        const bossTag = state.boss ? state.boss.name : 'BOSS';
+        const tag = isBoss ? bossTag : (state.activeSectorEvent ? SECTOR_EVENTS[state.activeSectorEvent].badge : ch.name);
+        const diffTag = diff.id === 'sober' ? '' : ` · ${diff.name}`;
+        statusWave.textContent = `WAVE ${String(state.wave).padStart(2, '0')} · ${tag}${diffTag}`;
         accentDot.style.background = ch.hex;
         accentDot.style.boxShadow = `0 0 8px ${ch.hex}`;
         canvas.style.boxShadow = `0 20px 50px -15px rgba(0,0,0,0.48), 0 0 0 1px rgba(${ch.rgb}, 0.28) inset`;
@@ -2618,7 +2905,7 @@
 
         const nextMilestone = Math.ceil(state.wave / 10) * 10;
         const nextDrink = getCocktailForMilestone(nextMilestone);
-        nextCocktailHint.textContent = `${getTrophyDisplay(nextDrink).shortName} @ LV ${nextMilestone}`;
+        nextCocktailHint.textContent = `${getTrophyDisplay(nextDrink, null, nextMilestone).shortName} @ LV ${nextMilestone}`;
 
         const unlocked = getUnlockedChannels(state.wave);
         ledStripItems.forEach((el) => {
@@ -2643,9 +2930,10 @@
           overdriveHint.textContent = `${cc.name} CHAIN ${state.chainCount}/${needed} -> ${cc.weapon}`;
           overdriveHint.style.color = cc.hex;
         } else {
-          overdriveHint.textContent = `${needed}× SAME COLOR = SPECIAL WEAPON`;
+          overdriveHint.textContent = `WPN ${getWeaponTierLabel(state.player.weaponTier)} · ${needed}× COLOR = OVERDRIVE`;
           overdriveHint.style.color = '';
         }
+        syncPauseUI();
       }
 
       function spawnParticles(x, y, hex, count = 12, speed = 130) {
@@ -2688,7 +2976,9 @@
 
         if (state.overdriveColor) {
           if (state.overdriveColor === colorKey) {
-            state.overdriveTimer = Math.min(odDur, state.overdriveTimer + 0.55);
+            state.overdriveTimer = Math.min(odDur, state.overdriveTimer + 0.75);
+          } else {
+            state.overdriveTimer = Math.min(odDur, state.overdriveTimer + 0.3);
           }
           return;
         }
@@ -2728,7 +3018,7 @@
       // =========================================================================
       function triggerCocktailReward(completedWave) {
         const drink = getCocktailForMilestone(completedWave);
-        const disp = getTrophyDisplay(drink);
+        const disp = getTrophyDisplay(drink, null, completedWave);
         const tLabels = getTrophyLabels();
         earnedCocktails[drink.id] = (earnedCocktails[drink.id] || 0) + 1;
         saveBar();
@@ -2737,7 +3027,7 @@
           saveMeta();
         }
 
-        state.runCocktailsEarned.push(drink);
+        state.runCocktailsEarned.push({ ...drink, waveEarned: completedWave, earnedName: disp.name });
         state.activeCocktail = drink;
         state.cocktailClearedWave = completedWave;
         state.cocktailLockTimer = 0.75;
@@ -2750,7 +3040,7 @@
 
         emitRadio(
           tLabels.sender,
-          isElementsMode() ? `EARTH MINED YOU SOME ${disp.shortName}.` : `EARTH BOUGHT YOU A ${disp.shortName}.`,
+          isElementsMode() ? `EARTH MINED YOU ${disp.shortName}.` : `EARTH POURED YOU A ${disp.shortName}.`,
           'green'
         );
         spawnParticles(W / 2, 230, drink.color, 26, 190);
@@ -2767,6 +3057,7 @@
       }
 
       function spawnWave(waveNum) {
+        const diff = getDifficultyConfig();
         state.accentKey = getWaveAccentKey(waveNum);
         const accent = CHANNELS[state.accentKey];
         state.invaders = [];
@@ -2776,12 +3067,12 @@
         state.player.invuln = Math.max(state.player.invuln, 0.55);
         state.invaderDir = 1;
         state.invaderFrame = 0;
-        state.invaderStepTimer = Math.max(0.32, 0.54 - Math.max(0, waveNum - 1) * 0.011);
+        state.invaderStepTimer = Math.max(0.24, (0.54 - Math.max(0, waveNum - 1) * 0.011) / diff.speedMult);
         state.waveBannerTimer = 2.0;
 
         // Wave-start Pre-Flight Cocktail / Space Unit / Fusion Perks
         if (hasPerk('maitai')) {
-          state.player.twinTimer = Math.max(state.player.twinTimer, 8.0);
+          state.player.weaponTier = Math.max(state.player.weaponTier, 2);
         }
         if (hasPerk('oldfashioned') && waveNum % 2 === 1) {
           state.player.shieldActive = true;
@@ -2810,30 +3101,64 @@
           const tier = Math.floor(waveNum / 5);
           const isCocktailBoss = waveNum % 10 === 0;
           const nextDrink = getCocktailForMilestone(waveNum);
-          state.waveBannerSub = isCocktailBoss ? `BEAT FOR ${getTrophyDisplay(nextDrink).shortName}` : 'SECTOR BOSS';
+          const arch = BOSS_ARCHETYPES[(tier - 1) % BOSS_ARCHETYPES.length];
+          const baseHp = Math.round((28 + tier * 11) * diff.bossHpMult);
+          state.waveBannerSub = isCocktailBoss
+            ? `${arch.name} · ${getTrophyDisplay(nextDrink, null, waveNum).shortName}`
+            : `${arch.name} BOSS`;
           state.boss = {
+            archetype: arch.id,
+            name: arch.name,
             x: W / 2,
             y: 112,
-            vx: 64 + Math.min(70, tier * 8),
-            hp: 26 + tier * 10,
-            maxHp: 26 + tier * 10,
+            baseY: 112,
+            vx: (64 + Math.min(72, tier * 8)) * diff.speedMult,
+            hp: baseHp,
+            maxHp: baseHp,
+            phase: 1,
+            waveTime: 0,
             colorIndex: (tier - 1) % CHANNEL_ORDER.length,
             colorKey: CHANNEL_ORDER[(tier - 1) % CHANNEL_ORDER.length],
-            colorSwitchTimer: 4.2,
-            attackTimer: 1.25,
+            colorSwitchTimer: arch.id === 'apexMonolith' ? 2.8 : 4.2,
+            attackTimer: 1.25 / diff.fireRateMult,
+            summonTimer: 4.5,
+            blinkTimer: 3.4,
+            beamTelegraphTimer: 0,
+            beamActiveTimer: 0,
+            beamX: W / 2,
+            spiralAngle: 0,
             hitFlash: 0,
           };
-          state.invaders.push(
-            makeInvader(W / 2 - 96, 178, 'magenta', 'phase'),
-            makeInvader(W / 2 + 96, 178, 'magenta', 'phase')
-          );
+          // Archetype-specific escorts so every boss wave opens uniquely!
+          if (arch.id === 'dreadnought') {
+            state.invaders.push(
+              makeInvader(W / 2 - 96, 178, 'amber', 'armored'),
+              makeInvader(W / 2 + 96, 178, 'amber', 'armored')
+            );
+          } else if (arch.id === 'prismSerpent') {
+            state.invaders.push(
+              makeInvader(W / 2 - 90, 174, 'cyan', 'weaver'),
+              makeInvader(W / 2 + 90, 174, 'cyan', 'weaver')
+            );
+          } else if (arch.id === 'hiveCarrier') {
+            state.invaders.push(
+              makeInvader(W / 2 - 104, 176, 'green', 'ricochet'),
+              makeInvader(W / 2, 184, 'red', 'classic'),
+              makeInvader(W / 2 + 104, 176, 'green', 'ricochet')
+            );
+          } else if (arch.id === 'solarReactor') {
+            state.invaders.push(
+              makeInvader(W / 2 - 102, 182, 'solar', 'burster'),
+              makeInvader(W / 2 + 102, 182, 'solar', 'burster')
+            );
+          } else {
+            state.invaders.push(
+              makeInvader(W / 2 - 96, 178, 'magenta', 'phase'),
+              makeInvader(W / 2 + 96, 178, 'rose', 'apex')
+            );
+          }
           state.waveInitialInvaderCount = Math.max(6, state.invaders.length);
-          const bossLines = [
-            'BIG GUY INCOMING. DO NOT SCRATCH PAINT.',
-            'SECTOR DREADNOUGHT. AIM FOR THE CORE.',
-            isElementsMode() ? 'BOSS DETECTED. MINE THAT ELEMENT.' : 'BOSS DETECTED. EARN THAT DRINK.',
-          ];
-          emitRadio('CONTROL', bossLines[tier % bossLines.length], state.boss.colorKey);
+          emitRadio('CONTROL', arch.radio, state.boss.colorKey);
           updateChrome();
           return;
         }
@@ -2995,7 +3320,8 @@
         state.score = 0;
         state.wave = 1;
         state.accentKey = 'red';
-        state.lives = state.maxLives;
+        const diff = getDifficultyConfig();
+        state.lives = Math.min(state.maxLives, diff.startLives);
         state.shake = 0;
         state.hitFlash = 0;
         state.chainColor = null;
@@ -3032,6 +3358,8 @@
         state.player.targetY = H - 66;
         state.player.invuln = 0.8;
         state.player.fireCooldown = 0.1;
+        state.player.weaponTier = hasPerk('maitai') ? 2 : 1;
+        state.player.overclockTimer = 0;
         state.player.twinTimer = 0;
         state.player.shieldActive = hasPerk('oldfashioned');
 
@@ -3360,7 +3688,38 @@
         if (setSensitivity) setSensitivity.value = settings.sensitivity.toFixed(1);
         if (setSensitivityVal) setSensitivityVal.textContent = `${settings.sensitivity.toFixed(1)}×`;
 
+        const diffCfg = getDifficultyConfig();
+        if (setDiffDesc) {
+          setDiffDesc.textContent = diffCfg.shortDesc;
+          setDiffDesc.style.color = diffCfg.color;
+        }
+        diffModeButtons.forEach((btn) => {
+          const active = btn.getAttribute('data-difficulty') === diffCfg.id;
+          btn.style.borderColor = active ? diffCfg.color : 'rgba(255,255,255,0.2)';
+          btn.style.background = active ? 'rgba(255,255,255,0.12)' : 'transparent';
+          btn.style.color = active ? diffCfg.color : 'rgba(255,255,255,0.65)';
+        });
+        diffFooterButtons.forEach((btn) => {
+          const active = btn.getAttribute('data-difficulty') === diffCfg.id;
+          btn.style.borderColor = active ? diffCfg.color : 'var(--border)';
+          btn.style.color = active ? diffCfg.color : 'var(--muted-foreground)';
+          btn.style.fontWeight = active ? '700' : '400';
+        });
+
         updateAudioStatusUI();
+        syncPauseUI();
+      }
+
+      function setDifficultyMode(nextId) {
+        if (!DIFFICULTY_MODES[nextId]) return;
+        settings.difficulty = nextId;
+        saveSettings();
+        applySettingsToUI();
+        if (state.mode === 'playing') {
+          const diff = getDifficultyConfig();
+          emitRadio('CONTROL', `DIFFICULTY: ${diff.name} (${diff.scoreMult}X SCORE).`, nextId === 'blackout' ? 'red' : nextId === 'tipsy' ? 'amber' : 'green');
+        }
+        updateChrome();
       }
 
       function disarmResetConfirm() {
@@ -3383,18 +3742,19 @@
         closeReceiptModal();
         if (state.mode === 'playing') {
           state.mode = 'paused';
-          btnPause.textContent = 'RESUME';
         }
         settingsOpen = true;
         disarmResetConfirm();
         applySettingsToUI();
         if (settingsModal) settingsModal.classList.remove('hidden');
+        syncPauseUI();
       }
 
       function closeSettingsModal() {
         settingsOpen = false;
         disarmResetConfirm();
         if (settingsModal) settingsModal.classList.add('hidden');
+        syncPauseUI();
       }
 
       function toggleSettingsModal() {
@@ -3540,14 +3900,15 @@
       function togglePause() {
         if (anyModalOpen()) {
           closeAllModals();
+          syncPauseUI();
           return;
         }
         if (state.mode === 'playing') {
           state.mode = 'paused';
-          btnPause.textContent = 'RESUME';
+          syncPauseUI();
         } else if (state.mode === 'paused') {
           state.mode = 'playing';
-          btnPause.textContent = 'PAUSE';
+          syncPauseUI();
         }
       }
 
@@ -3555,6 +3916,46 @@
       btnMusic.addEventListener('click', toggleMusic);
       btnSound.addEventListener('click', toggleSound);
       btnPause.addEventListener('click', togglePause);
+      if (btnCanvasPause) {
+        btnCanvasPause.addEventListener('click', (e) => {
+          e.stopPropagation();
+          togglePause();
+        });
+      }
+      if (btnPauseResume) {
+        btnPauseResume.addEventListener('click', () => {
+          if (state.mode === 'paused') {
+            state.mode = 'playing';
+            syncPauseUI();
+          }
+        });
+      }
+      if (btnPauseSettings) {
+        btnPauseSettings.addEventListener('click', () => {
+          openSettingsModal();
+        });
+      }
+      if (btnPauseRestart) {
+        btnPauseRestart.addEventListener('click', () => {
+          startGame(state.runMode || 'endless', state.runMode === 'dare' ? state.activeDareCode : null);
+        });
+      }
+      if (btnPauseTitle) {
+        btnPauseTitle.addEventListener('click', () => {
+          state.mode = 'title';
+          state.boss = null;
+          state.invaders = [];
+          state.enemyBullets = [];
+          state.bullets = [];
+          updateChrome();
+        });
+      }
+      diffModeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setDifficultyMode(btn.getAttribute('data-difficulty')));
+      });
+      diffFooterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setDifficultyMode(btn.getAttribute('data-difficulty')));
+      });
       if (btnSettings) btnSettings.addEventListener('click', toggleSettingsModal);
       if (btnSettingsClose) btnSettingsClose.addEventListener('click', closeSettingsModal);
       if (btnHangarClose) btnHangarClose.addEventListener('click', closeHangarModal);
@@ -3698,11 +4099,17 @@
         if (p.fireCooldown > 0) return;
 
         const od = state.overdriveColor;
-        const isTwin = p.twinTimer > 0;
+        const tier = p.weaponTier || 1;
+        const isTwin = tier >= 2;
+        const isTriple = tier >= 3;
 
         if (od === 'red') {
           p.fireCooldown = 0.095;
-          if (isTwin) {
+          if (isTriple) {
+            state.bullets.push({ x: p.x - 10, y: p.y - 13, vx: -40, vy: -545, color: 'red', pierce: 0, homing: false });
+            state.bullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -560, color: 'red', pierce: 0, homing: false });
+            state.bullets.push({ x: p.x + 10, y: p.y - 13, vx: 40, vy: -545, color: 'red', pierce: 0, homing: false });
+          } else if (isTwin) {
             state.bullets.push({ x: p.x - 8, y: p.y - 14, vx: 0, vy: -540, color: 'red', pierce: 0, homing: false });
             state.bullets.push({ x: p.x + 8, y: p.y - 14, vx: 0, vy: -540, color: 'red', pierce: 0, homing: false });
           } else {
@@ -3711,7 +4118,11 @@
           playPew('red');
         } else if (od === 'amber') {
           p.fireCooldown = 0.21;
-          if (isTwin) {
+          if (isTriple) {
+            [-10, 0, 10].forEach((ox) => {
+              state.bullets.push({ x: p.x + ox, y: p.y - 15, vx: ox * 3, vy: -585, color: 'amber', pierce: 2, dmg: 2, homing: false, hitSet: new Set() });
+            });
+          } else if (isTwin) {
             state.bullets.push({ x: p.x - 7, y: p.y - 15, vx: 0, vy: -580, color: 'amber', pierce: 2, dmg: 2, homing: false, hitSet: new Set() });
             state.bullets.push({ x: p.x + 7, y: p.y - 15, vx: 0, vy: -580, color: 'amber', pierce: 2, dmg: 2, homing: false, hitSet: new Set() });
           } else {
@@ -3720,7 +4131,8 @@
           playPew('amber');
         } else if (od === 'cyan') {
           p.fireCooldown = 0.21;
-          (isTwin ? [-145, -52, 52, 145] : [-125, 0, 125]).forEach((vx) => {
+          const fan = isTriple ? [-175, -88, 0, 88, 175] : (isTwin ? [-145, -52, 52, 145] : [-125, 0, 125]);
+          fan.forEach((vx) => {
             state.bullets.push({ x: p.x, y: p.y - 14, vx, vy: -480, color: 'cyan', pierce: 0, homing: false });
           });
           playPew('cyan');
@@ -3731,16 +4143,28 @@
           if (isTwin) {
             state.bullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -450, color: 'green', pierce: 0, homing: true });
           }
+          if (isTriple) {
+            state.bullets.push({ x: p.x - 12, y: p.y - 10, vx: -110, vy: -410, color: 'green', pierce: 0, homing: true });
+            state.bullets.push({ x: p.x + 12, y: p.y - 10, vx: 110, vy: -410, color: 'green', pierce: 0, homing: true });
+          }
           playPew('green');
         } else if (od === 'magenta') {
           p.fireCooldown = 0.16;
-          state.bullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -560, color: 'magenta', pierce: 2, dmg: 2, homing: false, hitSet: new Set() });
+          state.bullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -560, color: 'magenta', pierce: isTriple ? 3 : 2, dmg: 2, homing: false, hitSet: new Set() });
           state.bullets.push({ x: p.x - 9, y: p.y - 12, vx: -95, vy: -490, color: 'magenta', pierce: 0, homing: false });
           state.bullets.push({ x: p.x + 9, y: p.y - 12, vx: 95, vy: -490, color: 'magenta', pierce: 0, homing: false });
+          if (isTwin) {
+            state.bullets.push({ x: p.x - 6, y: p.y - 15, vx: -32, vy: -535, color: 'magenta', pierce: 1, homing: false, hitSet: new Set() });
+            state.bullets.push({ x: p.x + 6, y: p.y - 15, vx: 32, vy: -535, color: 'magenta', pierce: 1, homing: false, hitSet: new Set() });
+          }
           playPew('magenta');
         } else if (od === 'solar') {
           p.fireCooldown = 0.23;
-          if (isTwin) {
+          if (isTriple) {
+            [-75, 0, 75].forEach((vx) => {
+              state.bullets.push({ x: p.x, y: p.y - 15, vx, vy: -515, color: 'solar', pierce: 0, dmg: 2, splashRadius: 58, homing: false, hitSet: new Set() });
+            });
+          } else if (isTwin) {
             state.bullets.push({ x: p.x - 8, y: p.y - 15, vx: -36, vy: -510, color: 'solar', pierce: 0, dmg: 2, splashRadius: 56, homing: false, hitSet: new Set() });
             state.bullets.push({ x: p.x + 8, y: p.y - 15, vx: 36, vy: -510, color: 'solar', pierce: 0, dmg: 2, splashRadius: 56, homing: false, hitSet: new Set() });
           } else {
@@ -3754,14 +4178,26 @@
           if (isTwin) {
             state.bullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -545, color: 'mint', pierce: 0, homing: false });
           }
+          if (isTriple) {
+            state.bullets.push({ x: p.x - 12, y: p.y - 12, vx: -70, vy: -510, color: 'mint', pierce: 0, homing: false });
+            state.bullets.push({ x: p.x + 12, y: p.y - 12, vx: 70, vy: -510, color: 'mint', pierce: 0, homing: false });
+          }
           playPew('cyan');
         } else if (od === 'indigo') {
           p.fireCooldown = 0.19;
-          state.bullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -520, color: 'indigo', pierce: isTwin ? 2 : 1, dmg: isTwin ? 2 : 1, wideHit: true, homing: false, hitSet: new Set() });
+          state.bullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -520, color: 'indigo', pierce: isTriple ? 3 : (isTwin ? 2 : 1), dmg: isTwin ? 2 : 1, wideHit: true, homing: false, hitSet: new Set() });
+          if (isTriple) {
+            state.bullets.push({ x: p.x - 14, y: p.y - 12, vx: -55, vy: -500, color: 'indigo', pierce: 1, dmg: 1, wideHit: true, homing: false, hitSet: new Set() });
+            state.bullets.push({ x: p.x + 14, y: p.y - 12, vx: 55, vy: -500, color: 'indigo', pierce: 1, dmg: 1, wideHit: true, homing: false, hitSet: new Set() });
+          }
           playPew('green');
         } else if (od === 'volt') {
           p.fireCooldown = 0.13;
-          if (isTwin) {
+          if (isTriple) {
+            [-10, 0, 10].forEach((ox) => {
+              state.bullets.push({ x: p.x + ox, y: p.y - 15, vx: ox * 4, vy: -645, color: 'volt', pierce: 0, chainArc: true, homing: false, hitSet: new Set() });
+            });
+          } else if (isTwin) {
             state.bullets.push({ x: p.x - 7, y: p.y - 15, vx: 0, vy: -640, color: 'volt', pierce: 0, chainArc: true, homing: false, hitSet: new Set() });
             state.bullets.push({ x: p.x + 7, y: p.y - 15, vx: 0, vy: -640, color: 'volt', pierce: 0, chainArc: true, homing: false, hitSet: new Set() });
           } else {
@@ -3770,23 +4206,32 @@
           playPew('magenta');
         } else if (od === 'rose') {
           p.fireCooldown = 0.17;
-          state.bullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -560, color: 'rose', pierce: 2, dmg: 2, homing: false, hitSet: new Set() });
-          [-155, -75, 75, 155].forEach((vx) => {
+          state.bullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -560, color: 'rose', pierce: isTriple ? 3 : 2, dmg: 2, homing: false, hitSet: new Set() });
+          const spread = isTriple ? [-195, -130, -65, 65, 130, 195] : (isTwin ? [-165, -82, 82, 165] : [-155, -75, 75, 155]);
+          spread.forEach((vx) => {
             state.bullets.push({ x: p.x, y: p.y - 13, vx, vy: -495, color: 'rose', pierce: 0, homing: false });
           });
           playPew('magenta');
         } else {
-          p.fireCooldown = 0.23;
-          if (isTwin) {
-            state.bullets.push({ x: p.x - 8, y: p.y - 14, vx: 0, vy: -480, color: null, pierce: 0, homing: false });
-            state.bullets.push({ x: p.x + 8, y: p.y - 14, vx: 0, vy: -480, color: null, pierce: 0, homing: false });
+          // Persistent Base Weapon Tiers (1 = SINGLE, 2 = TWIN PEW, 3 = TRIPLE SPREAD)
+          p.fireCooldown = isTriple ? 0.19 : (isTwin ? 0.21 : 0.23);
+          if (isTriple) {
+            state.bullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -500, color: null, pierce: 0, homing: false });
+            state.bullets.push({ x: p.x - 9, y: p.y - 13, vx: -62, vy: -485, color: null, pierce: 0, homing: false });
+            state.bullets.push({ x: p.x + 9, y: p.y - 13, vx: 62, vy: -485, color: null, pierce: 0, homing: false });
+          } else if (isTwin) {
+            state.bullets.push({ x: p.x - 8, y: p.y - 14, vx: 0, vy: -485, color: null, pierce: 0, homing: false });
+            state.bullets.push({ x: p.x + 8, y: p.y - 14, vx: 0, vy: -485, color: null, pierce: 0, homing: false });
           } else {
             state.bullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -480, color: null, pierce: 0, homing: false });
           }
           playPew('normal');
         }
         if (isTwin && od) {
-          p.fireCooldown *= 0.82;
+          p.fireCooldown *= isTriple ? 0.76 : 0.84;
+        }
+        if (p.overclockTimer > 0) {
+          p.fireCooldown *= 0.76;
         }
         if (hasPerk('espressomartini')) {
           p.fireCooldown *= 0.8;
@@ -3829,6 +4274,10 @@
         state.shake = 10;
         state.hitFlash = 0.25;
         p.invuln = 1.6;
+        if (p.weaponTier > 1) {
+          p.weaponTier -= 1;
+          addFloatingText(`WEAPON: ${getWeaponTierLabel(p.weaponTier)}`, p.x, p.y - 30, CHANNELS.amber.hex);
+        }
         spawnParticles(p.x, p.y, WHITE, 16, 170);
         spawnParticles(p.x, p.y, CHANNELS[state.accentKey].hex, 10, 140);
 
@@ -3842,6 +4291,7 @@
             'red'
           );
           playHit();
+          updateChrome();
         }
       }
 
@@ -3940,7 +4390,10 @@
         if (state.pewPewBannerTimer > 0) state.pewPewBannerTimer = Math.max(0, state.pewPewBannerTimer - dt);
 
         if (state.overdriveColor) {
-          state.overdriveTimer -= dt;
+          // Pause Overdrive countdown during wave transition banners so special weapons never silently expire between levels!
+          if (state.waveBannerTimer <= 0.6) {
+            state.overdriveTimer -= dt;
+          }
           if (state.overdriveTimer <= 0) {
             state.overdriveColor = null;
             state.overdriveTimer = 0;
@@ -3949,8 +4402,10 @@
         }
 
         const p = state.player;
+        const diff = getDifficultyConfig();
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         if (p.fireCooldown > 0) p.fireCooldown = Math.max(0, p.fireCooldown - dt);
+        if (p.overclockTimer > 0) p.overclockTimer = Math.max(0, p.overclockTimer - dt);
         if (p.twinTimer > 0) p.twinTimer = Math.max(0, p.twinTimer - dt);
 
         const espressoBoost = hasPerk('espressomartini') ? 1.18 : 1.0;
@@ -3990,11 +4445,11 @@
           if (b.y < -24 || b.x < -24 || b.x > W + 24) state.bullets.splice(i, 1);
         }
 
-        // Enemy bullets
+        // Enemy bullets (scaled by difficulty bulletSpeedMult)
         for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
           const eb = state.enemyBullets[i];
-          eb.x += eb.vx * dt * cryoSlow;
-          eb.y += eb.vy * dt * cryoSlow;
+          eb.x += eb.vx * dt * cryoSlow * diff.bulletSpeedMult;
+          eb.y += eb.vy * dt * cryoSlow * diff.bulletSpeedMult;
 
           if (eb.bounces > 0) {
             if (eb.x < 10 && eb.vx < 0) {
@@ -4021,16 +4476,16 @@
           }
         }
 
-        // Invaders (smooth LV 11+ curve: full-grid pace floors at 0.30s; last stragglers still sprint to 0.16s!)
+        // Invaders (scaled smoothly by Sober / Tipsy / Blackout difficulty!)
         if (state.invaders.length > 0) {
           const frac = Math.min(1.0, state.invaders.length / Math.max(6, state.waveInitialInvaderCount || 8));
-          const fullGridStep = Math.max(0.30, 0.52 - Math.max(0, state.wave - 1) * 0.011);
-          const stepInterval = Math.max(0.16, fullGridStep * (0.45 + 0.55 * frac));
+          const fullGridStep = Math.max(0.24, (0.52 - Math.max(0, state.wave - 1) * 0.011) / diff.speedMult);
+          const stepInterval = Math.max(0.13, fullGridStep * (0.45 + 0.55 * frac));
           state.invaderStepTimer -= dt * cryoSlow;
 
           for (const inv of state.invaders) {
             if (inv.hitFlash > 0) inv.hitFlash = Math.max(0, inv.hitFlash - dt);
-            if (inv.kind === 'weaver') inv.weavePhase += dt * 4.5 * cryoSlow;
+            if (inv.kind === 'weaver') inv.weavePhase += dt * 4.5 * cryoSlow * diff.speedMult;
           }
 
           if (state.invaderStepTimer <= 0) {
@@ -4061,8 +4516,8 @@
               }
             }
 
-            const shootChance = Math.min(0.42, 0.17 + state.wave * 0.015);
-            const maxEnemyBullets = Math.min(8, 3 + Math.floor(state.wave * 0.45));
+            const shootChance = Math.min(0.58, (0.17 + state.wave * 0.015) * diff.fireRateMult);
+            const maxEnemyBullets = Math.min(12, Math.round((3 + Math.floor(state.wave * 0.45)) * diff.fireRateMult));
             if (nextRand() < shootChance && state.enemyBullets.length < maxEnemyBullets) {
               const shooter = state.invaders[Math.floor(nextRand() * state.invaders.length)];
               fireInvaderShot(shooter);
@@ -4081,25 +4536,100 @@
           }
         }
 
-        // Boss
+        // Boss (5 Distinct Archetypes + Phase 2 Enrage below 50% HP!)
         if (state.boss) {
           const b = state.boss;
           if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
-          b.x += b.vx * dt * cryoSlow;
+          b.waveTime = (b.waveTime || 0) + dt * cryoSlow;
+
+          // Trigger Phase 2 Enrage at <= 50% HP
+          if (b.phase === 1 && b.hp <= b.maxHp * 0.5) {
+            b.phase = 2;
+            b.vx *= 1.24;
+            state.shake = Math.max(state.shake, 7);
+            spawnPulseRing(b.x, b.y, WHITE, 115);
+            addFloatingText(`${b.name} PHASE 2!`, b.x, b.y - 36, CHANNELS[b.colorKey].hex);
+            emitRadio('CONTROL', `${b.name} ENRAGED! WATCH THE NEW PATTERN.`, b.colorKey);
+          }
+
+          const phaseBoost = b.phase === 2 ? 1.22 : 1.0;
+
+          // Distinct movement AI per boss archetype
+          if (b.archetype === 'prismSerpent') {
+            b.x += b.vx * dt * cryoSlow * 1.15;
+            b.y = b.baseY + Math.sin(b.waveTime * 2.4 * phaseBoost) * 26;
+            if (b.phase === 2) {
+              b.blinkTimer -= dt * cryoSlow;
+              if (b.blinkTimer <= 0) {
+                b.blinkTimer = 3.1;
+                spawnParticles(b.x, b.y, CHANNELS[b.colorKey].hex, 12, 130);
+                b.x = clamp(W - b.x + (nextRand() - 0.5) * 60, 62, W - 62);
+                spawnPulseRing(b.x, b.y, CHANNELS[b.colorKey].hex, 64);
+              }
+            }
+          } else if (b.archetype === 'hiveCarrier') {
+            b.x += b.vx * dt * cryoSlow * 0.68;
+            b.y = b.baseY + Math.sin(b.waveTime * 1.1) * 6;
+            b.summonTimer -= dt * cryoSlow * phaseBoost;
+            if (b.summonTimer <= 0) {
+              b.summonTimer = b.phase === 2 ? 3.8 : 5.2;
+              if (state.invaders.length < 4) {
+                const count = b.phase === 2 && state.invaders.length <= 2 ? 2 : 1;
+                for (let s = 0; s < count; s++) {
+                  const sx = clamp(b.x + (s === 0 ? -36 : 36), 34, W - 34);
+                  const droneKind = b.phase === 2 ? 'weaver' : 'classic';
+                  state.invaders.push(makeInvader(sx, b.y + 34, b.colorKey, droneKind));
+                  spawnParticles(sx, b.y + 34, CHANNELS[b.colorKey].hex, 8, 95);
+                }
+                addFloatingText('DRONES!', b.x, b.y + 32, CHANNELS[b.colorKey].hex);
+              }
+            }
+          } else if (b.archetype === 'solarReactor') {
+            // Hovers calmly while charging or firing vertical Core Beam!
+            if (b.beamTelegraphTimer <= 0 && b.beamActiveTimer <= 0) {
+              b.x += b.vx * dt * cryoSlow * 0.78;
+              b.y = b.baseY + Math.sin(b.waveTime * 1.8) * 10;
+            }
+          } else if (b.archetype === 'apexMonolith') {
+            if (b.beamTelegraphTimer <= 0 && b.beamActiveTimer <= 0) {
+              b.x += b.vx * dt * cryoSlow * 1.05;
+              b.y = b.baseY + Math.sin(b.waveTime * 2.1) * 14;
+            }
+          } else {
+            // Dreadnought: classic sweeping battleship patrol
+            b.x += b.vx * dt * cryoSlow;
+          }
+
           if (b.x < 56 && b.vx < 0) b.vx *= -1;
           if (b.x > W - 56 && b.vx > 0) b.vx *= -1;
 
+          // Telegraphed vertical Core Beam update (Solar Reactor & Apex Monolith Phase 2)
+          if (b.beamTelegraphTimer > 0) {
+            b.beamTelegraphTimer -= dt;
+            b.beamX = b.x;
+            if (b.beamTelegraphTimer <= 0) {
+              b.beamActiveTimer = 0.55;
+              state.shake = Math.max(state.shake, 7);
+              playExplosion(false);
+            }
+          } else if (b.beamActiveTimer > 0) {
+            b.beamActiveTimer -= dt;
+            if (Math.abs(p.x - b.beamX) < 20 && p.y > b.y + 18) {
+              damagePlayer();
+            }
+          }
+
           b.colorSwitchTimer -= dt;
           if (b.colorSwitchTimer <= 0) {
-            b.colorSwitchTimer = 4.0;
+            b.colorSwitchTimer = b.archetype === 'apexMonolith' ? 2.6 : 4.0;
             b.colorIndex = (b.colorIndex + 1) % CHANNEL_ORDER.length;
             b.colorKey = CHANNEL_ORDER[b.colorIndex];
             spawnPulseRing(b.x, b.y, CHANNELS[b.colorKey].hex, 58);
           }
 
-          b.attackTimer -= dt * cryoSlow;
-          if (b.attackTimer <= 0) {
-            b.attackTimer = Math.max(0.76, 1.34 - state.wave * 0.018);
+          b.attackTimer -= dt * cryoSlow * phaseBoost * diff.fireRateMult;
+          if (b.attackTimer <= 0 && b.beamTelegraphTimer <= 0 && b.beamActiveTimer <= 0) {
+            b.attackTimer = Math.max(0.72, 1.32 - state.wave * 0.015);
             fireBossPattern(b);
           }
         }
@@ -4352,9 +4882,18 @@
           if (Math.hypot(pw.x - p.x, pw.y - p.y) < 24) {
             if (pw.type === 'twin') {
               playPowerUp();
-              p.twinTimer = Math.max(p.twinTimer, 8);
-              addFloatingText('TWIN PEW', p.x, p.y - 24, WHITE);
+              if (p.weaponTier < 3) {
+                p.weaponTier += 1;
+                const label = getWeaponTierLabel(p.weaponTier);
+                addFloatingText(`${label} LOCKED!`, p.x, p.y - 24, WHITE);
+                emitRadio('CONTROL', `${label} BLASTER INSTALLED. KEEPS ACROSS WAVES.`, 'cyan');
+              } else {
+                p.overclockTimer = Math.max(p.overclockTimer, 6.0);
+                awardScore(100, 12);
+                addFloatingText('OVERCLOCK +100', p.x, p.y - 24, CHANNELS.volt.hex);
+              }
               spawnParticles(pw.x, pw.y, WHITE, 10, 120);
+              updateChrome();
             } else if (pw.type === 'heart') {
               playPowerUp();
               if (state.lives < state.maxLives) {
@@ -4383,7 +4922,8 @@
               state.overdriveColor = chosen;
               state.overdriveTimer = getOverdriveDuration() + 2.0;
               state.runOverdrives += 1;
-              p.twinTimer = Math.max(p.twinTimer, 10.0);
+              p.weaponTier = Math.min(3, (p.weaponTier || 1) + 1);
+              p.overclockTimer = Math.max(p.overclockTimer, 6.0);
               p.shieldActive = true;
               for (const eb of state.enemyBullets) {
                 spawnParticles(eb.x, eb.y, WHITE, 4, 80);
@@ -4520,32 +5060,77 @@
 
       function fireBossPattern(boss) {
         const ck = boss.colorKey;
-        if (ck === 'red') {
-          [-26, 0, 26].forEach((ox) => {
-            state.enemyBullets.push({ x: boss.x + ox, y: boss.y + 22, vx: 0, vy: 215, kind: 'bolt', colorKey: ck, bounces: 0 });
+        const p2 = boss.phase === 2;
+        const arch = boss.archetype || 'dreadnought';
+
+        if (arch === 'dreadnought') {
+          // Heavy Twin-Turret Cruiser: vertical triple salvos + amber shock-bars; Phase 2 adds angled wing cannons!
+          if (Math.floor(boss.waveTime * 2) % 2 === 0) {
+            [-30, 0, 30].forEach((ox) => {
+              state.enemyBullets.push({ x: boss.x + ox, y: boss.y + 22, vx: 0, vy: 215, kind: 'bolt', colorKey: ck, bounces: 0 });
+            });
+            if (p2) {
+              [-115, 115].forEach((vx) => {
+                state.enemyBullets.push({ x: boss.x, y: boss.y + 20, vx, vy: 195, kind: 'bolt', colorKey: 'amber', bounces: 0 });
+              });
+            }
+          } else {
+            (p2 ? [-32, 0, 32] : [-24, 24]).forEach((ox) => {
+              state.enemyBullets.push({ x: boss.x + ox, y: boss.y + 24, vx: 0, vy: 185, kind: 'bar', colorKey: ck, bounces: 0 });
+            });
+          }
+        } else if (arch === 'prismSerpent') {
+          // Weaving Phase Leviathan: wall-bouncing ricochet orbs + wide prism fans!
+          if (Math.floor(boss.waveTime * 2) % 2 === 0) {
+            (p2 ? [-155, -80, 80, 155] : [-135, 135]).forEach((vx) => {
+              state.enemyBullets.push({ x: boss.x, y: boss.y + 22, vx, vy: 190, kind: 'orb', colorKey: ck, bounces: 2 });
+            });
+          } else {
+            (p2 ? [-140, -70, 0, 70, 140] : [-110, -45, 45, 110]).forEach((vx) => {
+              state.enemyBullets.push({ x: boss.x, y: boss.y + 22, vx, vy: 205, kind: 'bolt', colorKey: ck, bounces: 0 });
+            });
+          }
+        } else if (arch === 'hiveCarrier') {
+          // Swarm Mothership: slow curtain wave of wide plasma bolts to box in the player while escorts press!
+          const spread = p2 ? [-150, -90, -30, 30, 90, 150] : [-120, -40, 40, 120];
+          spread.forEach((vx) => {
+            state.enemyBullets.push({ x: boss.x, y: boss.y + 22, vx, vy: 168, kind: 'orb', colorKey: ck, bounces: 0 });
           });
-        } else if (ck === 'amber') {
-          [-24, 24].forEach((ox) => {
-            state.enemyBullets.push({ x: boss.x + ox, y: boss.y + 24, vx: 0, vy: 185, kind: 'bar', colorKey: ck, bounces: 0 });
-          });
-        } else if (ck === 'cyan') {
-          [-110, -45, 45, 110].forEach((vx) => {
-            state.enemyBullets.push({ x: boss.x, y: boss.y + 22, vx, vy: 205, kind: 'bolt', colorKey: ck, bounces: 0 });
-          });
-        } else if (ck === 'green') {
-          [-135, 135].forEach((vx) => {
-            state.enemyBullets.push({ x: boss.x, y: boss.y + 22, vx, vy: 185, kind: 'orb', colorKey: ck, bounces: 2 });
-          });
+        } else if (arch === 'solarReactor') {
+          // Octagonal Star-Core: rotating radial bullet spirals + telegraphed vertical CORE BEAM!
+          if (nextRand() < (p2 ? 0.38 : 0.26)) {
+            boss.beamTelegraphTimer = 0.85;
+            boss.beamX = boss.x;
+            addFloatingText('CORE BEAM!', boss.x, boss.y + 34, CHANNELS.solar.hex);
+            return;
+          }
+          boss.spiralAngle = (boss.spiralAngle || 0) + 0.42;
+          const spokes = p2 ? 7 : 5;
+          for (let s = 0; s < spokes; s++) {
+            const ang = Math.PI * 0.2 + (s / (spokes - 1)) * (Math.PI * 0.6) + Math.sin(boss.spiralAngle) * 0.16;
+            state.enemyBullets.push({
+              x: boss.x, y: boss.y + 18,
+              vx: Math.cos(ang) * 195, vy: Math.sin(ang) * 195,
+              kind: 'orb', colorKey: ck, bounces: 0,
+            });
+          }
         } else {
+          // Apex Monolith: aimed tracking tri-bursts + Phase 2 telegraphed core beam + ricochet lattice!
+          if (p2 && nextRand() < 0.30) {
+            boss.beamTelegraphTimer = 0.80;
+            boss.beamX = boss.x;
+            addFloatingText('QUANTUM BEAM!', boss.x, boss.y + 34, CHANNELS.magenta.hex);
+            return;
+          }
           const dx = state.player.x - boss.x;
           const dy = Math.max(100, state.player.y - boss.y);
           const baseAng = Math.atan2(dy, dx);
-          [-0.24, 0, 0.24].forEach((off) => {
+          (p2 ? [-0.32, -0.16, 0, 0.16, 0.32] : [-0.24, 0, 0.24]).forEach((off) => {
             const ang = baseAng + off;
             state.enemyBullets.push({
               x: boss.x, y: boss.y + 22,
-              vx: Math.cos(ang) * 230, vy: Math.sin(ang) * 230,
-              kind: 'orb', colorKey: ck, bounces: 0,
+              vx: Math.cos(ang) * 228, vy: Math.sin(ang) * 228,
+              kind: 'orb', colorKey: ck, bounces: p2 ? 1 : 0,
             });
           });
         }
@@ -4693,11 +5278,12 @@
           ctx.arc(-13, 7, 2.1, 0, Math.PI * 2);
           ctx.arc(13, 7, 2.1, 0, Math.PI * 2);
           ctx.fill();
-        } else if (p.twinTimer > 0) {
-          ctx.fillStyle = WHITE;
+        } else if ((p.weaponTier || 1) >= 2) {
+          ctx.fillStyle = p.weaponTier >= 3 ? CHANNELS.cyan.hex : WHITE;
           ctx.beginPath();
-          ctx.arc(-13, 6, 1.8, 0, Math.PI * 2);
-          ctx.arc(13, 6, 1.8, 0, Math.PI * 2);
+          ctx.arc(-13, 6, 1.9, 0, Math.PI * 2);
+          ctx.arc(13, 6, 1.9, 0, Math.PI * 2);
+          if (p.weaponTier >= 3) ctx.arc(0, -11, 2.0, 0, Math.PI * 2);
           ctx.fill();
         }
 
@@ -4819,23 +5405,54 @@
         if (!b) return;
         const ch = CHANNELS[b.colorKey];
         const col = b.hitFlash > 0 ? WHITE : ch.hex;
+        const sprite = BOSS_SPRITES[b.archetype] || BOSS_SPRITE;
+
+        // Telegraphed vertical Core Beam warning strip & blazing active laser column
+        if (b.beamTelegraphTimer > 0) {
+          const blink = 0.25 + 0.55 * Math.abs(Math.sin(state.time * 24));
+          ctx.save();
+          ctx.fillStyle = `rgba(${ch.rgb}, ${blink * 0.24})`;
+          ctx.fillRect(b.beamX - 18, b.y + 18, 36, H - (b.y + 18));
+          ctx.strokeStyle = ch.hex;
+          ctx.globalAlpha = blink;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.moveTo(b.beamX, b.y + 18);
+          ctx.lineTo(b.beamX, H);
+          ctx.stroke();
+          ctx.restore();
+        } else if (b.beamActiveTimer > 0) {
+          ctx.save();
+          ctx.shadowColor = ch.glow;
+          ctx.shadowBlur = 18;
+          ctx.fillStyle = ch.hex;
+          ctx.globalAlpha = 0.82;
+          ctx.fillRect(b.beamX - 16, b.y + 18, 32, H - (b.y + 18));
+          ctx.fillStyle = WHITE;
+          ctx.globalAlpha = 0.95;
+          ctx.fillRect(b.beamX - 6, b.y + 18, 12, H - (b.y + 18));
+          ctx.restore();
+        }
 
         ctx.save();
         ctx.shadowColor = ch.glow;
-        ctx.shadowBlur = 14;
-        drawDotSprite(BOSS_SPRITE, b.x, b.y, 5.2, 2.2, col);
+        ctx.shadowBlur = b.phase === 2 ? 20 : 14;
+        drawDotSprite(sprite, b.x, b.y, 5.2, 2.2, col);
 
         ctx.fillStyle = WHITE;
-        const coreR = 4.2 + Math.sin(state.time * 12) * 1.1;
+        const coreR = (b.phase === 2 ? 5.0 : 4.2) + Math.sin(state.time * (b.phase === 2 ? 18 : 12)) * 1.1;
         ctx.beginPath();
         ctx.arc(b.x, b.y + 2, coreR, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        const barW = 116;
+        const barW = 122;
         const ratio = clamp(b.hp / b.maxHp, 0, 1);
         const startX = b.x - barW / 2;
         const barY = b.y - 34;
+        const bossLabel = b.phase === 2 ? `${b.name} P2` : b.name;
+        drawDotText(bossLabel, b.x, barY - 12, 1.25, 0.55, b.phase === 2 ? WHITE : ch.hex, 'center');
         ctx.fillStyle = 'rgba(255,255,255,0.16)';
         ctx.fillRect(startX, barY, barW, 4);
         ctx.fillStyle = ch.hex;
@@ -4873,19 +5490,25 @@
         if (state.overdriveColor) {
           const od = CHANNELS[state.overdriveColor];
           const ratio = clamp(state.overdriveTimer / getOverdriveDuration(), 0, 1);
-          drawDotText(od.weapon.split(' ')[1] || od.name, W / 2, 18, 1.9, 0.82, od.hex, 'center', od.glow);
-          const barW = 64;
+          const endingSoon = state.overdriveTimer <= 2.0;
+          const odAlpha = endingSoon ? (0.45 + 0.55 * Math.abs(Math.sin(state.time * 16))) : 1.0;
+          ctx.save();
+          ctx.globalAlpha = odAlpha;
+          const secsLeft = Math.ceil(state.overdriveTimer);
+          drawDotText(`${od.weapon.split(' ')[1] || od.name} ${secsLeft}S`, W / 2, 16, 1.65, 0.72, od.hex, 'center', od.glow);
+          const barW = 68;
           ctx.fillStyle = 'rgba(255,255,255,0.14)';
-          ctx.fillRect(W / 2 - barW / 2, 36, barW, 3);
+          ctx.fillRect(W / 2 - barW / 2, 33, barW, 3);
           ctx.fillStyle = od.hex;
-          ctx.fillRect(W / 2 - barW / 2, 36, barW * ratio, 3);
+          ctx.fillRect(W / 2 - barW / 2, 33, barW * ratio, 3);
+          ctx.restore();
         } else {
           const cc = state.chainColor ? CHANNELS[state.chainColor] : null;
           const needed = getRequiredChainKills();
           const startX = W / 2 - ((needed - 1) * 14) / 2;
           for (let i = 0; i < needed; i++) {
             const px = startX + i * 14;
-            const py = 33;
+            const py = 27;
             const lit = cc && i < state.chainCount;
             ctx.save();
             if (lit) {
@@ -4906,30 +5529,33 @@
           }
         }
 
-        // Compact TWIN PEW countdown bar (stacks cleanly with Overdrive!)
-        if (state.player.twinTimer > 0) {
-          const twinRatio = clamp(state.player.twinTimer / 8, 0, 1);
-          ctx.fillStyle = 'rgba(255,255,255,0.14)';
-          ctx.fillRect(W / 2 - 24, 42, 48, 2.5);
-          ctx.fillStyle = WHITE;
-          ctx.fillRect(W / 2 - 24, 42, 48 * twinRatio, 2.5);
+        // Persistent Base Weapon Tier & Overclock readout (so you ALWAYS know your gun tier!)
+        const wTier = state.player.weaponTier || 1;
+        if (state.player.overclockTimer > 0) {
+          drawDotText('OVERCLOCK', W / 2, 40, 1.18, 0.52, CHANNELS.volt.hex, 'center', CHANNELS.volt.glow);
+        } else if (wTier >= 2) {
+          const wCol = wTier >= 3 ? CHANNELS.cyan.hex : WHITE;
+          drawDotText(getWeaponTierLabel(wTier), W / 2, 40, 1.18, 0.52, wCol, 'center');
         }
 
-        // Bottom Telemetry: 60s Blitz Countdown OR Live Earth Approval % + Dare Seed Code
+        // Bottom Telemetry: 60s Blitz Countdown OR Live Earth Approval % + Difficulty Badge (leaves bottom-right clean for PAUSE button!)
+        const diff = getDifficultyConfig();
         if (state.runMode === 'blitz') {
           const secs = Math.ceil(state.blitzTimer);
           const urgent = secs <= 10;
           const bCol = urgent ? CHANNELS.red.hex : CHANNELS.solar.hex;
           drawDotText(
             `BLITZ ${String(secs).padStart(2, '0')}S · 2X`,
-            W / 2, H - 18, 1.55, 0.66, bCol, 'center', urgent ? CHANNELS.red.glow : CHANNELS.solar.glow
+            14, H - 18, 1.45, 0.62, bCol, 'left', urgent ? CHANNELS.red.glow : CHANNELS.solar.glow
           );
         } else {
           const app = state.earthApproval;
           const appCol = app >= 90 ? CHANNELS.green.hex : (app < 55 ? CHANNELS.red.hex : 'rgba(245,245,245,0.58)');
-          drawDotText(`EARTH ${app}%`, 14, H - 18, 1.35, 0.58, appCol, 'left');
-          if (state.activeDareCode) {
-            drawDotText(state.activeDareCode, W - 14, H - 18, 1.35, 0.58, 'rgba(245,245,245,0.45)', 'right');
+          drawDotText(`EARTH ${app}%`, 14, H - 18, 1.32, 0.56, appCol, 'left');
+          const midLabel = diff.id !== 'sober' ? diff.name : (state.activeDareCode || '');
+          const midCol = diff.id !== 'sober' ? diff.color : 'rgba(245,245,245,0.45)';
+          if (midLabel) {
+            drawDotText(midLabel, W / 2 - 14, H - 18, 1.32, 0.56, midCol, 'center');
           }
         }
       }
@@ -4982,12 +5608,15 @@
           drawDotText(tLabels.titleHint, W / 2, 344, 1.85, 0.78, WHITE_DIM, 'center');
         }
 
+        const diffCfg = getDifficultyConfig();
+        drawDotText(`MODE: ${diffCfg.name} (${diffCfg.scoreMult}X)`, W / 2, 378, 1.5, 0.64, diffCfg.color, 'center');
+
         const pulse = 0.5 + 0.5 * Math.sin(state.time * 4.2);
         ctx.save();
         ctx.fillStyle = `rgba(245, 245, 245, ${0.42 + pulse * 0.45})`;
         ctx.font = '500 18px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(state.runMode === 'dare' ? 'TAP TO ACCEPT DARE' : 'TAP TO PLAY', W / 2, 408);
+        ctx.fillText(state.runMode === 'dare' ? 'TAP TO ACCEPT DARE' : 'TAP TO PLAY', W / 2, 418);
         ctx.restore();
 
         const previewX = W / 2 + Math.sin(state.time * 1.4) * 44;
@@ -4999,7 +5628,7 @@
       function drawCocktailCelebration() {
         const drink = state.activeCocktail;
         if (!drink) return;
-        const disp = getTrophyDisplay(drink);
+        const disp = getTrophyDisplay(drink, null, state.cocktailClearedWave);
         const tLabels = getTrophyLabels();
 
         // Subtle celebratory particles
@@ -5015,12 +5644,23 @@
         }
 
         const isPrestige = state.cocktailClearedWave > COCKTAILS.length * 10;
-        const headerText = isPrestige ? tLabels.prestigeHeader : tLabels.celebrateHeader;
+        const headerText = isPrestige ? `${disp.prestigeTier || 'SUPER'} TIER!` : tLabels.celebrateHeader;
         drawDotText(`LEVEL ${state.cocktailClearedWave} CLEAR!`, W / 2, 54, 2.7, 1.12, WHITE, 'center', 'rgba(255,255,255,0.28)');
         drawDotText(headerText, W / 2, 90, isPrestige ? 2.8 : 3.4, isPrestige ? 1.15 : 1.4, drink.color, 'center', drink.glow);
 
-        // Big glowing Dot-Matrix Space Cocktail or Space Unit with animated sparkles!
+        // Big glowing Dot-Matrix Space Cocktail or Space Unit with prestige halo ring past Lv 100!
         const bobY = 196 + Math.sin(state.time * 3.5) * 4;
+        if (isPrestige) {
+          ctx.save();
+          ctx.strokeStyle = drink.color;
+          ctx.globalAlpha = 0.55 + 0.25 * Math.sin(state.time * 5);
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 6]);
+          ctx.beginPath();
+          ctx.arc(W / 2, bobY, 44 + Math.sin(state.time * 3) * 2.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         drawCocktailSprite(drink, W / 2, bobY, 5.6, 2.32, true, true);
 
         // Trophy Name (split cleanly if two long words)
@@ -5476,13 +6116,8 @@
         }
 
         if (state.mode === 'paused') {
-          ctx.fillStyle = 'rgba(17, 17, 17, 0.78)';
+          ctx.fillStyle = 'rgba(17, 17, 17, 0.72)';
           ctx.fillRect(0, 0, W, H);
-          drawDotText('PAUSED', W / 2, H / 2 - 24, 4.4, 1.8, WHITE, 'center');
-          ctx.fillStyle = WHITE_DIM;
-          ctx.font = '500 14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText('TAP TO RESUME', W / 2, H / 2 + 34);
         }
 
         if (state.mode === 'gameover') {
@@ -5519,6 +6154,7 @@
       applyDisplayPalette();
       applySettingsToUI();
       updateSynthGenreButtons();
+      updateOstModeButtons();
       updateChrome();
       // Android Chrome PWA Haptics & Offline Service Worker (registered once at startup!)
       if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {

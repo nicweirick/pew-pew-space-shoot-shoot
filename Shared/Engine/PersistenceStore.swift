@@ -16,10 +16,20 @@ public final class PersistenceStore {
     public private(set) var selectedPaletteID: String = DisplayPalette.midnight.rawValue
     public private(set) var discoveredFusions: Set<String> = []
     public private(set) var dailyBestScores: [String: Int] = [:]
+    public var difficultyMode: DifficultyMode {
+        didSet {
+            guard oldValue != difficultyMode else { return }
+            defaults.set(difficultyMode.rawValue, forKey: difficultyKey)
+            if !isMergingRemote {
+                onProgressChanged?()
+            }
+        }
+    }
 
     /// Optional callback fired whenever progress changes so WatchConnectivity can push updates.
     public var onProgressChanged: (() -> Void)?
 
+    private var isMergingRemote: Bool = false
     private let defaults: UserDefaults
     private let bestScoreKey = "pew_pew_best_score_v1"
     private let blitzBestKey = "pew_pew_blitz_best_v1"
@@ -31,9 +41,12 @@ public final class PersistenceStore {
     private let paletteKey = "pew_pew_display_palette_v1"
     private let fusionsKey = "pew_pew_discovered_fusions_v1"
     private let dailyBestKey = "pew_pew_daily_best_v1"
+    private let difficultyKey = "pew_pew_difficulty_mode_v1"
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let savedDifficulty = defaults.string(forKey: difficultyKey).flatMap(DifficultyMode.init(rawValue:)) ?? .sober
+        self.difficultyMode = savedDifficulty
         self.bestScore = defaults.integer(forKey: bestScoreKey)
         self.blitzBestScore = defaults.integer(forKey: blitzBestKey)
         if let saved = defaults.dictionary(forKey: cocktailsKey) as? [String: Int] {
@@ -209,6 +222,10 @@ public final class PersistenceStore {
         onProgressChanged?()
     }
 
+    public func selectDifficulty(_ mode: DifficultyMode) {
+        difficultyMode = mode
+    }
+
     public func syncDictionary() -> [String: Any] {
         var dict: [String: Any] = [
             "bestScore": bestScore,
@@ -217,6 +234,7 @@ public final class PersistenceStore {
             "starDust": starDust,
             "shipSkinID": selectedShipSkinID,
             "paletteID": selectedPaletteID,
+            "difficultyMode": difficultyMode.rawValue,
             "discoveredFusions": Array(discoveredFusions),
             "dailyBestScores": dailyBestScores,
         ]
@@ -231,6 +249,9 @@ public final class PersistenceStore {
 
     /// Merges remote progress from paired iPhone or Apple Watch without losing higher counts.
     public func mergeRemote(payload: [String: Any]) {
+        isMergingRemote = true
+        defer { isMergingRemote = false }
+
         var didChange = false
 
         if let remoteBest = payload["bestScore"] as? Int, remoteBest > bestScore {
@@ -296,6 +317,10 @@ public final class PersistenceStore {
            isUnlocked(pal) {
             selectedPaletteID = remotePal
             defaults.set(remotePal, forKey: paletteKey)
+        }
+        if let remoteDiff = payload["difficultyMode"] as? String,
+           let diff = DifficultyMode(rawValue: remoteDiff) {
+            difficultyMode = diff
         }
         validateSelections()
     }

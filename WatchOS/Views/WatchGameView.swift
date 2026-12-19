@@ -30,7 +30,7 @@ public struct WatchGameView: View {
     }
 
     public var body: some View {
-        ZStack(alignment: .bottom) {
+        ZStack {
             DotMatrixGameCanvas(engine: engine, cornerRadius: 24, showLEDGrid: true)
                 .ignoresSafeArea()
                 .focusable(true)
@@ -51,37 +51,132 @@ public struct WatchGameView: View {
                     }
                 }
 
-            // Minimal wrist overlay bar on Title / Paused / Game Over screens
-            if engine.mode == .title || engine.mode == .paused || engine.mode == .gameover {
-                VStack(spacing: 5) {
-                    if engine.mode == .title || engine.mode == .gameover {
+            // Easy in-game top-right Pause tap target during active play
+            if engine.mode == .playing {
+                VStack {
+                    HStack {
+                        Spacer()
                         Button {
-                            engine.startGame(mode: .blitz)
+                            engine.togglePause()
                         } label: {
-                            Label("60S BLITZ · 2× ★", systemImage: "bolt.fill")
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            Text("❚❚")
+                                .font(.system(size: 10, weight: .black, design: .monospaced))
+                                .foregroundStyle(.white)
+                                .frame(width: 28, height: 26)
+                                .background(Capsule().fill(Color.black.opacity(0.72)))
+                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 1))
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(LEDChannel.solar.color)
-                    } else if engine.mode == .paused {
-                        Button {
-                            watchSync.sendRunHandoff(engine.makeHandoffSnapshot())
-                            handoffSentToast = true
-                            WKInterfaceDevice.current().play(.success)
-                            Task { @MainActor in
-                                try? await Task.sleep(nanoseconds: 2_000_000_000)
-                                handoffSentToast = false
-                            }
-                        } label: {
-                            Label(
-                                handoffSentToast ? "SENT TO IPHONE" : "CONTINUE ON IPHONE",
-                                systemImage: "iphone.and.arrow.forward"
-                            )
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(LEDChannel.cyan.color)
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Pause Game")
                     }
+                    Spacer()
+                }
+                .padding(.top, 6)
+                .padding(.trailing, 6)
+            }
+
+            // Crisp Watch Pause Overlay (RESUME / RESTART / HANDOFF)
+            if engine.mode == .paused {
+                VStack(spacing: 6) {
+                    Text("PAUSED")
+                        .font(.system(size: 14, weight: .black, design: .monospaced))
+                        .foregroundStyle(.white)
+                    Text("W\(String(format: "%02d", engine.wave)) · \(store.difficultyMode.displayName)")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .foregroundStyle(store.difficultyMode.accentColor)
+
+                    HStack(spacing: 6) {
+                        Button("RESUME") {
+                            engine.mode = .playing
+                        }
+                        .font(.system(size: 10, weight: .black, design: .monospaced))
+                        .buttonStyle(.borderedProminent)
+                        .tint(.white)
+                        .foregroundStyle(.black)
+
+                        Button("RESTART") {
+                            engine.startGame(mode: engine.runMode, dareCode: engine.runMode == .dare ? engine.activeDareCode : nil)
+                        }
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .buttonStyle(.bordered)
+                        .tint(LEDChannel.amber.color)
+                    }
+
+                    Button {
+                        watchSync.sendRunHandoff(engine.makeHandoffSnapshot())
+                        handoffSentToast = true
+                        WKInterfaceDevice.current().play(.success)
+                        Task { @MainActor in
+                            try? await Task.sleep(nanoseconds: 2_000_000_000)
+                            handoffSentToast = false
+                        }
+                    } label: {
+                        Label(
+                            handoffSentToast ? "SENT TO IPHONE" : "IPHONE HANDOFF",
+                            systemImage: "iphone.and.arrow.forward"
+                        )
+                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(LEDChannel.cyan.color)
+
+                    HStack(spacing: 6) {
+                        Button("TITLE") {
+                            engine.returnToTitle()
+                        }
+                        .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                        .buttonStyle(.bordered)
+
+                        Button {
+                            showSettings = true
+                        } label: {
+                            Image(systemName: "gearshape.fill")
+                                .font(.system(size: 10, weight: .semibold))
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+                .padding(10)
+                .background(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(Color.black.opacity(0.88))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(store.difficultyMode.accentColor.opacity(0.5), lineWidth: 1.2)
+                )
+                .padding(.horizontal, 6)
+            }
+
+            // Minimal wrist overlay bar on Title / Game Over screens
+            if engine.mode == .title || engine.mode == .gameover {
+                VStack(spacing: 4) {
+                    Spacer()
+
+                    if engine.mode == .title {
+                        Button {
+                            let all = DifficultyMode.allCases
+                            let idx = all.firstIndex(of: store.difficultyMode) ?? 0
+                            store.selectDifficulty(all[(idx + 1) % all.count])
+                        } label: {
+                            Text("MODE: \(store.difficultyMode.displayName)")
+                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                .foregroundStyle(.black)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(store.difficultyMode.accentColor))
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    Button {
+                        engine.startGame(mode: .blitz)
+                    } label: {
+                        Label("60S BLITZ · 2× ★", systemImage: "bolt.fill")
+                            .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(LEDChannel.solar.color)
 
                     HStack(spacing: 6) {
                         Button {
@@ -91,7 +186,7 @@ public struct WatchGameView: View {
                                 "\(store.uniqueCocktailsCount)/\(SpaceCocktail.menu.count)",
                                 systemImage: settings.trophySystem == .elements ? "atom" : "wineglass.fill"
                             )
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                         }
                         .buttonStyle(.bordered)
                         .tint(engine.nextCocktail.liquidColor)
@@ -100,7 +195,7 @@ public struct WatchGameView: View {
                             showSettings = true
                         } label: {
                             Image(systemName: "gearshape.fill")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: 10.5, weight: .semibold))
                         }
                         .buttonStyle(.bordered)
                     }

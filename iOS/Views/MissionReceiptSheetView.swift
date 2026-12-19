@@ -33,6 +33,7 @@ public struct MissionReceiptSheetView: View {
                         dashedRule
 
                         receiptRow("MODE", receipt.mode.label)
+                        receiptRow("DIFFICULTY", receipt.difficulty.displayName)
                         receiptRow("DARE CODE", receipt.dareCode)
                         receiptRow("SHIP CHASSIS", receipt.shipSkin.name)
                         receiptRow(

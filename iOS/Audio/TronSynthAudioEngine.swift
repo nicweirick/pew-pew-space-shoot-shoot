@@ -16,6 +16,7 @@ public final class TronSynthAudioEngine: @unchecked Sendable {
         public var sfxEnabled: Bool = true
         public var sfxVolume: Double = 0.90
         public var synthGenre: SynthGenre = .tronGrid
+        public var musicIntensity: MusicIntensity = .auto
     }
 
     private let engine = AVAudioEngine()
@@ -273,8 +274,27 @@ private struct SynthState: Sendable {
         guard m.musicEnabled else { return }
 
         let isPlaying = m.mode == .playing
-        let isBoss = isPlaying && m.isBoss
-        let isOverdrive = isPlaying && m.isOverdrive
+        let isBoss: Bool
+        let isOverdrive: Bool
+        let gridOnly: Bool
+        switch m.musicIntensity {
+        case .auto:
+            isBoss = isPlaying && m.isBoss
+            isOverdrive = isPlaying && m.isOverdrive
+            gridOnly = false
+        case .grid:
+            isBoss = false
+            isOverdrive = false
+            gridOnly = isPlaying
+        case .drive:
+            isBoss = false
+            isOverdrive = isPlaying
+            gridOnly = false
+        case .boss:
+            isBoss = isPlaying
+            isOverdrive = isPlaying && m.isOverdrive
+            gridOnly = false
+        }
         let isCocktail = m.mode == .cocktail
         let isAmbient = m.mode == .title || m.mode == .briefing || m.mode == .gameover
 
@@ -349,7 +369,7 @@ private struct SynthState: Sendable {
         bassEnv = accent ? 0.37 : 0.25
 
         // Genre Lead Synth
-        if isBoss || isOverdrive || phrase == 1 || m.wave >= 2 {
+        if !gridOnly && (isBoss || isOverdrive || phrase == 1 || m.wave >= 2) {
             let motif: [Int?]
             switch m.synthGenre {
             case .tronGrid:
@@ -375,7 +395,9 @@ private struct SynthState: Sendable {
         case .outrun: 116
         case .acid303: 134
         }
-        let bpm: Double = (m.mode == .playing && m.isBoss) ? baseBpm + 8 : ((m.mode == .playing && m.isOverdrive) ? baseBpm + 4 : baseBpm)
+        let effectiveBoss = m.mode == .playing && (m.musicIntensity == .boss || (m.musicIntensity == .auto && m.isBoss))
+        let effectiveDrive = m.mode == .playing && (m.musicIntensity == .drive || (m.musicIntensity == .auto && m.isOverdrive))
+        let bpm: Double = effectiveBoss ? baseBpm + 8 : (effectiveDrive ? baseBpm + 4 : baseBpm)
         let samplesPerStep = (60.0 / bpm / 4.0) * sr
         let delaySamplesL = min(delayBufL.count - 2, Int(samplesPerStep * 3.0)) // dotted 8th
         let delaySamplesR = min(delayBufR.count - 2, Int(samplesPerStep * 2.0)) // crisp stereo spread
@@ -385,7 +407,7 @@ private struct SynthState: Sendable {
         case .title, .briefing, .gameover: 1050
         case .cocktail: 3400
         case .playing:
-            m.isOverdrive ? 6800 : (m.isBoss ? 5200 : (m.synthGenre == .acid303 ? 3800 : 2800))
+            effectiveDrive ? 6800 : (effectiveBoss ? 5200 : (m.synthGenre == .acid303 ? 3800 : 2800))
         }
         let bgmAlpha = min(0.95, (2.0 * Double.pi * masterCutHz) / (2.0 * Double.pi * masterCutHz + sr))
 
