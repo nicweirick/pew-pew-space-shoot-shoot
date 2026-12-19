@@ -98,7 +98,7 @@ public struct RulesGuideSheetView: View {
                         title: "TROPHIES, MIXES & SOUNDTRACK",
                         accent: LEDChannel.mint.color
                     ) {
-                        manualRow("DRINKS / UNITS", "Every 10 levels unlocks a unique Space Drink or Periodic Table Space Unit through Lv 100, then unique prestige tiers (SUPER, COSMIC, HYPER, QUANTUM, ATOMIC, OMEGA…) forever.")
+                        manualRow("DRINKS / UNITS", "Every 10 levels through Lv 1000 unlocks 100 genuinely unique Space Drinks (Space Margarita to Omega Ambrosia) or Space Units (Space Silver through Oganesson to Zero-Point Core), then endless OMEGA II+ prestige forever.")
                         manualRow("12 SECRET MIXES", "Equip 2 unlocked trophies in the Bar/Vault to combine perks and discover 12 hidden fusions.")
                         manualRow("MUSIC INTENSITY", "AUTO follows combat (Grid → Drive → Boss); GRID, DRIVE, BOSS, and BAR lock any synth layer across TRON GRID, OUTRUN 84, and ACID 303.")
                     }

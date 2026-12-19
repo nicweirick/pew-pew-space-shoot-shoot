@@ -1443,112 +1443,181 @@
         return (sysOverride || settings.trophySystem) === 'elements';
       }
 
-      const SUPER_DRINK_TOASTS = {
-        margarita: 'Well done. Double salt, extra tequila, zero gravity. Get back out there to pew pew shoot shoot.',
-        grog: 'Super Grog poured. Even the space kraken is impressed. Chug and blast.',
-        champagne: 'Super Champagne uncorked. Bubbles now travel faster than light. Stay classy.',
-        manhattan: 'Super Manhattan served. Two cherries, zero mercy for Sector Bosses.',
-        cosmo: 'Level 150 Super Cosmo. Neon pink, dangerously accurate. Back to the grid.',
-        oldfashioned: 'Super Old Fashioned on comet rocks. Cool nerves, hotter lasers.',
-        negroni: 'Super Negroni. Extra bitter, extra bold, extra aliens regretting today.',
-        maitai: 'Super Mai Tai with a reinforced titanium umbrella. Sip fast, shoot faster.',
-        espressomartini: 'Super Espresso Martini. You can now see bullets in slow motion. Probably fine.',
-        supernova: 'Level 200 Super Supernova. Earth ran out of marble for statues. Legend.',
+      // 90 Unique Milestone Rewards for Levels 110 -> 1000 (100 total unique Space Drinks & 100 unique Space Units!)
+      const MILESTONE_CATALOG_1000 = {
+        110: ["maitai", "#2EE6A6", "SPACE MOJITO", "MOJITO", "MINT · LIME · RUM", "Fresh muddled mint and white rum in zero-G. Stay cool and keep zapping.", "H · 1", "HYDROGEN", "HYDROGEN", "ELEMENT 1 · STAR FUEL", "Element number one. Literally what stars are made of. Burn bright, pilot."],
+        120: ["margarita", "#39FF14", "SPACE DAIQUIRI", "DAIQUIRI", "RUM · LIME · CRISP", "Classic shaken rum and lime. Simple, razor-sharp, zero filler. Back to work.", "He · 2", "HELIUM", "HELIUM", "ELEMENT 2 · NOBLE GAS", "Inert noble gas acquired. Your radio voice is now two octaves higher."],
+        130: ["maitai", "#FF2E88", "SPACE PALOMA", "PALOMA", "GRAPEFRUIT · TEQUILA", "Sparkling pink grapefruit and crisp blanco tequila. Refreshing enough to dodge lasers.", "Li · 3", "LITHIUM", "LITHIUM", "ELEMENT 3 · CELL CORE", "High-energy lithium cell secured. Your ship battery is now at 400 percent."],
+        140: ["oldfashioned", "#FFB000", "WHISKEY SOUR", "WHISKEY SOUR", "BOURBON · LEMON · FOAM", "Silky foam cap over bold bourbon and lemon. Sweet, tart, and merciless.", "Be · 4", "BERYLLIUM", "BERYLLIUM", "ELEMENT 4 · MIRROR ALLOY", "Space-telescope mirror metal. Shiny enough to blind an entire alien fleet."],
+        150: ["grog", "#FF5E1A", "MOSCOW MULE", "MOSCOW MULE", "COPPER MUG · GINGER", "Ice-cold copper mug packed with spicy ginger beer and lime. Kick like a mule.", "B · 5", "BORON", "BORON", "ELEMENT 5 · HEAT SHIELD", "Borosilicate heat-shield grade. Re-entry is now basically a warm breeze."],
+        160: ["maitai", "#00D8FF", "GIN AND TONIC", "GIN TONIC", "BOTANICAL · QUININE", "Crisp gin, bitter tonic, and a wedge of lime. Clean, classic, zero nonsense.", "C · 6", "CARBON", "CARBON", "ELEMENT 6 · DIAMOND GRID", "Pure orbital diamond lattice. Hard enough to slice through boss armor."],
+        170: ["supernova", "#FF5E1A", "APEROL SPRITZ", "APEROL SPRITZ", "PROSECCO · BITTER ORANGE", "Bright orange bubbles at orbital sunset. Effortlessly chic while saving Earth.", "N · 7", "NITROGEN", "NITROGEN", "ELEMENT 7 · CRYO COOLANT", "Liquid nitrogen coolant online. Your laser barrels will never overheat."],
+        180: ["champagne", "#EEFF00", "FRENCH 75", "FRENCH 75", "GIN · LEMON · BUBBLES", "Named after a field cannon, topped with dry champagne. Hits just like your lasers.", "O · 8", "OXYGEN", "OXYGEN", "ELEMENT 8 · LIFE SUPPORT", "Fresh breathable oxygen secured. Earth appreciates you keeping the lights on."],
+        190: ["maitai", "#FFE066", "PINA COLADA", "PINA COLADA", "PINEAPPLE · COCONUT", "Blended pineapple, coconut cream, and rum. Getting caught in meteor rain never felt better.", "F · 9", "FLUORINE", "FLUORINE", "ELEMENT 9 · HYPER REACTIVE", "Most reactive element on the table. Do not sneeze near the containment pod."],
+        200: ["grog", "#FFB000", "DARK N STORMY", "DARK N STORMY", "DARK RUM · GINGER BEER", "Stormy dark rum floating over fiery ginger beer. Built for Level 200 turbulence.", "Ne · 10", "NEON", "NEON", "ELEMENT 10 · ARCADE GLOW", "Pure electric arcade neon. Your cockpit now looks like 1984 in outer space."],
+        210: ["grog", "#2EE6A6", "MINT JULEP", "MINT JULEP", "BOURBON · CRUSHED ICE", "Frosty silver cup packed with bourbon and slapped mint. Derby day in deep space.", "Na · 11", "SODIUM", "SODIUM", "ELEMENT 11 · SOLAR FLARE", "Bright yellow sodium flare. Keep it away from space water, trust the lab."],
+        220: ["oldfashioned", "#E51923", "SPACE SAZERAC", "SAZERAC", "RYE · ABSINTHE RINSE", "Absinthe-rinsed glass, rye whiskey, and Peychauds bitters. New Orleans meets orbit.", "Mg · 12", "MAGNESIUM", "MAGNESIUM", "ELEMENT 12 · FLASH METAL", "Blinding white magnesium flash. Great for fireworks, terrible for alien night vision."],
+        230: ["negroni", "#E51923", "BOULEVARDIER", "BOULEVARDIER", "BOURBON · CAMPARI", "Stirred bourbon, Campari, and sweet vermouth. Like a Negroni wearing a leather jacket.", "Al · 13", "ALUMINUM", "ALUMINUM", "ELEMENT 13 · LIGHT HULL", "Featherweight aerospace aluminum. Faster turns, sharper dodges, zero drag."],
+        240: ["cosmo", "#FF5E1A", "PAPER PLANE", "PAPER PLANE", "BOURBON · APEROL · AMARO", "Equal parts bourbon, Aperol, Amaro, and lemon. Aerodynamic perfection in a coupe.", "Si · 14", "SILICON", "SILICON", "ELEMENT 14 · SYNTH CHIP", "Pure crystalline silicon wafer. Your targeting computer just got an upgrade."],
+        250: ["cosmo", "#7C5CFF", "SPACE AVIATION", "AVIATION", "GIN · MARASCHINO · VIOLET", "Sky-violet gin classic built for high-altitude aces. Level 250 looks good on you.", "P · 15", "PHOSPHORUS", "PHOSPHORUS", "ELEMENT 15 · CRT GLOW", "Luminescent phosphorus sample. Literally why old-school arcade monitors glowed."],
+        260: ["cosmo", "#39FF14", "THE LAST WORD", "LAST WORD", "GIN · GREEN CHARTREUSE", "Herbal green Chartreuse, gin, lime, and maraschino. You always get the last shot.", "S · 16", "SULFUR", "SULFUR", "ELEMENT 16 · VOLCANIC", "Volcanic sulfur crystal from Io. Smells questionable, blasts aliens brilliantly."],
+        270: ["margarita", "#FFB000", "SPACE SIDECAR", "SIDECAR", "COGNAC · ORANGE · LEMON", "Crisp cognac, orange liqueur, and lemon with a sugar rim. Vintage speedster energy.", "Cl · 17", "CHLORINE", "CHLORINE", "ELEMENT 17 · GREEN VAPOR", "Emerald halogen canister sealed tight. Pool maintenance on Mars is covered."],
+        280: ["oldfashioned", "#EEFF00", "PENICILLIN", "PENICILLIN", "SCOTCH · HONEY · GINGER", "Smoky Islay scotch floated over honey-ginger lemon. Just what space command prescribed.", "Ar · 18", "ARGON", "ARGON", "ELEMENT 18 · SHIELD GAS", "Ultra-stable argon gas shield. Keeps your weld seams spotless under fire."],
+        290: ["maitai", "#E51923", "SPACE ZOMBIE", "ZOMBIE", "TRIPLE RUM · TIKI FIRE", "Three rums, citrus, and falernum. Limit two per galaxy, pilot.", "K · 19", "POTASSIUM", "POTASSIUM", "ELEMENT 19 · ELECTROLYTE", "Space banana energy unlocked. Prevents thumb cramps past Wave 290."],
+        300: ["supernova", "#E51923", "HURRICANE", "HURRICANE", "PASSIONFRUIT · DARK RUM", "Level 300 storm in a tall glass. Dark rum, passionfruit, and Category 5 firepower.", "Ca · 20", "CALCIUM", "CALCIUM", "ELEMENT 20 · STRONG BONES", "Reinforced calcium matrix. Your ship skeleton can now shrug off asteroids."],
+        310: ["maitai", "#FFB000", "PAINKILLER", "PAINKILLER", "RUM · NUTMEG · COCONUT", "Dark rum, pineapple, orange, coconut, and freshly grated nutmeg. Bosses hate it.", "Sc · 21", "SCANDIUM", "SCANDIUM", "ELEMENT 21 · JET ALLOY", "Rare scandium-aluminum blend. Fighter-jet wings for a dot-matrix starship."],
+        320: ["supernova", "#FF2E88", "SINGAPORE SLING", "SINGAPORE SLING", "GIN · CHERRY · PINEAPPLE", "Tall ruby gin sling loaded with cherry and citrus. Classy chaos at Level 320.", "V · 23", "VANADIUM", "VANADIUM", "ELEMENT 23 · SPRING STEEL", "Vanadium tool steel secured. Your cannons recoil like Swiss clockwork."],
+        330: ["manhattan", "#00D8FF", "SPACE VESPER", "VESPER", "GIN · VODKA · LILLET", "Gin, vodka, and Lillet with a lemon twist. Shaken icy cold for secret-agent piloting.", "Cr · 24", "CHROMIUM", "CHROMIUM", "ELEMENT 24 · MIRROR CHROME", "Mirror-bright chromium plating. Looking aggressively shiny in the asteroid belt."],
+        340: ["manhattan", "#39FF14", "DIRTY MARTINI", "DIRTY MARTINI", "GIN · OLIVE BRINE", "Ice-cold gin, dry vermouth, and savory olive brine. Three olives, zero hesitation.", "Mn · 25", "MANGANESE", "MANGANESE", "ELEMENT 25 · ARMOR HARDENER", "Impact-hardening manganese alloy. The harder they hit, the tougher you get."],
+        350: ["manhattan", "#F5F5F5", "SPACE GIBSON", "GIBSON", "DRY GIN · COCKTAIL ONION", "Crisp dry martini garnished with a pickled pearl onion. Unexpectedly distinguished.", "Fe · 26", "IRON CORE", "IRON", "ELEMENT 26 · PLANET HEART", "Solid planetary iron core. Heavy, dependable, and forged in dying stars."],
+        360: ["champagne", "#FF8A00", "SPACE BELLINI", "BELLINI", "PEACH PUREE · PROSECCO", "Velvety white peach topped with sparkling prosecco. Brunching above the atmosphere.", "Ni · 28", "NICKEL", "NICKEL", "ELEMENT 28 · METEOR IRON", "Meteorite nickel-iron chunk. Straight out of an asteroid you just vaporized."],
+        370: ["champagne", "#FFB000", "SPACE MIMOSA", "MIMOSA", "ORANGE JUICE · BUBBLES", "Chilled bubbly and fresh orange juice. Officially makes saving Earth a Sunday brunch.", "Cu · 29", "COPPER", "COPPER", "ELEMENT 29 · SUPER WIRE", "High-conductivity copper coils. Your plasma rails charge twice as cleanly."],
+        380: ["supernova", "#E51923", "BLOODY MARY", "BLOODY MARY", "TOMATO · SPICE · CELERY", "Spicy tomato, horseradish, and a crisp celery stalk. Basically a full orbital breakfast.", "Zn · 30", "ZINC", "ZINC", "ELEMENT 30 · ANTI-RUST", "Galvanized zinc coating applied. Zero space rust guaranteed for 1000 waves."],
+        390: ["grog", "#FF5E1A", "MICHELADA", "MICHELADA", "LAGER · LIME · CHILI RIM", "Chilled lager, lime, savory spice, and a chili-salted rim. Built for hot laser streaks.", "Ga · 31", "GALLIUM", "GALLIUM", "ELEMENT 31 · MELTS IN HAND", "Liquid-metal gallium ingot. Melts in your palm, powers high-speed LEDs."],
+        400: ["oldfashioned", "#39FF14", "CAIPIRINHA", "CAIPIRINHA", "CACHACA · MUDDLED LIME", "Level 400 Brazilian classic: muddled lime, sugar, and crisp cachaca. Pure rhythm.", "Ge · 32", "GERMANIUM", "GERMANIUM", "ELEMENT 32 · RETRO TRANSISTOR", "Vintage germanium semiconductor. Makes your synth soundtrack sound even warmer."],
+        410: ["cosmo", "#F5F5F5", "PISCO SOUR", "PISCO SOUR", "PISCO · LIME · BITTERS", "Frothy lime pisco topped with three drops of aromatic bitters. Precision artwork.", "As · 33", "ARSENIC", "ARSENIC", "ELEMENT 33 · LASER DIODE", "Gallium-arsenide laser crystal. Pure red beam efficiency straight from the lab."],
+        420: ["oldfashioned", "#D49B4B", "WHITE RUSSIAN", "WHITE RUSSIAN", "VODKA · COFFEE · CREAM", "Rich coffee liqueur, vodka, and cold cream over ice. The pilot abides.", "Se · 34", "SELENIUM", "SELENIUM", "ELEMENT 34 · PHOTO SENSOR", "Light-sensitive selenium sensor. Locks onto cloaked aliens before they blink."],
+        430: ["oldfashioned", "#7C5CFF", "BLACK RUSSIAN", "BLACK RUSSIAN", "VODKA · COFFEE LIQUEUR", "Minimalist dark pour over a single giant cube. Sleek as an OLED screen.", "Br · 35", "BROMINE", "BROMINE", "ELEMENT 35 · CRIMSON LIQUID", "Deep crimson liquid bromine. Looks ominous, handles boss shields nicely."],
+        440: ["oldfashioned", "#FFB000", "GODFATHER", "GODFATHER", "SCOTCH · AMARETTO", "Smooth scotch stirred with roasted almond amaretto. An offer the aliens cannot refuse.", "Kr · 36", "KRYPTON", "KRYPTON", "ELEMENT 36 · STROBE GAS", "High-intensity krypton strobe. Not the comic rock, still ridiculously bright."],
+        450: ["manhattan", "#E51923", "ROB ROY", "ROB ROY", "SCOTCH · SWEET VERMOUTH", "Scotch Manhattan stirred cold with a cherry. Highland poise at Level 450.", "Rb · 37", "RUBIDIUM", "RUBIDIUM", "ELEMENT 37 · ATOMIC CLOCK", "Rubidium atomic-clock resonator. Your beat-drop timing is now nanosecond-exact."],
+        460: ["oldfashioned", "#FF8A00", "RUSTY NAIL", "RUSTY NAIL", "SCOTCH · HONEYED DRAMBUIE", "Scotch and spiced honey Drambuie over ice. Old-school grit for endless waves.", "Sr · 38", "STRONTIUM", "STRONTIUM", "ELEMENT 38 · RED FLARE", "Deep crimson strontium core. Gives every red explosion extra firework pop."],
+        470: ["grog", "#D49B4B", "IRISH COFFEE", "IRISH COFFEE", "WHISKEY · HOT COFFEE · CREAM", "Hot coffee, Irish whiskey, and floated cold cream. Warm fuel for cold space.", "Y · 39", "YTTRIUM", "YTTRIUM", "ELEMENT 39 · YAG LASER", "Yttrium-aluminum-garnet crystal. Industrial-grade laser beam perfection."],
+        480: ["oldfashioned", "#D49B4B", "SPACE CARAJILLO", "CARAJILLO", "ESPRESSO · LICOR 43", "Shaken espresso and vanilla-citrus Licor 43 over ice. Rocket fuel with manners.", "Zr · 40", "ZIRCONIUM", "ZIRCONIUM", "ELEMENT 40 · HEAT CERAMIC", "Ultra-tough zirconium ceramic. Laughs directly at Solar Reactor core beams."],
+        490: ["supernova", "#2EE6A6", "HUGO SPRITZ", "HUGO SPRITZ", "ELDERFLOWER · MINT · BUBBLES", "Floral elderflower, fresh mint, and crisp prosecco. Alpine patio vibes in orbit.", "Nb · 41", "NIOBIUM", "NIOBIUM", "ELEMENT 41 · SUPER MAGNET", "Superconducting niobium coil. Your railgun now bends magnetic fields."],
+        500: ["supernova", "#00D8FF", "TOM COLLINS", "TOM COLLINS", "GIN · LEMON · SODA", "Halfway to 1000! Tall sparkling gin and lemon fizz. Crisp victory lap.", "Mo · 42", "MOLYBDENUM", "MOLYBDENUM", "ELEMENT 42 · TITAN STEEL", "Level 500 molybdenum alloy. Halfway to 1000 and still barely breaking a sweat."],
+        510: ["cosmo", "#39FF14", "SPACE GIMLET", "GIMLET", "GIN · LIME CORDIAL", "Sharp gin and bright lime cordial served straight up. Zero distractions.", "Tc · 43", "TECHNETIUM", "TECHNETIUM", "ELEMENT 43 · SYNTHETIC", "First man-made element on the table. Custom-built just like your ship."],
+        520: ["cosmo", "#EEFF00", "BEES KNEES", "BEES KNEES", "GIN · HONEY · LEMON", "Prohibition-era honey, fresh lemon, and botanical gin. Smooth flying, ace.", "Ru · 44", "RUTHENIUM", "RUTHENIUM", "ELEMENT 44 · PLATINUM GROUP", "Rare ruthenium catalyst. Doubles the shine on every laser volley."],
+        530: ["manhattan", "#E040FB", "FRENCH MARTINI", "FRENCH MARTINI", "VODKA · RASPBERRY · PINEAPPLE", "Velvety pineapple foam and dark raspberry liqueur. Pure neon elegance.", "Rh · 45", "RHODIUM", "RHODIUM", "ELEMENT 45 · RAREST SHINE", "Precious rhodium mirror finish. Worth more per gram than Earth's entire budget."],
+        540: ["cosmo", "#FFB000", "PASSION MARTINI", "PASSION MARTINI", "VANILLA · PASSIONFRUIT", "Vibrant passionfruit, vanilla vodka, and a chilled bubbly sidecar. Bold move.", "Pd · 46", "PALLADIUM", "PALLADIUM", "ELEMENT 46 · ARC REACTOR", "Palladium catalyst core. Clean fusion vibes straight out of sci-fi."],
+        550: ["manhattan", "#EEFF00", "LEMON DROP", "LEMON DROP", "CITRUS VODKA · SUGAR RIM", "Zesty chilled lemon vodka with a crisp sugared rim. Tart, bright, electric.", "Cd · 48", "CADMIUM", "CADMIUM", "ELEMENT 48 · QUANTUM DOT", "Cadmium quantum-dot emitter. Literally what makes Display-P3 colors pop."],
+        560: ["manhattan", "#F5F5F5", "LYCHEE MARTINI", "LYCHEE MARTINI", "VODKA · SWEET LYCHEE", "Silky chilled lychee and crisp vodka. Smooth enough to thread any bullet gap.", "In · 49", "INDIUM", "INDIUM", "ELEMENT 49 · OLED GLASS", "Indium tin oxide — the actual conductive coating on your smartphone touchscreen!"],
+        570: ["supernova", "#F5F5F5", "RAMOS GIN FIZZ", "RAMOS FIZZ", "GIN · ORANGE BLOSSOM · CLOUD", "Shaken into a towering citrus-cream cloud. The bartender's arms are tired, not yours.", "Sn · 50", "TIN ALLOY", "TIN", "ELEMENT 50 · SOLDER METAL", "Classic electronics solder tin. Holding retro arcade circuit boards together since 1978."],
+        580: ["cosmo", "#FF2E88", "CLOVER CLUB", "CLOVER CLUB", "GIN · RASPBERRY · LEMON", "Ruby raspberry, gin, and silky foam. Pre-prohibition class at Level 580.", "Sb · 51", "ANTIMONY", "ANTIMONY", "ELEMENT 51 · FLAME GUARD", "Heat-resistant antimony alloy. Keeps the cockpit cool under boss fire."],
+        590: ["oldfashioned", "#7C5CFF", "SPACE BRAMBLE", "BRAMBLE", "GIN · BLACKBERRY DRIZZLE", "Crushed ice marbled with dark blackberry liqueur over bright lemon gin.", "Te · 52", "TELLURIUM", "TELLURIUM", "ELEMENT 52 · SOLAR CELL", "Rare tellurium solar film. Charging your shields straight off distant suns."],
+        600: ["cosmo", "#2EE6A6", "SOUTH SIDE", "SOUTH SIDE", "GIN · MINT · LIME", "Level 600 minty gin coupe. Cool, crisp, and untouchable.", "I · 53", "IODINE", "IODINE", "ELEMENT 53 · VIOLET VAPOR", "Level 600 violet iodine crystal. Deep purple vapor, spotless radar."],
+        610: ["supernova", "#E51923", "EL DIABLO", "EL DIABLO", "TEQUILA · CASSIS · GINGER", "Reposado tequila, dark creme de cassis, lime, and ginger beer. Devilish aim.", "Xe · 54", "XENON", "XENON", "ELEMENT 54 · ION THRUSTER", "Real NASA ion-thruster propellant. Blue xenon exhaust looks incredible."],
+        620: ["supernova", "#FF5E1A", "TEQUILA SUNRISE", "TEQUILA SUNRISE", "TEQUILA · ORANGE · GRENADINE", "Layered sunset gradient in a tall glass. Watching dawn break over Wave 620.", "Cs · 55", "CESIUM", "CESIUM", "ELEMENT 55 · MASTER CLOCK", "Cesium-133 standard second. You are now literally synced with universal time."],
+        630: ["supernova", "#00D8FF", "RANCH WATER", "RANCH WATER", "BLANCO · LIME · MINERAL FIZZ", "Crisp blanco tequila, fresh lime, and icy sparkling mineral water. West Texas in orbit.", "Ba · 56", "BARIUM", "BARIUM", "ELEMENT 56 · GREEN FLARE", "Brilliant emerald barium spark. Makes every green homing shot shine brighter."],
+        640: ["oldfashioned", "#FF5E1A", "OAXACA FASHIONED", "OAXACA OLD FASH", "TEQUILA · MEZCAL · AGAVE", "Reposado tequila and smoky mezcal stirred with agave and bitters. Pure smoke and fire.", "La · 57", "LANTHANUM", "LANTHANUM", "ELEMENT 57 · OPTICS GLASS", "High-index lanthanum optics. Crystal-clear HUD vision through Blackout fog."],
+        650: ["cosmo", "#FF2E88", "NAKED AND FAMOUS", "NAKED FAMOUS", "MEZCAL · APEROL · CHARTREUSE", "Smoky mezcal, bright Aperol, yellow Chartreuse, and lime. Modern legend status.", "Ce · 58", "CERIUM", "CERIUM", "ELEMENT 58 · SPARK FLINT", "Pyrophoric cerium flint. Throws bright sparks on every Bullet Graze."],
+        660: ["oldfashioned", "#E51923", "JUNGLE BIRD", "JUNGLE BIRD", "DARK RUM · CAMPARI · PINEAPPLE", "Bittersweet Campari meets lush pineapple and dark rum. Tropical menace.", "Nd · 60", "NEODYMIUM", "NEODYMIUM", "ELEMENT 60 · MEGA MAGNET", "Super-strong neodymium magnet. Power-ups practically teleport to your wings."],
+        670: ["cosmo", "#EEFF00", "SPACE SATURN", "SATURN", "GIN · PASSIONFRUIT · ALMOND", "Award-winning gin tiki with passionfruit, falernum, and orgeat. Rings included.", "Pm · 61", "PROMETHIUM", "PROMETHIUM", "ELEMENT 61 · NUCLEAR GLOW", "Self-luminous promethium dial. Glows softly in the darkest Blackout sector."],
+        680: ["maitai", "#FF5E1A", "PLANTERS PUNCH", "PLANTERS PUNCH", "JAMAICAN RUM · CITRUS · SPICE", "Bold Jamaican rum, lime, grenadine, and aromatic bitters. Heavy tropical punch.", "Eu · 63", "EUROPIUM", "EUROPIUM", "ELEMENT 63 · RED PHOSPHOR", "Europium red phosphor — the exact element behind classic CRT arcade reds!"],
+        690: ["maitai", "#FF8A00", "BAHAMA MAMA", "BAHAMA MAMA", "RUM · COFFEE · TROPICAL", "Coconut, dark rum, pineapple, and a splash of coffee liqueur. Island vacation denied, aliens inbound.", "Gd · 64", "GADOLINIUM", "GADOLINIUM", "ELEMENT 64 · MAGNETIC SHIELD", "Gadolinium flux shield. Absorbs stray radiation and Sector Boss tantrums."],
+        700: ["maitai", "#00D8FF", "BLUE HAWAII", "BLUE HAWAII", "RUM · BLUE CURACAO · PINEAPPLE", "Level 700 neon-cyan tropical classic. Glows the exact shade of Cyan Spread.", "W · 74", "TUNGSTEN", "TUNGSTEN", "ELEMENT 74 · ARMOR BREAKER", "Level 700 pure tungsten. Highest melting point of any metal — melts bosses instead."],
+        710: ["supernova", "#FF2E88", "RUM RUNNER", "RUM RUNNER", "RUM · BLACKBERRY · BANANA", "Fruity dark-and-light rum smuggler special. Outrunning alien patrols since Wave 1.", "Re · 75", "RHENIUM", "RHENIUM", "ELEMENT 75 · JET TURBINE", "Superalloy rhenium turbine blades. Built for blistering Mach-10 banking."],
+        720: ["oldfashioned", "#39FF14", "TI PUNCH", "TI PUNCH", "RHUM AGRICOLE · LIME COIN", "Martinique minimalist classic: grassy rhum agricole, cane syrup, squeezed lime coin.", "Os · 76", "OSMIUM", "OSMIUM", "ELEMENT 76 · DENSEST METAL", "Densest natural element on Earth. Do not set this ingot on your coffee table."],
+        730: ["cosmo", "#FF2E88", "HEMINGWAY SPECIAL", "HEMINGWAY", "RUM · GRAPEFRUIT · MARASCHINO", "Dry, sharp grapefruit-and-maraschino rum coupe. No sugar, all grit.", "Hg · 80", "MERCURY", "MERCURY", "ELEMENT 80 · QUICKSILVER", "Shimmering liquid quicksilver sealed in quartz. Reflexes as fluid as mercury."],
+        740: ["oldfashioned", "#E51923", "AMERICANO", "AMERICANO", "CAMPARI · VERMOUTH · SODA", "Bittersweet Campari, sweet vermouth, and sparkling soda. The parent of the Negroni.", "Tl · 81", "THALLIUM", "THALLIUM", "ELEMENT 81 · INFRARED LENS", "Infrared-transparent thallium glass. Spots incoming heat signatures early."],
+        750: ["supernova", "#FF5E1A", "GARIBALDI", "GARIBALDI", "CAMPARI · FLUFFY ORANGE", "Three-quarters of the way to 1000! Bittersweet Campari topped with aerated orange.", "Pb · 82", "LEAD SHIELD", "LEAD", "ELEMENT 82 · RADIATION WALL", "Level 750 heavy lead shielding. Old-school protection against nuclear bosses."],
+        760: ["champagne", "#E040FB", "KIR ROYALE", "KIR ROYALE", "CHAMPAGNE · CREME DE CASSIS", "Dry champagne blushed with dark blackcurrant cassis. Royal treatment at Wave 760.", "Bi · 83", "BISMUTH", "BISMUTH", "ELEMENT 83 · RAINBOW CRYSTAL", "Iridescent stepped bismuth hopper crystal. Nature's own 10-channel LED art."],
+        770: ["supernova", "#D49B4B", "CUBA LIBRE", "CUBA LIBRE", "AGED RUM · COLA · LIME", "Aged rum, crisp cola, and a bold squeeze of fresh lime over clinking ice.", "Po · 84", "POLONIUM", "POLONIUM", "ELEMENT 84 · HEAT SOURCE", "Polonium-210 thermal cell. Powers deep-space lunar rovers and stubborn pilots."],
+        780: ["supernova", "#FFB000", "LONG ISLAND", "LONG ISLAND", "FIVE SPIRITS · LEMON · COLA", "Five spirits somehow tasting like iced tea. Questionable strategy, elite score.", "At · 85", "ASTATINE", "ASTATINE", "ELEMENT 85 · RAREST ON EARTH", "Less than a gram exists on Earth. You just found some in Sector 780."],
+        790: ["oldfashioned", "#FFB000", "GOLD RUSH", "GOLD RUSH", "BOURBON · HONEY · LEMON", "Rich bourbon shaken with wildflower honey and fresh lemon. Liquid bullion.", "Rn · 86", "RADON", "RADON", "ELEMENT 86 · HEAVY NOBLE", "Dense radioactive noble gas safely bottled. Earth's basement inspectors approve."],
+        800: ["oldfashioned", "#E51923", "VIEUX CARRE", "VIEUX CARRE", "RYE · COGNAC · BENEDICTINE", "Level 800 New Orleans masterpiece: rye, cognac, vermouth, and spiced Benedictine.", "Fr · 87", "FRANCIUM", "FRANCIUM", "ELEMENT 87 · BLINK AND MISS", "Level 800 francium atom. Half-life is 22 minutes — admire it quickly!"],
+        810: ["oldfashioned", "#D49B4B", "SPACE TORONTO", "TORONTO", "RYE · FERNET · BITTERS", "Stirred rye whiskey and bold herbal Fernet-Branca. Bartender's handshake in space.", "Ra · 88", "RADIUM", "RADIUM", "ELEMENT 88 · GLOWING DIAL", "Vintage luminous radium dial. Lights up the whole cockpit with zero batteries."],
+        820: ["manhattan", "#E51923", "SPACE BROOKLYN", "BROOKLYN", "RYE · DRY VERMOUTH · AMARO", "Stirred rye, dry vermouth, maraschino, and Amer Picon. Sharp borough swagger.", "Th · 90", "THORIUM", "THORIUM", "ELEMENT 90 · THUNDER METAL", "Named after Thor himself. Clean molten-salt reactor fuel for endless waves."],
+        830: ["oldfashioned", "#7C5CFF", "NEW YORK SOUR", "NEW YORK SOUR", "BOURBON SOUR · RED WINE FLOAT", "Whiskey sour crowned with a dramatic crimson red-wine float. Two layers, pure art.", "Np · 93", "NEPTUNIUM", "NEPTUNIUM", "ELEMENT 93 · BEYOND URANIUM", "First transuranic element secured. Officially off the natural map."],
+        840: ["oldfashioned", "#FF8A00", "AMARO SOUR", "AMARO SOUR", "HERBAL AMARO · LEMON · FOAM", "Velvety spiced Italian amaro balanced with bright lemon and frothy egg white.", "Am · 95", "AMERICIUM", "AMERICIUM", "ELEMENT 95 · SMOKE SENSOR", "Americium-241 sensor core. Detects smoldering alien wreckage from 10 sectors out."],
+        850: ["oldfashioned", "#FFB000", "AMARETTO SOUR", "AMARETTO SOUR", "ALMOND · BOURBON · LEMON", "Toasted almond liqueur fortified with cask-strength bourbon and tart lemon.", "Cm · 96", "CURIUM", "CURIUM", "ELEMENT 96 · MARS ROVER", "Curium-244 alpha spectrometer. Literally used by Mars rovers to scan rocks."],
+        860: ["espressomartini", "#FF5E1A", "B52 SHOOTER", "B52", "COFFEE · IRISH CREAM · ORANGE", "Three clean stacked layers of coffee, cream, and Grand Marnier. Bomber precision.", "Cf · 98", "CALIFORNIUM", "CALIFORNIUM", "ELEMENT 98 · NEUTRON SPARK", "Costs 27 million dollars a gram. Earth's treasury just asked you to slow down."],
+        870: ["maitai", "#FF5E1A", "SCORPION BOWL", "SCORPION BOWL", "RUM · BRANDY · ALMOND · FLAME", "Communal tiki volcano meant for four pilots — you earned the entire bowl solo.", "Es · 99", "EINSTEINIUM", "EINSTEINIUM", "ELEMENT 99 · RELATIVITY", "Glows bright blue in the dark. Albert himself would tip his cap at Wave 870."],
+        880: ["maitai", "#FFB000", "FOG CUTTER", "FOG CUTTER", "RUM · GIN · BRANDY · SHERRY", "Classic tiki powerhouse topped with nutty sherry. Cuts straight through Blackout waves.", "Fm · 100", "FERMIUM", "FERMIUM", "ELEMENT 100 · HEAVYWEIGHT", "Element 100 achieved at Wave 880. Born in pure cosmic plasma."],
+        890: ["espressomartini", "#D49B4B", "SPACE MUDSLIDE", "MUDSLIDE", "VODKA · COFFEE · IRISH CREAM", "Decadent frozen chocolate-coffee-cream dessert pour. Earned every calorie.", "No · 102", "NOBELIUM", "NOBELIUM", "ELEMENT 102 · PRIZE WORTHY", "Nobelium nucleus stabilized. The Nobel Committee just added an Arcade category."],
+        900: ["cosmo", "#39FF14", "GRASSHOPPER", "GRASSHOPPER", "CREME DE MENTHE · CACAO", "Level 900 glowing mint-chocolate retro classic. 100 waves left to immortality.", "Og · 118", "OGANESSON", "OGANESSON", "ELEMENT 118 · TABLE FINALE", "Element 118 — the final box on the entire Periodic Table! Now enter sci-fi space."],
+        910: ["cosmo", "#D49B4B", "BRANDY ALEXANDER", "BRANDY ALEX", "COGNAC · CACAO · NUTMEG", "Velvety cognac, dark creme de cacao, cream, and grated nutmeg. Smooth 900s cruise.", "Ad · 119", "ADAMANTIUM", "ADAMANTIUM", "EXOTIC 119 · UNBREAKABLE", "Indestructible sci-fi alloy secured. Alien claws do not stand a chance."],
+        920: ["oldfashioned", "#2EE6A6", "SPACE STINGER", "STINGER", "COGNAC · WHITE MENTHE", "Brisk cognac stirred with icy white creme de menthe. Sharp, cool, surgical.", "Vb · 120", "VIBRANIUM", "VIBRANIUM", "EXOTIC 120 · KINETIC CORE", "Absorbs every shockwave and feeds it right back into your overdrive bar."],
+        930: ["cosmo", "#FF2E88", "PINK LADY", "PINK LADY", "GIN · APPLEJACK · GRENADINE", "Crisp gin, applejack, lemon, and blush grenadine foam. Vintage glamour at Wave 930.", "Mi · 121", "MITHRIL", "MITHRIL", "EXOTIC 121 · STAR SILVER", "Light as a feather, harder than dragon scales. Forged in asteroid mines."],
+        940: ["cosmo", "#00D8FF", "CORPSE REVIVER 2", "CORPSE REV 2", "GIN · LILLET · ABSINTHE", "Zesty gin, Cointreau, Lillet, lemon, and absinthe mist. Brings tired thumbs back to life.", "Bk · 122", "BESKAR", "BESKAR", "EXOTIC 122 · LASER PROOF", "Pure Mandalorian-grade beskar ingots. Deflects blaster bolts in style. This is the way."],
+        950: ["maitai", "#39FF14", "CHARTREUSE SWZ", "CHARTREUSE SWZ", "GREEN CHARTREUSE · PINEAPPLE", "Crushed-ice emerald herbal swizzle with falernum and lime. Level 950 mastery.", "Nq · 123", "NAQUADAH", "NAQUADAH", "EXOTIC 123 · STARGATE ORE", "Hyper-dense stargate mineral. Amplifies every laser beam tenfold."],
+        960: ["negroni", "#FF5E1A", "MEZCAL NEGRONI", "MEZCAL NEGRONI", "SMOKY MEZCAL · CAMPARI", "Campari and sweet vermouth supercharged with smoky mezcal. Boldness at Wave 960.", "Tb · 124", "TIBERIUM", "TIBERIUM", "EXOTIC 124 · GREEN CRYSTAL", "Glowing emerald crystal harvested. Keep it in a sealed tray far from the snacks."],
+        970: ["supernova", "#EEFF00", "YUZU HIGHBALL", "YUZU HIGHBALL", "JAPANESE WHISKY · YUZU FIZZ", "Razor-crisp Japanese whisky, sparkling soda, and bright aromatic yuzu. Tokyo arcade bliss.", "Dl · 125", "DILITHIUM", "DILITHIUM", "EXOTIC 125 · WARP CRYSTAL", "Warp-core dilithium matrix aligned. She can definitely take more speed, Captain."],
+        980: ["grog", "#F5F5F5", "SAKE BOMB", "SAKE BOMB", "CHILLED SAKE · CRISP LAGER", "Chopsticks balanced, table tapped, sake dropped cleanly into cold lager. 20 waves left!", "An · 126", "ANTIMATTER", "ANTIMATTER", "EXOTIC 126 · PURE ENERGY", "Magnetic bottle holding 1 milligram of antimatter. Do not drop the phone."],
+        990: ["grog", "#FFB000", "HOT TODDY", "HOT TODDY", "WHISKEY · HONEY · CLOVE", "Steaming whiskey, honey, lemon, and clove. One calm breath before Level 1000.", "Dm · 127", "DARK MATTER", "DARK MATTER", "EXOTIC 127 · INVISIBLE MASS", "27 percent of the universe, now sitting in your Element Vault. 10 waves to go!"],
+        1000: ["supernova", "#FF2E88", "OMEGA AMBROSIA", "OMEGA AMBROSIA", "LV 1000 · IMMORTAL POUR", "LEVEL 1000! Nectar of the arcade gods. Earth declared today a permanent holiday. You beat infinity.", "Zp · 128", "ZERO-POINT CORE", "ZERO-POINT", "LV 1000 · COSMIC SINGULARITY", "LEVEL 1000! Zero-Point vacuum energy harnessed. Physics has officially retired. Immortal pilot."],
       };
-
-      const SUPER_UNIT_TOASTS = {
-        margarita: 'Super Silver refined. Mirror-bright hull polish and zero scratches. Carry on.',
-        grog: 'Super Gold secured. Earth central banks just fainted in unison. Keep mining.',
-        champagne: 'Super Titanium hull alloy. Alien lasers are filing a formal complaint.',
-        manhattan: 'Super Cobalt core. Radiating confidence and crisp blue glow. Carry on.',
-        cosmo: 'Level 150 Super Platinum. The periodic table had to add a VIP velvet rope.',
-        oldfashioned: 'Super Iridium slab. Two extinction events in one pocket. Nice flying.',
-        negroni: 'Super Uranium rod. Glowing bright enough to read the wave banner from Mars.',
-        maitai: 'Super Plutonium. TSA has revoked your boarding pass forever. Keep zapping.',
-        espressomartini: 'Super Neutronium. Your ship now has its own gravitational pull. Impressive.',
-        supernova: 'Level 200 Super Unobtainium. Physicists have left the building. Keep going.',
-      };
-
-      const DRINK_PRESTIGE_NOTES = {
-        margarita: 'Salted rim, fresh lime, zero gravity.',
-        grog: 'Dark rum, pirate spice, zero chill.',
-        champagne: 'Crisp bubbles, chilled coupe, popped cork.',
-        manhattan: 'Rye, sweet vermouth, stirred with a cherry.',
-        cosmo: 'Crisp citrus, neon cranberry, ice cold.',
-        oldfashioned: 'Rich bourbon, bitters, stirred over comet ice.',
-        negroni: 'Bitter Campari, gin, orange peel twist.',
-        maitai: 'Spiced rum, lime, reinforced tiki umbrella.',
-        espressomartini: 'Double-shot crema, three beans, zero sleep.',
-        supernova: 'Top-shelf starlight pour, house reserve.',
-      };
-
-      const PRESTIGE_TIERS = [
-        { prefix: 'SUPER', drinkVerb: 'poured', drinkTail: 'Drink up and keep pew-pewing.', unitToast: 'Super-refined grade harvested. Earth scientists are visibly emotional.' },
-        { prefix: 'COSMIC', drinkVerb: 'poured', drinkTail: 'Sip responsibly at Mach 9.', unitToast: 'Cosmic-grade ore secured. Your vault now glows from orbit.' },
-        { prefix: 'HYPER', drinkVerb: 'served', drinkTail: 'Do not spill on the targeting console.', unitToast: 'Hyper-dense sample logged. Periodic table committee called an emergency meeting.' },
-        { prefix: 'QUANTUM', drinkVerb: 'chilled', drinkTail: 'Simultaneously full and empty until you drink it.', unitToast: 'Quantum-stabilized element. Exists in two lanes at once.' },
-        { prefix: 'ATOMIC', drinkVerb: 'reserved', drinkTail: 'Atomic Philosophy house reserve. Bomb atomically, pilot.', unitToast: 'Atomic-tier perfection. Pure studio legend material.' },
-      ];
-
-      function getPrestigeTierForWave(completedWave) {
-        if (!completedWave || completedWave <= 100) return null;
-        const cycle = Math.floor((completedWave - 1) / 100); // 1 = Lv 110..200, 2 = Lv 210..300...
-        if (cycle <= PRESTIGE_TIERS.length) return { ...PRESTIGE_TIERS[cycle - 1], cycle };
-        const omegaNum = cycle - PRESTIGE_TIERS.length;
-        const roman = omegaNum === 1 ? '' : ` ${['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][omegaNum] || omegaNum}`;
-        return {
-          cycle,
-          prefix: `OMEGA${roman}`,
-          drinkVerb: 'unlocked',
-          drinkTail: `Level ${completedWave}. Nobody on Earth expected you to make it this far. Pour another.`,
-          unitToast: `Level ${completedWave}. You literally invented a new row on the periodic table.`,
-        };
-      }
 
       function getTrophyDisplay(cocktail, sysOverride = null, completedWave = 0) {
-        const tier = getPrestigeTierForWave(completedWave);
-        const stripBase = (label) => label.replace(/^SPACE\s+/i, '');
+        const elMode = isElementsMode(sysOverride);
+        const waveNum = completedWave > 0 ? completedWave : 0;
+        const isPost1000 = waveNum > 1000;
+        const prestigeCycle = isPost1000 ? Math.floor((waveNum - 1) / 1000) + 1 : 1;
+        const effectiveWave = isPost1000 ? (((waveNum - 10) % 1000) + 10) : waveNum;
+        const romanPrestige = prestigeCycle <= 1 ? "" : ` ${["", "", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][prestigeCycle] || prestigeCycle}`;
 
-        if (isElementsMode(sysOverride) && SPACE_UNITS[cocktail.id]) {
-          const base = SPACE_UNITS[cocktail.id];
-          if (!tier) return base;
-          const coreName = stripBase(base.name);
-          const coreShort = stripBase(base.shortName);
-          const encouragement = tier.cycle === 1 && SUPER_UNIT_TOASTS[cocktail.id]
-            ? SUPER_UNIT_TOASTS[cocktail.id]
-            : `${tier.prefix} ${coreName} mined! ${tier.unitToast}`;
+        const extra = effectiveWave > 100 ? MILESTONE_CATALOG_1000[effectiveWave] : null;
+        if (extra) {
+          const [sprId, hex, dn, ds, dt, dtoast, ub, un, us, ut, utoast] = extra;
+          const sprSource = COCKTAILS.find((c) => c.id === sprId) || cocktail;
+          const unitSprSource = SPACE_UNITS[sprId] || SPACE_UNITS[cocktail.id];
+          if (elMode) {
+            const name = isPost1000 ? `OMEGA${romanPrestige} ${un}` : un;
+            const shortName = isPost1000 ? `OMEGA${romanPrestige} ${us}` : us;
+            const encouragement = isPost1000
+              ? `Level ${waveNum} ${name} mined! ${utoast}`
+              : utoast;
+            return {
+              badge: ub,
+              name,
+              shortName,
+              tagline: isPost1000 ? `LV ${waveNum} OMEGA GRADE` : ut,
+              encouragement,
+              sprite: unitSprSource ? unitSprSource.sprite : cocktail.sprite,
+              color: hex,
+              glow: `${hex}77`,
+              milestoneIndex: Math.floor(effectiveWave / 10),
+              prestigeTier: isPost1000 ? `OMEGA${romanPrestige}` : null,
+            };
+          }
+          const name = isPost1000 ? `OMEGA${romanPrestige} ${dn}` : dn;
+          const shortName = isPost1000 ? `OMEGA${romanPrestige} ${ds}` : ds;
+          const encouragement = isPost1000
+            ? `Level ${waveNum} ${name}! ${dtoast}`
+            : dtoast;
           return {
-            ...base,
-            name: `${tier.prefix} ${coreName}`,
-            shortName: `${tier.prefix} ${coreShort}`,
-            tagline: `LV ${completedWave} ${tier.prefix} GRADE`,
+            badge: "",
+            name,
+            shortName,
+            tagline: isPost1000 ? `LV ${waveNum} OMEGA POUR` : dt,
             encouragement,
-            prestigeTier: tier.prefix,
+            sprite: sprSource ? sprSource.sprite : cocktail.sprite,
+            color: hex,
+            glow: `${hex}77`,
+            milestoneIndex: Math.floor(effectiveWave / 10),
+            prestigeTier: isPost1000 ? `OMEGA${romanPrestige}` : null,
           };
         }
 
-        const baseObj = {
-          badge: '',
-          name: cocktail.name,
-          shortName: cocktail.shortName,
-          tagline: cocktail.tagline,
-          encouragement: DRINK_ENCOURAGEMENTS[cocktail.id] || 'Well done. Get back out there and pew pew shoot shoot.',
-          sprite: cocktail.sprite,
-        };
-        if (!tier) return baseObj;
-        const coreName = stripBase(cocktail.name);
-        const coreShort = stripBase(cocktail.shortName);
-        const note = DRINK_PRESTIGE_NOTES[cocktail.id] || 'Zero gravity, maximum firepower.';
-        const encouragement = tier.cycle === 1 && SUPER_DRINK_TOASTS[cocktail.id]
-          ? SUPER_DRINK_TOASTS[cocktail.id]
-          : `${tier.prefix} ${coreName} ${tier.drinkVerb}! ${note} ${tier.drinkTail}`;
+        if (elMode && SPACE_UNITS[cocktail.id]) {
+          const base = SPACE_UNITS[cocktail.id];
+          const name = isPost1000 ? `OMEGA${romanPrestige} ${base.name.replace(/^SPACE\s+/i, "")}` : base.name;
+          const shortName = isPost1000 ? `OMEGA${romanPrestige} ${base.shortName.replace(/^SPACE\s+/i, "")}` : base.shortName;
+          return {
+            ...base,
+            name,
+            shortName,
+            encouragement: isPost1000 ? `Level ${waveNum} ${name}! ${base.encouragement}` : base.encouragement,
+            color: cocktail.color,
+            glow: cocktail.glow,
+            milestoneIndex: Math.floor((effectiveWave || cocktail.milestone) / 10),
+            prestigeTier: isPost1000 ? `OMEGA${romanPrestige}` : null,
+          };
+        }
+
+        const baseName = isPost1000 ? `OMEGA${romanPrestige} ${cocktail.name.replace(/^SPACE\s+/i, "")}` : cocktail.name;
+        const baseShort = isPost1000 ? `OMEGA${romanPrestige} ${cocktail.shortName.replace(/^SPACE\s+/i, "")}` : cocktail.shortName;
+        const baseEnc = DRINK_ENCOURAGEMENTS[cocktail.id] || "Well done. Get back out there and pew pew shoot shoot.";
         return {
-          ...baseObj,
-          name: `${tier.prefix} ${coreName}`,
-          shortName: `${tier.prefix} ${coreShort}`,
-          tagline: `LV ${completedWave} ${tier.prefix} POUR`,
-          encouragement,
-          prestigeTier: tier.prefix,
+          badge: "",
+          name: baseName,
+          shortName: baseShort,
+          tagline: cocktail.tagline,
+          encouragement: isPost1000 ? `Level ${waveNum} ${baseName}! ${baseEnc}` : baseEnc,
+          sprite: cocktail.sprite,
+          color: cocktail.color,
+          glow: cocktail.glow,
+          milestoneIndex: Math.floor((effectiveWave || cocktail.milestone) / 10),
+          prestigeTier: isPost1000 ? `OMEGA${romanPrestige}` : null,
         };
       }
 
@@ -1583,8 +1652,11 @@
         };
       }
 
-      function drawCocktailSprite(cocktail, cx, cy, step, dotR, unlocked = true, animateFizz = false) {
-        const matrix = getTrophyDisplay(cocktail).sprite;
+      function drawCocktailSprite(cocktail, cx, cy, step, dotR, unlocked = true, animateFizz = false, completedWave = 0) {
+        const disp = getTrophyDisplay(cocktail, null, completedWave);
+        const matrix = disp.sprite;
+        const mainColor = disp.color || cocktail.color;
+        const mainGlow = disp.glow || cocktail.glow;
         const rows = matrix.length;
         const cols = matrix[0].length;
         const startX = cx - (cols * step) / 2;
@@ -1592,8 +1664,8 @@
 
         const layers = [
           { ch: '1', color: unlocked ? WHITE : 'rgba(245, 245, 245, 0.16)', glow: null },
-          { ch: 'L', color: unlocked ? cocktail.color : 'rgba(245, 245, 245, 0.08)', glow: unlocked ? cocktail.glow : null },
-          { ch: 'R', color: unlocked ? cocktail.garnish : 'rgba(245, 245, 245, 0.1)', glow: unlocked ? cocktail.glow : null },
+          { ch: 'L', color: unlocked ? mainColor : 'rgba(245, 245, 245, 0.08)', glow: unlocked ? mainGlow : null },
+          { ch: 'R', color: unlocked ? cocktail.garnish : 'rgba(245, 245, 245, 0.1)', glow: unlocked ? mainGlow : null },
         ];
 
         for (const layer of layers) {
@@ -1621,7 +1693,7 @@
         // Subtle rising dot fizz / energy sparkle animation when celebrating or unlocked
         if (unlocked && animateFizz) {
           ctx.save();
-          ctx.fillStyle = cocktail.color;
+          ctx.fillStyle = mainColor;
           for (let i = 0; i < 3; i++) {
             const phase = (state.time * 1.4 + i * 0.37) % 1;
             const bx = cx + Math.sin(state.time * 3 + i * 2.1) * (step * 2.1);
@@ -3006,7 +3078,7 @@
       function formatMissionReceiptText(r) {
         const elMode = r.trophySystem === 'elements';
         const trophiesText = r.drinks.length
-          ? r.drinks.map((d) => getTrophyDisplay(d, r.trophySystem).shortName).join(', ')
+          ? r.drinks.map((d) => d.earnedName || getTrophyDisplay(d, r.trophySystem, d.waveEarned || 0).shortName).join(', ')
           : 'NONE';
         const rowLabel = elMode ? 'SPACE UNITS ' : 'DRINKS      ';
         return [
@@ -3342,11 +3414,12 @@
         const step = 9.5;
         const startX = 360 - (spr[0].length * step) / 2;
         const startY = 360 - (spr.length * step) / 2;
+        const topColor = (topDisp && topDisp.color) || topDrink.color;
         for (let row = 0; row < spr.length; row++) {
           for (let col = 0; col < spr[row].length; col++) {
             const ch = spr[row][col];
             if (ch === '0') continue;
-            g.fillStyle = ch === 'L' ? topDrink.color : (ch === 'R' ? topDrink.garnish : '#F5F5F5');
+            g.fillStyle = ch === 'L' ? topColor : (ch === 'R' ? topDrink.garnish : '#F5F5F5');
             g.beginPath();
             g.arc(startX + col * step + step * 0.5, startY + row * step + step * 0.5, 3.6, 0, Math.PI * 2);
             g.fill();
@@ -3629,7 +3702,9 @@
           saveMeta();
         }
 
-        state.runCocktailsEarned.push({ ...drink, waveEarned: completedWave, earnedName: disp.name });
+        const rewardColor = disp.color || drink.color;
+        const rewardGlow = disp.glow || drink.glow;
+        state.runCocktailsEarned.push({ ...drink, color: rewardColor, glow: rewardGlow, waveEarned: completedWave, earnedName: disp.name });
         state.activeCocktail = drink;
         state.cocktailClearedWave = completedWave;
         state.cocktailLockTimer = 0.75;
@@ -3645,7 +3720,7 @@
           isElementsMode() ? `EARTH MINED YOU ${disp.shortName}.` : `EARTH POURED YOU A ${disp.shortName}.`,
           'green'
         );
-        spawnParticles(W / 2, 230, drink.color, 26, 190);
+        spawnParticles(W / 2, 230, rewardColor, 26, 190);
         spawnParticles(W / 2, 230, WHITE, 14, 150);
         playCocktailFanfare();
         updateChrome();
@@ -6540,6 +6615,9 @@
         if (!drink) return;
         const disp = getTrophyDisplay(drink, null, state.cocktailClearedWave);
         const tLabels = getTrophyLabels();
+        const trophyColor = disp.color || drink.color;
+        const trophyGlow = disp.glow || drink.glow;
+        const fitStep = (str, maxS) => Math.min(maxS, 324 / Math.max(1, str.length * 6.6 - 1.6));
 
         // Subtle celebratory particles
         for (const pt of state.particles) {
@@ -6553,33 +6631,54 @@
           ctx.restore();
         }
 
-        const isPrestige = state.cocktailClearedWave > COCKTAILS.length * 10;
-        const headerText = isPrestige ? `${disp.prestigeTier || 'SUPER'} TIER!` : tLabels.celebrateHeader;
-        drawDotText(`LEVEL ${state.cocktailClearedWave} CLEAR!`, W / 2, 54, 2.7, 1.12, WHITE, 'center', 'rgba(255,255,255,0.28)');
-        drawDotText(headerText, W / 2, 90, isPrestige ? 2.8 : 3.4, isPrestige ? 1.15 : 1.4, drink.color, 'center', drink.glow);
+        const isPrestige = state.cocktailClearedWave > 1000;
+        const isDeepVault = state.cocktailClearedWave > 100;
+        const headerText = isPrestige ? `${disp.prestigeTier || 'OMEGA'} TIER!` : tLabels.celebrateHeader;
+        const headerStep = fitStep(headerText, isPrestige ? 2.8 : 3.4);
+        drawDotText(`LEVEL ${state.cocktailClearedWave} CLEAR!`, W / 2, 50, 2.6, 1.08, WHITE, 'center', 'rgba(255,255,255,0.28)');
+        drawDotText(headerText, W / 2, 84, headerStep, headerStep * 0.41, trophyColor, 'center', trophyGlow);
 
-        // Big glowing Dot-Matrix Space Cocktail or Space Unit with prestige halo ring past Lv 100!
+        const mIdx = disp.milestoneIndex || Math.max(1, Math.min(100, Math.floor(state.cocktailClearedWave / 10)));
+        const safeBadge = disp.badge ? disp.badge.replace(/∞/g, 'INF') : '';
+        const subText = isPrestige
+          ? `${safeBadge ? `${safeBadge} · ` : ''}ENDLESS ${mIdx}/100`
+          : (safeBadge ? `${safeBadge} · ${mIdx}/100` : `${isElementsMode() ? 'UNIT' : 'POUR'} ${mIdx}/100`);
+        const subStep = fitStep(subText, 1.65);
+        drawDotText(subText, W / 2, 118, subStep, subStep * 0.42, WHITE_DIM, 'center');
+
+        // Big glowing Dot-Matrix Space Cocktail or Space Unit with vault/prestige halo ring past Lv 100!
         const bobY = 196 + Math.sin(state.time * 3.5) * 4;
-        if (isPrestige) {
+        if (isDeepVault) {
           ctx.save();
-          ctx.strokeStyle = drink.color;
-          ctx.globalAlpha = 0.55 + 0.25 * Math.sin(state.time * 5);
-          ctx.lineWidth = 2;
-          ctx.setLineDash([4, 6]);
+          ctx.strokeStyle = trophyColor;
+          ctx.globalAlpha = 0.5 + 0.25 * Math.sin(state.time * 5);
+          ctx.lineWidth = isPrestige ? 2.2 : 1.6;
+          ctx.setLineDash(isPrestige ? [6, 4] : [4, 6]);
           ctx.beginPath();
           ctx.arc(W / 2, bobY, 44 + Math.sin(state.time * 3) * 2.5, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
-        drawCocktailSprite(drink, W / 2, bobY, 5.6, 2.32, true, true);
+        drawCocktailSprite(drink, W / 2, bobY, 5.6, 2.32, true, true, state.cocktailClearedWave);
 
-        // Trophy Name (split cleanly if two long words)
+        // Trophy Name (auto-split & auto-fit so all 100 Lv 10-1000 + Omega names fit cleanly on 360px)
         const parts = disp.name.split(' ');
         if (parts.length >= 3) {
-          drawDotText(parts[0], W / 2, 260, 2.35, 0.98, WHITE, 'center');
-          drawDotText(parts.slice(1).join(' '), W / 2, 286, 2.35, 0.98, drink.color, 'center', drink.glow);
+          const splitAt = disp.name.startsWith('OMEGA ') ? 2 : 1;
+          const line1 = parts.slice(0, splitAt).join(' ');
+          const line2 = parts.slice(splitAt).join(' ');
+          const s1 = fitStep(line1, 2.35);
+          const s2 = fitStep(line2, 2.35);
+          drawDotText(line1, W / 2, 260, s1, s1 * 0.42, WHITE, 'center');
+          drawDotText(line2, W / 2, 286, s2, s2 * 0.42, trophyColor, 'center', trophyGlow);
+        } else if (disp.name.length > 16 && parts.length === 2) {
+          const s1 = fitStep(parts[0], 2.35);
+          const s2 = fitStep(parts[1], 2.35);
+          drawDotText(parts[0], W / 2, 260, s1, s1 * 0.42, WHITE, 'center');
+          drawDotText(parts[1], W / 2, 286, s2, s2 * 0.42, trophyColor, 'center', trophyGlow);
         } else {
-          drawDotText(disp.name, W / 2, 272, 2.35, 0.98, drink.color, 'center', drink.glow);
+          const s1 = fitStep(disp.name, 2.35);
+          drawDotText(disp.name, W / 2, 272, s1, s1 * 0.42, trophyColor, 'center', trophyGlow);
         }
 
         drawDotText('+500  FULL HEARTS', W / 2, 318, 1.85, 0.78, WHITE_DIM, 'center');
@@ -6604,7 +6703,7 @@
           const boxY = 348;
           ctx.save();
           ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-          ctx.strokeStyle = drink.glow || 'rgba(255, 255, 255, 0.16)';
+          ctx.strokeStyle = trophyGlow || 'rgba(255, 255, 255, 0.16)';
           ctx.lineWidth = 1;
           ctx.beginPath();
           if (ctx.roundRect) ctx.roundRect(20, boxY, W - 40, boxH, 14);
@@ -6635,9 +6734,9 @@
       function drawSpaceBarScreen() {
         const tLabels = getTrophyLabels();
         drawDotText(tLabels.cabinetTitle, W / 2, 28, 3.2, 1.32, WHITE, 'center', 'rgba(255,255,255,0.25)');
-        drawDotText('LV 10-100 + PRESTIGE', W / 2, 62, 1.75, 0.74, WHITE_DIM, 'center');
+        drawDotText('LV 10-1000 · 100 UNIQUE', W / 2, 62, 1.75, 0.74, WHITE_DIM, 'center');
 
-        // 2 columns x 5 rows LED trophy cabinet for all 10 unique trophies
+        // 2 columns x 5 rows LED trophy cabinet for the 10 core perk trophies
         const colX = [98, 262];
         const rowY = [118, 194, 270, 346, 422];
 
@@ -6716,7 +6815,10 @@
         } else {
           const nextM = Math.ceil(state.wave / 10) * 10;
           const nextD = getCocktailForMilestone(nextM);
-          drawDotText(`${getTrophyDisplay(nextD).shortName} AT LV ${nextM}`, W / 2, 348, 1.9, 0.8, nextD.color, 'center');
+          const nextDisp = getTrophyDisplay(nextD, null, nextM);
+          const nextLine = `${nextDisp.shortName} AT LV ${nextM}`;
+          const nextStep = Math.min(1.9, 324 / Math.max(1, nextLine.length * 6.6 - 1.6));
+          drawDotText(nextLine, W / 2, 348, nextStep, nextStep * 0.42, nextDisp.color || nextD.color, 'center');
         }
 
         const pulse = 0.5 + 0.5 * Math.sin(state.time * 4.5);

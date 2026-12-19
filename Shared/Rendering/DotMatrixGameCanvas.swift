@@ -851,6 +851,10 @@ public struct DotMatrixGameCanvas: View {
         let W = GameEngine.logicalWidth
         let system = engine.settings.trophySystem
         let clearedWave = engine.cocktailClearedWave
+        let trophyColor = drink.tieredColor(forWave: clearedWave)
+        let fitStep: (String, Double) -> Double = { text, maxS in
+            min(maxS, 324.0 / max(1.0, Double(text.count) * 6.6 - 1.6))
+        }
 
         for pt in engine.particles {
             let alpha = max(0, min(1, pt.life / pt.maxLife))
@@ -858,27 +862,62 @@ public struct DotMatrixGameCanvas: View {
         }
 
         let isPrestige = SpaceCocktail.isPrestigePour(completedWave: clearedWave)
-        let headerText = system.celebrationHeader(prestige: isPrestige)
-        drawDotText("LEVEL \(clearedWave) CLEAR!", x: W / 2, y: 50, step: 2.6, dotR: 1.08, color: .white, align: .center, in: &ctx)
-        drawDotText(headerText, x: W / 2, y: 84, step: 2.9, dotR: 1.2, color: drink.liquidColor, align: .center, in: &ctx)
+        let isDeepVault = clearedWave > 100
+        let headerText: String
+        if isPrestige, let prefix = SpaceCocktail.prestigeTierPrefix(forWave: clearedWave) {
+            headerText = "\(prefix) TIER!"
+        } else {
+            headerText = system.celebrationHeader(prestige: isPrestige)
+        }
+        let headerStep = fitStep(headerText, isPrestige ? 2.7 : 3.0)
+        drawDotText("LEVEL \(clearedWave) CLEAR!", x: W / 2, y: 44, step: 2.5, dotR: 1.05, color: .white, align: .center, in: &ctx)
+        drawDotText(headerText, x: W / 2, y: 76, step: headerStep, dotR: headerStep * 0.41, color: trophyColor, align: .center, in: &ctx)
 
-        let bobY = 184 + sin(engine.time * 3.5) * 4
-        drawCocktail(drink, cx: W / 2, cy: bobY, step: 5.6, dotR: 2.35, unlocked: true, animateFizz: true, in: &ctx)
+        let mIdx = SpaceCocktail.milestoneIndex(forWave: clearedWave)
+        let badge = drink.tieredBadge(forWave: clearedWave, system: system)?.replacingOccurrences(of: "∞", with: "INF")
+        let subText: String
+        if isPrestige {
+            subText = "\(badge.map { "\($0) · " } ?? "")ENDLESS \(mIdx)/100"
+        } else if let badge {
+            subText = "\(badge) · \(mIdx)/100"
+        } else {
+            subText = "\(system == .elements ? "UNIT" : "POUR") \(mIdx)/100"
+        }
+        let subStep = fitStep(subText, 1.6)
+        drawDotText(subText, x: W / 2, y: 108, step: subStep, dotR: subStep * 0.42, color: Color.white.opacity(0.6), align: .center, in: &ctx)
 
-        let tieredName = drink.tieredShortName(forWave: clearedWave, system: system)
-        let nameStep: Double = tieredName.count > 16 ? 1.95 : (tieredName.count > 13 ? 2.25 : 2.6)
-        drawDotText(tieredName, x: W / 2, y: 248, step: nameStep, dotR: nameStep * 0.42, color: drink.liquidColor, align: .center, in: &ctx)
-        drawDotText(drink.tieredTagline(forWave: clearedWave, system: system), x: W / 2, y: 282, step: 1.75, dotR: 0.74, color: Color.white.opacity(0.55), align: .center, in: &ctx)
+        let bobY = 182 + sin(engine.time * 3.5) * 4
+        if isDeepVault {
+            let ringRadius = 42.0 + sin(engine.time * 3.0) * 2.5
+            let ringRect = CGRect(x: W / 2 - ringRadius, y: bobY - ringRadius, width: ringRadius * 2, height: ringRadius * 2)
+            let ringAlpha = 0.48 + 0.24 * sin(engine.time * 5.0)
+            ctx.stroke(
+                Path(ellipseIn: ringRect),
+                with: .color(trophyColor.opacity(ringAlpha)),
+                style: StrokeStyle(lineWidth: isPrestige ? 2.0 : 1.5, dash: isPrestige ? [6, 4] : [4, 6])
+            )
+        }
+        drawCocktail(drink, cx: W / 2, cy: bobY, step: 5.5, dotR: 2.3, unlocked: true, animateFizz: true, completedWave: clearedWave, in: &ctx)
+
+        let useShortForDotMatrix = (system == .elements && SpaceCocktail.effectiveCatalogWave(forWave: clearedWave) <= 100)
+        let tieredName = useShortForDotMatrix
+            ? drink.tieredShortName(forWave: clearedWave, system: system)
+            : drink.tieredDisplayName(forWave: clearedWave, system: system)
+        let nameStep = fitStep(tieredName, 2.45)
+        drawDotText(tieredName, x: W / 2, y: 248, step: nameStep, dotR: nameStep * 0.42, color: trophyColor, align: .center, in: &ctx)
+        let tagText = drink.tieredTagline(forWave: clearedWave, system: system)
+        let tagStep = fitStep(tagText, 1.7)
+        drawDotText(tagText, x: W / 2, y: 280, step: tagStep, dotR: tagStep * 0.42, color: Color.white.opacity(0.55), align: .center, in: &ctx)
 
         // Framed OLED dry-humor encouragement box
         let quote = drink.tieredEncouragement(forWave: clearedWave, system: system)
         let lines = wrapMonospaceQuote(quote, maxChars: 34)
         let lineH: Double = 16.5
         let boxH = max(56.0, Double(lines.count) * lineH + 22.0)
-        let boxRect = CGRect(x: 20, y: 310, width: W - 40, height: boxH)
+        let boxRect = CGRect(x: 20, y: 308, width: W - 40, height: boxH)
         let boxPath = Path(roundedRect: boxRect, cornerRadius: 14)
         ctx.fill(boxPath, with: .color(Color.white.opacity(0.055)))
-        ctx.stroke(boxPath, with: .color(drink.liquidColor.opacity(0.45)), lineWidth: 1.2)
+        ctx.stroke(boxPath, with: .color(trophyColor.opacity(0.45)), lineWidth: 1.2)
 
         let blockH = Double(lines.count) * lineH
         let firstLineY = boxRect.midY - blockH / 2 + lineH / 2
@@ -938,10 +977,11 @@ public struct DotMatrixGameCanvas: View {
             drawDotText("EARNED \(engine.runCocktailsEarned.count) \(noun)", x: W / 2, y: 348, step: 2.0, dotR: 0.84, color: latest.liquidColor, align: .center, in: &ctx)
         } else {
             let nextD = engine.nextCocktail
-            let nextName = nextD.tieredShortName(forWave: engine.nextCocktailMilestone, system: system)
-            let nextLine = "\(nextName) AT LV \(engine.nextCocktailMilestone)"
-            let step: Double = nextLine.count > 22 ? 1.55 : 1.85
-            drawDotText(nextLine, x: W / 2, y: 348, step: step, dotR: step * 0.42, color: nextD.liquidColor, align: .center, in: &ctx)
+            let nextM = engine.nextCocktailMilestone
+            let nextName = nextD.tieredShortName(forWave: nextM, system: system)
+            let nextLine = "\(nextName) AT LV \(nextM)"
+            let step = min(1.85, 324.0 / max(1.0, Double(nextLine.count) * 6.6 - 1.6))
+            drawDotText(nextLine, x: W / 2, y: 348, step: step, dotR: step * 0.42, color: nextD.tieredColor(forWave: nextM), align: .center, in: &ctx)
         }
 
         let pulse = 0.45 + 0.45 * (0.5 + 0.5 * sin(engine.time * 4.5))
@@ -997,8 +1037,10 @@ public struct DotMatrixGameCanvas: View {
         ctx.fill(path, with: .color(color))
     }
 
-    private func drawCocktail(_ cocktail: SpaceCocktail, cx: Double, cy: Double, step: Double, dotR: Double, unlocked: Bool, animateFizz: Bool, in ctx: inout GraphicsContext) {
-        let sprite = cocktail.displaySprite(for: engine.settings.trophySystem)
+    private func drawCocktail(_ cocktail: SpaceCocktail, cx: Double, cy: Double, step: Double, dotR: Double, unlocked: Bool, animateFizz: Bool, completedWave: Int = 0, in ctx: inout GraphicsContext) {
+        let system = engine.settings.trophySystem
+        let sprite = completedWave > 0 ? cocktail.tieredSprite(forWave: completedWave, system: system) : cocktail.displaySprite(for: system)
+        let mainColor = completedWave > 0 ? cocktail.tieredColor(forWave: completedWave) : cocktail.liquidColor
         let rows = sprite.count
         let cols = sprite.first?.count ?? 0
         let startX = cx - (Double(cols) * step) / 2
@@ -1020,7 +1062,7 @@ public struct DotMatrixGameCanvas: View {
         }
 
         ctx.fill(glassPath, with: .color(unlocked ? .white : Color.white.opacity(0.16)))
-        ctx.fill(liquidPath, with: .color(unlocked ? cocktail.liquidColor : Color.white.opacity(0.08)))
+        ctx.fill(liquidPath, with: .color(unlocked ? mainColor : Color.white.opacity(0.08)))
         ctx.fill(garnishPath, with: .color(unlocked ? cocktail.garnishColor : Color.white.opacity(0.10)))
 
         if unlocked && animateFizz {
@@ -1029,7 +1071,7 @@ public struct DotMatrixGameCanvas: View {
                 let bx = cx + sin(engine.time * 3 + Double(i) * 2.1) * (step * 2.1)
                 let by = startY - phase * (step * 4.2)
                 let br = dotR * 0.72
-                ctx.fill(Path(ellipseIn: CGRect(x: bx - br, y: by - br, width: br * 2, height: br * 2)), with: .color(cocktail.liquidColor.opacity((1 - phase) * 0.85)))
+                ctx.fill(Path(ellipseIn: CGRect(x: bx - br, y: by - br, width: br * 2, height: br * 2)), with: .color(mainColor.opacity((1 - phase) * 0.85)))
             }
         }
     }
