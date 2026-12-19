@@ -1799,10 +1799,16 @@
         }
       }
 
-      // Keep iOS Safari / WKWebView in 'playback' audio session so game audio plays even in Silent Mode
+      // Keep iOS Safari / WKWebView in 'playback' audio session so game audio plays even in Silent Mode.
+      // Only use the looping silent <audio> fallback when native navigator.audioSession is unavailable
+      // (avoids creating a background Lock Screen / Control Center Now Playing session on modern iOS).
       function unlockIOSMediaSession(fromGesture = false) {
         setIOSAudioSessionPlayback();
         if (!musicEnabled && !soundEnabled) return;
+        if (typeof navigator !== 'undefined' && navigator.audioSession) {
+          iosUnlockPlayed = true;
+          return;
+        }
         if (iosSilentAudio && !iosSilentAudio.paused) return;
         if (!fromGesture && iosUnlockPlayed) return;
         try {
@@ -1815,7 +1821,16 @@
             a.preload = 'auto';
             a.volume = 0.001;
             a.src = makeSilentWavUrl();
+            a.addEventListener('pause', () => {
+              if (audioCtx && audioCtx.state === 'running') suspendAllAudio(false);
+            });
             iosSilentAudio = a;
+          }
+          if (typeof navigator !== 'undefined' && navigator.mediaSession && navigator.mediaSession.setActionHandler) {
+            try {
+              navigator.mediaSession.setActionHandler('pause', () => suspendAllAudio(false));
+              navigator.mediaSession.setActionHandler('stop', () => suspendAllAudio(false));
+            } catch (_) {}
           }
           const p = iosSilentAudio.play();
           if (p && typeof p.then === 'function') {
