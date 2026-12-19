@@ -1927,9 +1927,80 @@
         return ac;
       }
 
+      let audioBackgroundSuspended = false;
+
+      function stopBgmScheduler() {
+        if (bgmTimerId !== null) {
+          clearInterval(bgmTimerId);
+          bgmTimerId = null;
+        }
+      }
+
+      function suspendAllAudio(permanent = false) {
+        audioBackgroundSuspended = true;
+        stopBgmScheduler();
+        if (iosSilentAudio) {
+          try {
+            iosSilentAudio.pause();
+            if (permanent) {
+              iosSilentAudio.removeAttribute('src');
+              iosSilentAudio.load();
+            }
+          } catch (_) {}
+        }
+        if (audioCtx) {
+          try {
+            if (bgmGain) bgmGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+            if (sfxGain) sfxGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+          } catch (_) {}
+          try {
+            if (permanent) {
+              audioCtx.close().catch(() => {});
+              audioCtx = null;
+            } else if (audioCtx.state === 'running') {
+              audioCtx.suspend().catch(() => {});
+            }
+          } catch (_) {}
+        }
+        try {
+          if (typeof navigator !== 'undefined' && navigator.audioSession) {
+            navigator.audioSession.type = 'auto';
+          }
+        } catch (_) {}
+        if (typeof state !== 'undefined' && state && state.mode === 'playing') {
+          state.mode = 'paused';
+          if (typeof syncPauseUI === 'function') syncPauseUI();
+        }
+        updateAudioStatusUI();
+      }
+
+      function resumeAudioFromForeground() {
+        if (document.hidden) return;
+        audioBackgroundSuspended = false;
+        if (audioCtx && (musicEnabled || soundEnabled)) {
+          setIOSAudioSessionPlayback();
+          try {
+            audioCtx.resume().then(() => {
+              if (document.hidden || audioBackgroundSuspended) {
+                suspendAllAudio(false);
+                return;
+              }
+              if (bgmGain) bgmGain.gain.setValueAtTime(targetBgmGain(), audioCtx.currentTime);
+              if (sfxGain) sfxGain.gain.setValueAtTime(targetSfxGain(), audioCtx.currentTime);
+              nextNoteTime = audioCtx.currentTime + 0.04;
+              startBgmScheduler();
+              updateAudioStatusUI();
+            }).catch(() => {});
+          } catch (_) {}
+        }
+        updateAudioStatusUI();
+      }
+
       // Unlock Web Audio reliably on any valid iOS Safari / WKWebView / Desktop user gesture
       ['touchstart', 'touchend', 'pointerup', 'click', 'mousedown', 'keydown'].forEach((evt) => {
         window.addEventListener(evt, (e) => {
+          if (document.hidden) return;
+          audioBackgroundSuspended = false;
           if (e && e.target && e.target.closest && e.target.closest('#btn-play-ost, #btn-music')) return;
           if (!audioCtx || audioCtx.state !== 'running' || (iosSilentAudio && iosSilentAudio.paused && (musicEnabled || soundEnabled))) {
             ensureAudio(true);
@@ -1939,16 +2010,17 @@
 
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
-          if (iosSilentAudio && !iosSilentAudio.paused) {
-            try { iosSilentAudio.pause(); } catch (_) {}
-          }
+          suspendAllAudio(false);
         } else {
-          if (audioCtx && audioCtx.state !== 'running' && (musicEnabled || soundEnabled)) {
-            try { audioCtx.resume().then(updateAudioStatusUI).catch(() => {}); } catch (_) {}
-          }
-          updateAudioStatusUI();
+          resumeAudioFromForeground();
         }
       });
+      window.addEventListener('pagehide', () => suspendAllAudio(true));
+      window.addEventListener('beforeunload', () => suspendAllAudio(true));
+      window.addEventListener('freeze', () => suspendAllAudio(false));
+      window.addEventListener('blur', () => suspendAllAudio(false));
+      window.addEventListener('focus', () => resumeAudioFromForeground());
+      window.addEventListener('pageshow', () => resumeAudioFromForeground());
 
       // MIDI note number to Hz helper
       function mtof(midi) {
@@ -2268,9 +2340,13 @@
       }
 
       function startBgmScheduler() {
-        if (bgmTimerId !== null || !audioCtx) return;
+        if (bgmTimerId !== null || !audioCtx || document.hidden || audioBackgroundSuspended) return;
         nextNoteTime = audioCtx.currentTime + 0.04;
         bgmTimerId = setInterval(() => {
+          if (document.hidden || audioBackgroundSuspended) {
+            suspendAllAudio(false);
+            return;
+          }
           if (!audioCtx || audioCtx.state !== 'running') return;
           if (nextNoteTime < audioCtx.currentTime - 0.12) {
             nextNoteTime = audioCtx.currentTime + 0.04;

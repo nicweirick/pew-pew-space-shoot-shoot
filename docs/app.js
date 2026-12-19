@@ -983,6 +983,25 @@
     });
   }
 
+  function stopMarketingAudioOnBg() {
+    if (synthPlaying && synthPlayBtn) {
+      synthPlaying = false;
+      synthPlayBtn.textContent = 'PLAY';
+      synthPlayBtn.classList.remove('playing');
+      synthPlayBtn.setAttribute('aria-pressed', 'false');
+    }
+    if (synthTimer) { clearInterval(synthTimer); synthTimer = null; }
+    if (synthCtx && synthCtx.state === 'running') synthCtx.suspend().catch(() => {});
+    try {
+      if (typeof navigator !== 'undefined' && navigator.audioSession) {
+        navigator.audioSession.type = 'auto';
+      }
+    } catch (_) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopMarketingAudioOnBg(); });
+  window.addEventListener('pagehide', stopMarketingAudioOnBg);
+  window.addEventListener('blur', stopMarketingAudioOnBg);
+
   synthGenreTabs.forEach((btn) => {
     btn.addEventListener('click', () => selectGenre(btn.getAttribute('data-genre')));
   });
