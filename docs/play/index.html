@@ -234,6 +234,15 @@
           >
             ⚙ SETTINGS
           </button>
+          <a
+            id="btn-pause-rules"
+            href="../guide.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="control-pill w-full py-2 rounded-full text-xs font-mono tracking-[0.12em] uppercase border border-[#00D8FF]/45 bg-[#00D8FF]/10 text-[#00D8FF] text-center cursor-pointer block no-underline"
+          >
+            ? RULES &amp; MECHANICS
+          </a>
           <button
             id="btn-pause-restart"
             type="button"
@@ -353,8 +362,18 @@
           </div>
         </div>
 
-        <!-- DATA -->
-        <div class="pt-0.5">
+        <!-- MANUAL & DATA -->
+        <div class="flex flex-col gap-2 pt-0.5">
+          <a
+            id="btn-settings-rules"
+            href="../guide.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="control-pill w-full py-2 rounded-full text-xs font-mono font-semibold tracking-wider uppercase border text-center cursor-pointer block no-underline"
+            style="border-color: rgba(0, 216, 255, 0.45); background: rgba(0, 216, 255, 0.10); color: #00D8FF;"
+          >
+            ? RULES &amp; MECHANICS GUIDE
+          </a>
           <button
             id="btn-reset-progress"
             type="button"
@@ -517,6 +536,16 @@
           >
             60S BLITZ
           </button>
+          <a
+            id="btn-rules"
+            href="../guide.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="control-pill px-2 py-1 rounded-full text-xs font-mono border border-[#00D8FF]/50 bg-[var(--card)] text-[#00D8FF] hover:border-[#00D8FF] cursor-pointer no-underline"
+            title="Open Rules & Mechanics Operator's Manual"
+          >
+            ? RULES
+          </a>
           <button
             id="btn-receipt"
             type="button"
@@ -4476,6 +4505,15 @@
       btnMusic.addEventListener('click', toggleMusic);
       btnSound.addEventListener('click', toggleSound);
       btnPause.addEventListener('click', togglePause);
+      const btnRulesEl = document.getElementById('btn-rules');
+      if (btnRulesEl) {
+        btnRulesEl.addEventListener('click', () => {
+          if (state.mode === 'playing') {
+            state.mode = 'paused';
+            syncPauseUI();
+          }
+        });
+      }
       if (btnCanvasChrono) {
         btnCanvasChrono.addEventListener('click', (e) => {
           e.stopPropagation();

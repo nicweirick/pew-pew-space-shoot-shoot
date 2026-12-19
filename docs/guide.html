@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050506" />
+  <title>Rules &amp; Mechanics — Pew Pew Space Shoot Shoot | Atomic Philosophy</title>
+  <meta
+    name="description"
+    content="Complete AP-01 Operator's Manual for Pew Pew Space Shoot Shoot: controls, Sober/Tipsy/Blackout modes, 10 Display-P3 LED Overdrives, 5 Boss Archetypes, 6 Signature Mechanics, Space Bar & Periodic Table trophies, and the 3-genre synth deck."
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Rules &amp; Mechanics — Pew Pew Space Shoot Shoot" />
+  <meta property="og:description" content="Master all 10 Display-P3 LED Overdrives, 5 Boss Archetypes, Mid-Run Mod Drafts, Atomic Bullet Graze, Hackable Wingmen, Chrono Slow-Mo, and 12 Secret Mixes." />
+  <meta property="og:image" content="./assets/og-pewpew-1200x630.png" />
+  <link rel="icon" type="image/svg+xml" href="./play/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/app-icon-1024.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    .manual-hero {
+      padding: 4.5rem 0 2.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .manual-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.9rem;
+    }
+    .manual-kicker .pip {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--signal-red);
+      box-shadow: 0 0 10px var(--signal-red);
+    }
+    .manual-title {
+      font-size: clamp(2rem, 5.2vw, 3.6rem);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+      margin: 0 0 0.85rem;
+    }
+    .manual-lead {
+      max-width: 660px;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.6;
+      margin: 0 0 1.4rem;
+    }
+    .manual-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 1.75rem;
+    }
+    .manual-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.72rem 1.25rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .manual-btn:hover { transform: translateY(-1px); }
+    .manual-btn.primary {
+      background: var(--signal-red);
+      color: #fff;
+      border: 1px solid var(--signal-red);
+    }
+    .manual-btn.secondary {
+      background: rgba(255,255,255,0.04);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+    }
+    .jump-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .jump-pill {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.42rem 0.78rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.025);
+      color: var(--muted);
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .jump-pill:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .manual-section {
+      padding: 3rem 0;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: 76px;
+    }
+    .manual-sec-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .manual-sec-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--signal-red);
+    }
+    .manual-sec-title {
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0.25rem 0 0;
+    }
+    .manual-sec-sub {
+      color: var(--muted);
+      font-size: 0.92rem;
+      max-width: 680px;
+      margin: 0.45rem 0 0;
+      line-height: 1.55;
+    }
+
+    .rule-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+    }
+    .rule-grid.two {
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+    .rule-grid.channels {
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    }
+    .rule-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.2rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .rule-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .rule-card h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .rule-tag {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .rule-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .rule-card strong {
+      color: var(--ink);
+    }
+    .led-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .kbd {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.1rem 0.42rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255,255,255,0.06);
+      color: var(--ink);
+    }
+    .callout-box {
+      margin-top: 1.15rem;
+      padding: 1rem 1.2rem;
+      border-radius: 16px;
+      border: 1px solid rgba(0, 216, 255, 0.28);
+      background: rgba(0, 216, 255, 0.06);
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+    .callout-box .label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #00D8FF;
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+    .callout-box.gold {
+      border-color: rgba(255, 176, 0, 0.32);
+      background: rgba(255, 176, 0, 0.06);
+    }
+    .callout-box.gold .label { color: #FFB000; }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .spec-table th,
+    .spec-table td {
+      text-align: left;
+      padding: 0.72rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .spec-table th {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: rgba(255,255,255,0.02);
+    }
+    .spec-table tr:last-child td { border-bottom: none; }
+    .spec-table td:first-child {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .spec-table td { color: var(--muted); }
+
+    .manual-bottom-cta {
+      padding: 3.25rem 0 4rem;
+      text-align: center;
+    }
+    .manual-bottom-cta h2 {
+      font-size: clamp(1.5rem, 3.6vw, 2.3rem);
+      margin: 0 0 0.6rem;
+    }
+    .manual-bottom-cta p {
+      color: var(--muted);
+      margin: 0 auto 1.4rem;
+      max-width: 520px;
+    }
+    .manual-bottom-cta .manual-cta-row {
+      justify-content: center;
+      margin-bottom: 0;
+    }
+    @media (max-width: 640px) {
+      .manual-hero { padding: 3.25rem 0 2rem; }
+      .manual-section { padding: 2.2rem 0; }
+      .spec-table th, .spec-table td { padding: 0.58rem 0.65rem; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="./" class="brand-mark" aria-label="Pew Pew Space Shoot Shoot Home">
+        <span class="brand-dot-matrix" aria-hidden="true">
+          <span></span><span class="lit"></span><span></span>
+          <span class="lit"></span><span class="red"></span><span class="lit"></span>
+          <span class="lit"></span><span></span><span class="lit"></span>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">PEW PEW</span>
+          <span class="brand-studio">AP-01 MANUAL</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./">Overview</a>
+        <a href="#controls">Controls</a>
+        <a href="#channels">10 LEDs</a>
+        <a href="#mechanics">Mechanics</a>
+        <a href="#soundtrack">Audio</a>
+      </nav>
+
+      <a href="./play/" class="nav-cta">Play Now →</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="manual-hero">
+      <div class="container">
+        <div class="manual-kicker">
+          <span class="pip" aria-hidden="true"></span>
+          <span>ATOMIC PHILOSOPHY · AP-01 OPERATOR'S MANUAL</span>
+        </div>
+        <h1 class="manual-title">RULES &amp; MECHANICS</h1>
+        <p class="manual-lead">
+          "Greetings. Your mission is to save the planet. No pressure." Everything you need to go from Wave 1 single-laser rookie to Level 1000+ Omega legend — on iPhone, Apple Watch, Android, or browser.
+        </p>
+
+        <div class="manual-cta-row">
+          <a href="./play/" class="manual-btn primary">▶ Launch Arcade</a>
+          <a href="./" class="manual-btn secondary">← Back to Site</a>
+        </div>
+
+        <nav class="jump-bar" aria-label="Manual Sections">
+          <a class="jump-pill" href="#controls">01 Controls</a>
+          <a class="jump-pill" href="#modes">02 Modes &amp; Difficulty</a>
+          <a class="jump-pill" href="#weapons">03 Weapons &amp; Power-Ups</a>
+          <a class="jump-pill" href="#channels">04 10 LED Overdrives</a>
+          <a class="jump-pill" href="#bosses">05 5 Boss Archetypes</a>
+          <a class="jump-pill" href="#mechanics">06 6 Signature Mechanics</a>
+          <a class="jump-pill" href="#trophies">07 Trophies &amp; Secret Mixes</a>
+          <a class="jump-pill" href="#soundtrack">08 Synth Deck &amp; Intensity</a>
+        </nav>
+      </div>
+    </section>
+
+    <!-- 01. CONTROLS -->
+    <section id="controls" class="manual-section">
+      <div class="container">
+        <div class="manual-sec-header">
+          <div>
+            <span class="manual-sec-num">01 / FLIGHT CONTROLS</span>
+            <h2 class="manual-sec-title">One-Thumb Precision Anywhere</h2>
+            <p class="manual-sec-sub">Clear every alien and asteroid before they breach Earth's hull. Auto-Pew is on by default so your thumb stays focused on weaving, grazing, and chaining colors.</p>
+          </div>
+        </div>
+
+        <div class="rule-grid">
+          <div class="rule-card">
+            <div class="rule-card-top">
+              <h3>Touch / Phone</h3>
+              <span class="rule-tag">IPHONE · ANDROID</span>
+            </div>
+            <p><strong>Drag anywhere</strong> on the OLED screen to steer your ship smoothly with 1-thumb precision. Adjust steering sensitivity in <strong>⚙ Settings</strong>.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top">
+              <h3>Desktop Keyboard</h3>
+              <span class="rule-tag">WEB EDITION</span>
+            </div>
+            <p>Steer with <span class="kbd">←</span> <span class="kbd">→</span> or <span class="kbd">A</span> <span class="kbd">D</span> (plus <span class="kbd">↑</span> <span class="kbd">↓</span>). Fire manually with <span class="kbd">Space</span> if Auto-Pew is off. Pause with <span class="kbd">P</span> / <span class="kbd">Esc</span>. Chrono Slow-Mo with <span class="kbd">C</span> / <span class="kbd">Shift</span>.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top">
+              <h3>Apple Watch</h3>
+              <span class="rule-tag">WATCHOS</span>
+            </div>
+            <p>Spin the <strong>Digital Crown</strong> or drag on the OLED screen to steer. On watchOS 11+, use the <strong>Double Tap</strong> finger pinch gesture to trigger <strong>Chrono Slow-Mo</strong> hands-free.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top">
+              <h3>In-Game Thumb Buttons</h3>
+              <span class="rule-tag">HUD</span>
+            </div>
+            <p><strong>⏱ CHRONO</strong> (bottom-left) triggers 2.2s bullet-time. <strong>❚❚ PAUSE</strong> (bottom-right) freezes the wave so you can tweak Settings, Restart, or catch your breath. <strong>AUTO-PEW: ON</strong> toggles automatic firing.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. MODES & DIFFICULTY -->
+    <section id="modes" class="manual-section">
+      <div class="container">
+        <div class="manual-sec-header">
+          <div>
+            <span class="manual-sec-num">02 / DIFFICULTY &amp; RUN MODES</span>
+            <h2 class="manual-sec-title">Pick Your Poison</h2>
+            <p class="manual-sec-sub">Three difficulty settings scale enemy speed, firing cadence, boss armor, and score multiplier. Four run modes let you chase endless prestige or 60-second sprints.</p>
+          </div>
+        </div>
+
+        <div class="rule-grid">
+          <div class="rule-card">
+            <div class="rule-card-top">
+              <h3><span class="led-dot" style="background:#39FF14;"></span> SOBER</h3>
+              <span class="rule-tag">1.0× SCORE · 3 HEARTS</span>
+            </div>
+            <p>Classic balanced arcade tuning. Smooth ramp from Wave 1 through endless prestige — ideal for learning boss tells and building huge color chains.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top">
+              <h3><span class="led-dot" style="background:#FFB000;"></span> TIPSY</h3>
+              <span class="rule-tag">1.5× SCORE · 3 HEARTS</span>
+            </div>
+            <p>Faster alien marches, tighter boss patterns, and <strong>1.5× points</strong> on every kill and milestone. Things get spicy fast.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top">
+              <h3><span class="led-dot" style="background:#E51923;"></span> BLACKOUT</h3>
+              <span class="rule-tag">2.5× SCORE · 2 HEARTS</span>
+            </div>
+            <p>Only <strong>2 Hearts</strong>, maximum enemy bullet speed, armored bosses, and massive <strong>2.5× score</strong> payouts. Zero mercy.</p>
+          </div>
+        </div>
+
+        <table class="spec-table" aria-label="Game Run Modes">
+          <thead>
+            <tr>
+              <th>Run Mode</th>
+              <th>How It Works</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>ENDLESS</td>
+              <td>Infinite waves with Sector Bosses every 5 levels, Run Mod Drafts (Lv 5, 15, 25…), and unique Space Drinks / Space Units every 10 levels forever.</td>
+            </tr>
+            <tr>
+              <td>DAILY SEED</td>
+              <td>One shared deterministic sky per calendar day. Same alien waves, drops, and bosses for every player on Earth.</td>
+            </tr>
+            <tr>
+              <td>60S BLITZ</td>
+              <td>60-second coffee-break sprint with <strong>2× Star Dust</strong> payouts for unlocking Pocket Hardware Displays and Ship Chassis faster.</td>
+            </tr>
+            <tr>
+              <td>DARE CODE</td>
+              <td>Share a 4-character seed link (like <strong>PEW-7K2M</strong>) from your Mission Receipt so friends replay your exact run.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 03. WEAPONS & POWER-UPS -->
+    <section id="weapons" class="manual-section">
+      <div class="container">
+        <div class="manual-sec-header">
+          <div>
+            <span class="manual-sec-num">03 / WEAPON TIERS &amp; DROPS</span>
+            <h2 class="manual-sec-title">Persistent Blasters &amp; Ultra-Rare Drops</h2>
+            <p class="manual-sec-sub">Your base cannon never expires on a hidden timer — upgrades persist across waves and stack directly with all 10 LED Overdrives.</p>
+          </div>
+        </div>
+
+        <div class="rule-grid">
+          <div class="rule-card">
+            <div class="rule-card-top">
+              <h3>Persistent Weapon Tiers</h3>
+              <span class="rule-tag">NO TIMER RESET</span>
+            </div>
+            <p>Collect white twin capsules to upgrade permanently: <strong>SINGLE → TWIN PEW → TRIPLE</strong>. Picking up another capsule at Tier 3 triggers <strong>6s OVERCLOCK (+100)</strong>. Your tier only steps down by 1 if you take an <strong>unshielded hull hit</strong>.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top">
+              <h3>OLED Shield &amp; +1 Heart</h3>
+              <span class="rule-tag">DEFENSE</span>
+            </div>
+            <p><strong>Cyan Shield</strong> absorbs 1 hit and protects both your Hearts and your current Weapon Tier. <strong>Red Heart</strong> restores 1 lost life (or awards +50 if full).</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top">
+              <h3><span class="led-dot" style="background:#FF5E1A;"></span> PEW PEW! Super Overcharge</h3>
+              <span class="rule-tag">ULTRA-RARE</span>
+            </div>
+            <p>Flashes <strong>PEW PEW!</strong> across the screen, grants a free Shield + Weapon Tier + Overclock, clears all enemy bullets, and fires your highest unlocked LED Overdrive with bonus duration.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top">
+              <h3><span class="led-dot" style="background:#E040FB;"></span> PEW PEW! Cosmic Nova</h3>
+              <span class="rule-tag">ULTRA-RARE</span>
+            </div>
+            <p>Vaporizes every enemy bullet on screen, grants a Shield, blasts every invader for 3 damage, shatters small asteroids, and slams active Bosses for heavy burst damage.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. 10 LED CHANNELS & OVERDRIVES -->
+    <section id="channels" class="manual-section">
+      <div class="container">
+        <div class="manual-sec-header">
+          <div>
+            <span class="manual-sec-num">04 / 10 DISPLAY-P3 OLED CHANNELS</span>
+            <h2 class="manual-sec-title">3× Same Color = LED Overdrive</h2>
+            <p class="manual-sec-sub">A new enemy LED channel joins the fleet each wave through Wave 10. Destroy <strong>3 invaders of the same color in a row</strong> (2 with the Cosmo/Platinum perk) to supercharge your cannon with that channel's Overdrive weapon.</p>
+          </div>
+        </div>
+
+        <div class="rule-grid channels">
+          <div class="rule-card">
+            <div class="rule-card-top"><h3><span class="led-dot" style="background:#E51923;"></span> RED · RAPID</h3><span class="rule-tag">W1</span></div>
+            <p>Classic marchers. Overdrive triggers <strong>Hyper Fire Rate</strong> rapid twin/triple laser streams.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3><span class="led-dot" style="background:#FFB000;"></span> AMBER · PIERCE</h3><span class="rule-tag">W2</span></div>
+            <p>Armored 2-HP cruisers. Overdrive fires <strong>Piercing Rail</strong> bolts straight through entire columns.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3><span class="led-dot" style="background:#00D8FF;"></span> CYAN · SPREAD</h3><span class="rule-tag">W3</span></div>
+            <p>Sine-wave weavers. Overdrive blasts wide <strong>Triple/5-Way Fan</strong> spread volleys.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3><span class="led-dot" style="background:#39FF14;"></span> GREEN · SEEK</h3><span class="rule-tag">W4</span></div>
+            <p>Ricochet-shot invaders. Overdrive launches intelligent <strong>Homing Bolts</strong> that curve into targets.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3><span class="led-dot" style="background:#E040FB;"></span> MAGENTA · HYPER</h3><span class="rule-tag">W5</span></div>
+            <p>Teleporting phase ships. Overdrive unleashes <strong>Hyper Piercing Beams</strong> plus angled side lasers.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3><span class="led-dot" style="background:#FF5E1A;"></span> SOLAR · NOVA</h3><span class="rule-tag">W6</span></div>
+            <p>Heavy solar drones. Overdrive fires explosive <strong>Splash Nova</strong> shells that blast nearby aliens.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3><span class="led-dot" style="background:#2EE6A6;"></span> MINT · FREEZE</h3><span class="rule-tag">W7</span></div>
+            <p>Cryo interceptors. Overdrive slows <strong>all enemies, bosses &amp; enemy bullets</strong> while firing fast cryo bolts.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3><span class="led-dot" style="background:#7C5CFF;"></span> INDIGO · WAVE</h3><span class="rule-tag">W8</span></div>
+            <p>Warp strikers. Overdrive sweeps wide <strong>Plasma Wave</strong> beams across multiple lanes at once.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3><span class="led-dot" style="background:#EEFF00;"></span> VOLT · CHAIN</h3><span class="rule-tag">W9</span></div>
+            <p>Volt sprinters. Overdrive shoots lightning bolts that <strong>arc to adjacent invaders</strong> on impact.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3><span class="led-dot" style="background:#FF2E88;"></span> ROSE · PRISM</h3><span class="rule-tag">W10</span></div>
+            <p>Apex elite ships. Overdrive unleashes a <strong>5-Way Prismatic Barrage</strong> across the whole sky.</p>
+          </div>
+        </div>
+
+        <div class="callout-box">
+          <span class="label">PRO TIP · SMART COLOR CHAINS</span>
+          Stray asteroids <strong>never break</strong> an active invader color chain — and your Overdrive countdown <strong>pauses during wave banners</strong> so you never lose special weapon seconds between levels.
+        </div>
+      </div>
+    </section>
+
+    <!-- 05. 5 BOSS ARCHETYPES -->
+    <section id="bosses" class="manual-section">
+      <div class="container">
+        <div class="manual-sec-header">
+          <div>
+            <span class="manual-sec-num">05 / SECTOR BOSSES (EVERY 5 WAVES)</span>
+            <h2 class="manual-sec-title">5 Distinct Boss Archetypes</h2>
+            <p class="manual-sec-sub">Every 5th wave deploys a unique Sector Boss. At <strong>50% HP</strong>, every boss enters <strong>Phase 2 Enrage</strong> with faster movement and upgraded attack patterns. Defeating any boss awards +250 points, +1 Life (if damaged), and a Trophy or Run Mod Draft.</p>
+          </div>
+        </div>
+
+        <div class="rule-grid">
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>DREADNOUGHT</h3><span class="rule-tag">W5 · W30 · …</span></div>
+            <p>Heavy sweeping battleship escorted by armored cruisers. Fires broadside spreads and tight aimed bursts in Phase 2.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>PRISM SERPENT</h3><span class="rule-tag">W10 · W35 · …</span></div>
+            <p>Fast undulating hull that weaves vertically and <strong>blinks across the screen</strong> in Phase 2 while firing ricochet fans.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>HIVE CARRIER</h3><span class="rule-tag">W15 · W40 · …</span></div>
+            <p>Slow armored mothership that periodically <strong>summons fresh escort drones</strong> onto the field (doubles up in Phase 2).</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>SOLAR REACTOR</h3><span class="rule-tag">W20 · W45 · …</span></div>
+            <p>Locks in place to charge a <strong>telegraphed vertical Core Beam</strong> — slide out of the dashed warning lane before it fires!</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>APEX MONOLITH</h3><span class="rule-tag">W25 · W50 · …</span></div>
+            <p>Rapidly cycles all 10 LED channels, combines spiral curtains with a <strong>Phase 2 Core Beam</strong>, and tests every reflex you have.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06. 6 SIGNATURE MECHANICS -->
+    <section id="mechanics" class="manual-section">
+      <div class="container">
+        <div class="manual-sec-header">
+          <div>
+            <span class="manual-sec-num">06 / SIGNATURE DIFFERENTIATORS</span>
+            <h2 class="manual-sec-title">6 Mechanics That Set Pew Pew Apart</h2>
+            <p class="manual-sec-sub">Built to reward bold piloting, rhythm, and clever run builds — not just holding down fire.</p>
+          </div>
+        </div>
+
+        <div class="rule-grid two">
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>1. Mid-Run 2-Card Mod Draft</h3><span class="rule-tag">LV 5, 15, 25…</span></div>
+            <p>Clear a non-trophy boss to pick <strong>1 of 2 permanent run-only upgrades</strong>: <strong>Ricochet Rails</strong> (wall-bouncing shots), <strong>Graze Magnet</strong> (2× graze charge + power-up pull), <strong>Chain Lightning</strong> (every 6th volley arcs), <strong>Revenge Pulse</strong> (taking a hit vaporizes all enemy bullets), <strong>Tungsten Core</strong> (+1 vs armored &amp; bosses), or <strong>Chrono Reserve</strong> (-40% Slow-Mo cooldown).</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>2. Atomic Bullet Graze</h3><span class="rule-tag">+25 GRAZE</span></div>
+            <p>Skim close past enemy lasers without getting hit to trigger <strong>+25 GRAZE</strong> sparks, a synth tick, and bonus Overdrive charge (every 4 grazes adds a color-chain pip, or extends your active Overdrive timer!).</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>3. Hackable Alien Wingmen</h3><span class="rule-tag">EVERY 3RD WAVE</span></div>
+            <p>Watch for a white <strong>Rogue Drone</strong> with a dashed capture ring (your Auto-Pew won't destroy it!). Hover inside the ring for ~0.85s to hack it — it locks beside your wing, fires channel-colored lasers, and <strong>sacrifices itself to block 1 lethal hit</strong>.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>4. Dynamic Earth Approval %</h3><span class="rule-tag">LIVE POLLS</span></div>
+            <p>Earth watches your every move. Keep approval at <strong>≥ 95%</strong> and Congress air-drops a free <strong>Budget Supply Pod</strong>. Drop to <strong>≤ 45%</strong> and Earth panics, counting down 10 seconds to drop an <strong>Emergency Nova Blast</strong>.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>5. Synth Beat-Drop Synesthesia</h3><span class="rule-tag">ON BEAT 2X!</span></div>
+            <p>Every 4th musical beat flashes the OLED bezel on the bass drop. Scoring a kill inside that beat window awards <strong>ON BEAT 2X!</strong> double points, a harmonic chord swell, and bonus Star Dust.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>6. Chrono Slow-Mo</h3><span class="rule-tag">⏱ / DOUBLE TAP</span></div>
+            <p>Tap <strong>⏱ CHRONO</strong> (or <span class="kbd">C</span> / <span class="kbd">Shift</span> / Apple Watch Double Tap) to drop all enemy threats to <strong>0.35× bullet-time for 2.2 seconds</strong> while your ship keeps full speed. 14s cooldown (8.4s with Chrono Reserve).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07. TROPHIES, HANGAR & SECRET MIXES -->
+    <section id="trophies" class="manual-section">
+      <div class="container">
+        <div class="manual-sec-header">
+          <div>
+            <span class="manual-sec-num">07 / ENDLESS REWARDS &amp; HANGAR</span>
+            <h2 class="manual-sec-title">Space Drinks, Space Units &amp; 12 Secret Mixes</h2>
+            <p class="manual-sec-sub">Clear every 10th wave to earn a collectible trophy, +500 points, full hearts, and dry-humor encouragement. Switch freely between <strong>Space Drinks</strong> and <strong>Space Units</strong> (Periodic Table &amp; exotic elements) anytime in Settings or the Hangar.</p>
+          </div>
+        </div>
+
+        <div class="rule-grid">
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>Levels 10 → 100</h3><span class="rule-tag">10 UNIQUE TROPHIES</span></div>
+            <p>Unlock all 10 signature pours (<strong>Space Margarita</strong> through <strong>Supernova Royal</strong>) or elements (<strong>Space Silver</strong> through <strong>Unobtainium</strong>). Every trophy grants a real passive perk when equipped in the Hangar.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>Levels 110 → Infinity</h3><span class="rule-tag">UNIQUE PRESTIGE</span></div>
+            <p>After Level 100, milestones keep evolving into unique higher tiers: <strong>SUPER MARGARITA</strong> (Lv 110), <strong>COSMIC</strong> (210+), <strong>HYPER</strong> (310+), <strong>QUANTUM</strong> (410+), <strong>ATOMIC</strong> (510+), and <strong>OMEGA I, II, III…</strong> forever.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>2-Slot Fusion Mixer</h3><span class="rule-tag">12 SECRET MIXES</span></div>
+            <p>Open <strong>BAR / VAULT</strong> and tap <strong>two</strong> unlocked trophies to combine their perks — certain pairings unlock 12 secret recipes like <strong>Space Carajillo</strong>, <strong>Atomic Tiki</strong>, or <strong>Electrum Alloy</strong>.</p>
+          </div>
+
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>Star Dust, Skins &amp; Bar Tab PNG</h3><span class="rule-tag">HANGAR</span></div>
+            <p>Spend Star Dust earned from kills, Blitz runs, and bosses to unlock 4 Pocket Hardware Displays (<strong>Midnight OLED, 1982 Amber CRT, Dot-Matrix LCD, Stark Glyph</strong>) and new Ship Chassis. Export a shareable <strong>720×1120 pixel Bar Tab PNG</strong> after any run.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08. SOUNDTRACK & MUSIC INTENSITY -->
+    <section id="soundtrack" class="manual-section">
+      <div class="container">
+        <div class="manual-sec-header">
+          <div>
+            <span class="manual-sec-num">08 / POCKET SYNTHESIZER DECK</span>
+            <h2 class="manual-sec-title">3 Live Genres &amp; Music Intensity Modes</h2>
+            <p class="manual-sec-sub">Zero pre-recorded MP3s — every bassline, hi-hat, arpeggio, and laser is synthesized live in real time. Tap <strong>▶ LISTEN TO SOUNDTRACK</strong> to audition anytime.</p>
+          </div>
+        </div>
+
+        <div class="rule-grid">
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>TRON GRID</h3><span class="rule-tag">124 BPM · C MINOR</span></div>
+            <p>Dark Daft Punk-inspired analog sawtooth bass, arena synth delay, and four-on-the-floor pulse.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>OUTRUN 84</h3><span class="rule-tag">116 BPM · A MINOR</span></div>
+            <p>Warm retro synthwave driving pulse, lush neon pads, and nostalgic arcade lead arpeggios.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-card-top"><h3>ACID 303</h3><span class="rule-tag">134 BPM · F MINOR</span></div>
+            <p>High-resonance squelchy 303 acid basslines built for Tipsy and Blackout high-speed runs.</p>
+          </div>
+        </div>
+
+        <table class="spec-table" aria-label="Music Intensity Buttons Explained">
+          <thead>
+            <tr>
+              <th>Intensity Button</th>
+              <th>What It Does</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>AUTO</td>
+              <td><strong>Follows the action automatically:</strong> chill ambient on Title, Wave Groove in combat, ramps up during Overdrive, and shifts into the heavy Boss theme on Boss waves.</td>
+            </tr>
+            <tr>
+              <td>GRID</td>
+              <td>Locks the soundtrack to the standard driving wave groove (base BPM).</td>
+            </tr>
+            <tr>
+              <td>DRIVE</td>
+              <td>Locks the soundtrack to the high-energy Overdrive octave arpeggio (+4 BPM).</td>
+            </tr>
+            <tr>
+              <td>BOSS</td>
+              <td>Locks the soundtrack to the heavy distorted Sector Boss theme (+8 BPM).</td>
+            </tr>
+            <tr>
+              <td>BAR</td>
+              <td>Locks the soundtrack to the chill Space Bar / Element Vault lounge synth.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout-box gold">
+          <span class="label">SECTOR EVENTS (EVERY 3RD NON-BOSS WAVE)</span>
+          Keep an eye out for random Cosmic Sector Events: <strong>BLACKOUT</strong> (spotlight halo around your ship while lasers glow through the dark), <strong>ASTEROID BELT</strong> (dense falling debris field), and <strong>PRISM SURGE</strong> (high-tempo multi-channel rainbow formations).
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM CTA -->
+    <section class="manual-bottom-cta">
+      <div class="container">
+        <h2>Briefing Complete. Go Save Earth.</h2>
+        <p>Zero ads. Zero tracking. Works offline on iPhone, Apple Watch, Android, and desktop.</p>
+        <div class="manual-cta-row">
+          <a href="./play/" class="manual-btn primary">▶ Play Pew Pew Space Shoot Shoot</a>
+          <a href="./" class="manual-btn secondary">← Back to Main Site</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>ATOMIC PHILOSOPHY LLC</strong> · Unit 01 — Pew Pew Space Shoot Shoot
+      </div>
+      <div class="footer-links">
+        <a href="./">Overview</a>
+        <a href="./play/">Play Now</a>
+        <a href="./privacy.html">Privacy</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

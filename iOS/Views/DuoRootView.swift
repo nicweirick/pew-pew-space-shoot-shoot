@@ -24,6 +24,7 @@ public struct DuoRootView: View {
     @State private var showSpaceBarSheet: Bool = false
     @State private var showSettingsSheet: Bool = false
     @State private var showReceiptSheet: Bool = false
+    @State private var showRulesSheet: Bool = false
 
     public init() {
         let persistence = PersistenceStore()
@@ -50,6 +51,9 @@ public struct DuoRootView: View {
         }
         .sheet(isPresented: $showSettingsSheet) {
             SettingsSheetView(settings: settings, store: store)
+        }
+        .sheet(isPresented: $showRulesSheet) {
+            RulesGuideSheetView()
         }
         .sheet(isPresented: $showReceiptSheet) {
             if let receipt = engine.lastReceipt {
@@ -359,6 +363,19 @@ public struct DuoRootView: View {
                 .buttonStyle(.plain)
 
                 Button {
+                    showRulesSheet = true
+                } label: {
+                    Text("? RULES & MECHANICS")
+                        .font(.system(size: 13, weight: .bold, design: .monospaced))
+                        .foregroundStyle(LEDChannel.cyan.color)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Capsule().fill(LEDChannel.cyan.color.opacity(0.12)))
+                        .overlay(Capsule().strokeBorder(LEDChannel.cyan.color.opacity(0.4), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+
+                Button {
                     engine.startGame(mode: engine.runMode, dareCode: engine.runMode == .dare ? engine.activeDareCode : nil)
                 } label: {
                     Text("RESTART RUN")
@@ -597,6 +614,10 @@ public struct DuoRootView: View {
         HStack {
             compactPill(settings.autoFire ? "AUTO" : "TAP", active: settings.autoFire) {
                 settings.autoFire.toggle()
+            }
+            compactPill("? RULES", active: true) {
+                if engine.mode == .playing { engine.mode = .paused }
+                showRulesSheet = true
             }
             Spacer()
             HStack(spacing: 5) {
