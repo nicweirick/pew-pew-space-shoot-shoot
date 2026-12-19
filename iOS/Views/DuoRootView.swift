@@ -22,6 +22,7 @@ public struct DuoRootView: View {
     @State private var watchSync: WatchSyncManager
 
     @State private var showSpaceBarSheet: Bool = false
+    @State private var showPeriodicTableSheet: Bool = false
     @State private var showSettingsSheet: Bool = false
     @State private var showReceiptSheet: Bool = false
     @State private var showRulesSheet: Bool = false
@@ -45,8 +46,20 @@ public struct DuoRootView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showSpaceBarSheet) {
-            SpaceBarSheetView(store: store, settings: settings) { dareCode in
-                engine.startGame(mode: .dare, dareCode: dareCode)
+            SpaceBarSheetView(
+                store: store,
+                settings: settings,
+                onStartDare: { dareCode in
+                    engine.startGame(mode: .dare, dareCode: dareCode)
+                },
+                onReplayLevel: { wave in
+                    engine.startGame(mode: .endless, startingWave: wave)
+                }
+            )
+        }
+        .sheet(isPresented: $showPeriodicTableSheet) {
+            PeriodicRewardTableView(store: store, settings: settings) { wave in
+                engine.startGame(mode: .endless, startingWave: wave)
             }
         }
         .sheet(isPresented: $showSettingsSheet) {
@@ -614,6 +627,10 @@ public struct DuoRootView: View {
         HStack {
             compactPill(settings.autoFire ? "AUTO" : "TAP", active: settings.autoFire) {
                 settings.autoFire.toggle()
+            }
+            compactPill("⊞ TABLE", active: true) {
+                if engine.mode == .playing { engine.mode = .paused }
+                showPeriodicTableSheet = true
             }
             compactPill("? RULES", active: true) {
                 if engine.mode == .playing { engine.mode = .paused }

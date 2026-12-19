@@ -521,6 +521,49 @@ public struct SpaceCocktail: Identifiable, Hashable, Sendable {
         return spaceUnit.badge
     }
 
+    private static let drinkPeriodicSymbols: [Int: String] = [
+        10: "Mg", 20: "Gr", 30: "Ch", 40: "Mn", 50: "Cs",
+        60: "Of", 70: "Ng", 80: "Mt", 90: "Em", 100: "Sn",
+        110: "Mj", 120: "Dq", 130: "Pl", 140: "Ws", 150: "Mm",
+        160: "Gt", 170: "Mc", 180: "Bs", 190: "Pc", 200: "Lr",
+        1000: "Oa",
+    ]
+
+    /// Returns the Periodic Table cell symbol and table number (atomic number in Space Units, #1–#100 in Space Drinks).
+    public static func periodicSymbol(forWave wave: Int, system: TrophySystem) -> (symbol: String, number: String) {
+        let eff = effectiveCatalogWave(forWave: wave)
+        let slot = milestoneIndex(forWave: eff)
+        let drink = forCompletedWave(eff)
+        if system == .elements {
+            if let badge = drink.tieredBadge(forWave: eff, system: .elements) {
+                let parts = badge.split(separator: "·").map { $0.trimmingCharacters(in: .whitespaces) }
+                if parts.count >= 2 {
+                    return (parts[0], parts[1])
+                }
+            }
+            return (drink.spaceUnit.symbol, drink.spaceUnit.atomicNumber)
+        }
+        if let preset = drinkPeriodicSymbols[eff] {
+            return (preset, "\(slot)")
+        }
+        let rawName = drink.tieredDisplayName(forWave: eff, system: .drinks)
+        let stripped = strippingLeadingSpace(rawName)
+        let ignored: Set<String> = ["AND", "THE", "DE", "A"]
+        let words = stripped.split(separator: " ").map(String.init).filter { !$0.isEmpty && !ignored.contains($0) }
+        let sym: String
+        if words.count >= 2, let a = words[0].first, let b = words[1].first {
+            sym = "\(String(a).uppercased())\(String(b).lowercased())"
+        } else if let first = words.first {
+            let chars = Array(first)
+            let a = chars.first.map { String($0).uppercased() } ?? "D"
+            let b = chars.count > 1 ? String(chars[1]).lowercased() : "x"
+            sym = a + b
+        } else {
+            sym = "Dr"
+        }
+        return (sym, "\(slot)")
+    }
+
     /// Deadpan dry-humor encouragement shown on the LV 10–100 milestone celebration screen.
     public var drinkEncouragement: String {
         switch id {

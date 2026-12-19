@@ -97,6 +97,98 @@
       box-shadow: 0 0 8px rgba(229, 25, 35, 0.45);
       cursor: pointer;
     }
+    .ptable-scroll {
+      overflow-x: auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.22) transparent;
+    }
+    .ptable-grid {
+      display: grid;
+      grid-template-columns: 30px repeat(10, minmax(56px, 1fr));
+      gap: 5px;
+      min-width: 635px;
+      align-items: stretch;
+    }
+    .ptable-earned-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+      gap: 6px;
+    }
+    .ptable-group-hdr {
+      text-align: center;
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      color: rgba(245,245,245,0.42);
+      padding: 2px 0 3px;
+      user-select: none;
+    }
+    .ptable-period-lbl {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5px;
+      line-height: 1.15;
+      color: rgba(245,245,245,0.38);
+      user-select: none;
+    }
+    .ptable-cell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 62px;
+      padding: 4px 5px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.025);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+    .ptable-cell:hover {
+      transform: translateY(-1px);
+    }
+    .ptable-cell:active {
+      transform: scale(0.96);
+    }
+    .ptable-cell.locked {
+      border-style: dashed;
+      border-color: rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.015);
+    }
+    .ptable-cell.selected {
+      box-shadow: 0 0 0 2px #FFFFFF, 0 0 14px var(--cell-glow, rgba(255,255,255,0.35));
+      z-index: 2;
+    }
+    .ptable-cell-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      font-size: 8px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .ptable-cell-sym {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      text-align: center;
+      margin: 2px 0;
+    }
+    .ptable-cell-name {
+      font-size: 7.5px;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
@@ -417,6 +509,18 @@
           </div>
         </div>
 
+        <button
+          id="btn-hangar-table"
+          type="button"
+          class="control-pill w-full px-3 py-2.5 rounded-2xl border border-[#39FF14]/45 bg-[#39FF14]/10 text-left flex items-center justify-between gap-2 cursor-pointer"
+        >
+          <div class="min-w-0">
+            <div class="text-xs font-semibold tracking-[0.12em] uppercase text-[#39FF14]">⊞ PERIODIC REWARD TABLE</div>
+            <div class="text-[10px] text-white/65 truncate">Inspect all 100 rewards (Lv 10–1000) &amp; replay levels</div>
+          </div>
+          <span id="hangar-table-count" class="text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-full bg-[#39FF14]/20 text-[#39FF14] shrink-0">0/100</span>
+        </button>
+
         <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-white/[0.04] border border-white/10">
           <div class="min-w-0">
             <div id="hangar-pre-label" class="text-xs text-white/50">PRE-FLIGHT DRINK</div>
@@ -536,6 +640,14 @@
           >
             60S BLITZ
           </button>
+          <button
+            id="btn-table"
+            type="button"
+            class="control-pill px-2 py-1 rounded-full text-xs font-mono border border-[#39FF14]/55 bg-[var(--card)] text-[#39FF14] hover:border-[#39FF14] cursor-pointer tabular-nums"
+            title="Open Periodic Table of 100 Rewards & Replay Levels (T)"
+          >
+            ⊞ TABLE
+          </button>
           <a
             id="btn-rules"
             href="../guide.html"
@@ -575,7 +687,7 @@
         <div class="flex items-center gap-1 flex-1">
           <button type="button" data-difficulty="sober" class="diff-footer-btn control-pill flex-1 py-1 rounded-full text-[11px] font-mono font-semibold border border-[var(--foreground)] text-[var(--foreground)] cursor-pointer" title="Classic balanced tuning (1.0× score)">SOBER</button>
           <button type="button" data-difficulty="tipsy" class="diff-footer-btn control-pill flex-1 py-1 rounded-full text-[11px] font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer" title="Faster waves & smarter bosses (1.5× score)">TIPSY</button>
-          <button type="button" data-difficulty="blackout" class="diff-footer-btn control-pill flex-1 py-1 rounded-full text-[11px] font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer" title="2 Hearts · Max speed chaos (2.5× score)">BLACKOUT</button>
+          <button type="button" data-difficulty="blackout" class="diff-footer-btn control-pill flex-1 py-1 rounded-full text-[11px] font-mono border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer" title="2 Hearts · Max speed chaos (3.0× score)">BLACKOUT</button>
         </div>
       </div>
 
@@ -618,6 +730,96 @@
     </footer>
   </main>
 
+  <!-- Full-Screen Periodic Table of 100 Rewards (Lv 10–1000) + Inspector & Direct Level Replay -->
+  <div
+    id="table-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Periodic Table of Rewards"
+    class="hidden fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5 font-mono text-[#F5F5F5]"
+  >
+    <div class="w-full max-w-[780px] max-h-[94vh] rounded-[28px] bg-[#0D0D0F] border border-white/15 shadow-2xl p-3.5 sm:p-5 flex flex-col gap-3 overflow-hidden">
+      <!-- Header -->
+      <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="table-led-pip" class="led-pip shrink-0" style="background:#39FF14; box-shadow:0 0 8px #39FF14;"></span>
+          <div class="min-w-0">
+            <h2 id="table-title" class="text-xs sm:text-sm font-bold tracking-[0.14em] uppercase truncate text-[#F5F5F5]">PERIODIC TABLE OF DRINKS</h2>
+            <p id="table-subtitle" class="text-[10px] text-white/50 tabular-nums">0 / 100 EARNED · TAP ANY CELL TO INSPECT OR REPLAY</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            id="btn-table-trophy"
+            type="button"
+            class="control-pill px-2.5 py-1 rounded-full text-[11px] font-mono border cursor-pointer"
+            title="Switch between Space Drinks and Space Units"
+          >
+            DRINKS
+          </button>
+          <button
+            id="btn-table-close"
+            type="button"
+            class="control-pill px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#F5F5F5] text-[#111111] cursor-pointer"
+          >
+            DONE
+          </button>
+        </div>
+      </div>
+
+      <!-- Selected Reward Inspector Card -->
+      <div id="table-inspector" class="rounded-2xl bg-white/[0.04] border border-white/12 p-3 flex flex-col gap-2.5 shrink-0">
+        <div class="flex items-start gap-3">
+          <div class="w-[74px] h-[74px] rounded-2xl bg-[#070708] border border-white/12 flex items-center justify-center shrink-0">
+            <canvas id="table-inspector-canvas" width="74" height="74" class="w-[74px] h-[74px] block"></canvas>
+          </div>
+          <div class="min-w-0 flex-1 flex flex-col gap-1">
+            <div class="flex items-center flex-wrap gap-1.5">
+              <span id="insp-level-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-white/10 text-white tabular-nums">LEVEL 10</span>
+              <span id="insp-slot-pill" class="px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase bg-white/[0.06] text-white/70 tabular-nums">#1 / 100</span>
+              <span id="insp-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-white/[0.06] text-white/50">LOCKED</span>
+            </div>
+            <div class="flex items-baseline gap-2 min-w-0">
+              <h3 id="insp-name" class="text-sm sm:text-base font-bold tracking-wider uppercase truncate text-white">SPACE MARGARITA</h3>
+              <span id="insp-symbol" class="text-[11px] font-bold text-white/55 shrink-0">Mg</span>
+            </div>
+            <div id="insp-tagline" class="text-[10px] tracking-[0.12em] uppercase text-white/55 truncate">SALTED NEBULA RIM</div>
+            <p id="insp-desc" class="text-[11px] leading-relaxed text-white/85 mt-0.5">Clear Level 10 to unlock this reward and enable direct level replay.</p>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-insp-prev" type="button" class="control-pill px-2.5 py-1.5 rounded-full text-[11px] border border-white/20 bg-white/[0.05] text-white/85 cursor-pointer" title="Previous reward">◀ PREV</button>
+            <button id="btn-insp-next" type="button" class="control-pill px-2.5 py-1.5 rounded-full text-[11px] border border-white/20 bg-white/[0.05] text-white/85 cursor-pointer" title="Next reward">NEXT ▶</button>
+          </div>
+          <button
+            id="btn-insp-replay"
+            type="button"
+            class="control-pill px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-[0.1em] uppercase cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            🔒 CLEAR LV 10 TO REPLAY
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Strip -->
+      <div class="flex items-center justify-between gap-1.5 flex-wrap shrink-0">
+        <div class="flex items-center gap-1 flex-wrap">
+          <button type="button" data-ptfilter="all" class="pt-filter-btn control-pill px-2.5 py-1 rounded-full text-[10px] border border-white text-white font-semibold cursor-pointer">ALL 100</button>
+          <button type="button" data-ptfilter="earned" class="pt-filter-btn control-pill px-2.5 py-1 rounded-full text-[10px] border border-white/20 text-white/60 cursor-pointer">EARNED (0)</button>
+          <button type="button" data-ptfilter="p1" class="pt-filter-btn control-pill px-2.5 py-1 rounded-full text-[10px] border border-white/20 text-white/60 cursor-pointer">LV 10–500</button>
+          <button type="button" data-ptfilter="p2" class="pt-filter-btn control-pill px-2.5 py-1 rounded-full text-[10px] border border-white/20 text-white/60 cursor-pointer">LV 510–1000</button>
+        </div>
+        <span class="text-[9.5px] text-white/40 uppercase tracking-wider hidden sm:inline">GROUPS I–X · PERIODS 1–10</span>
+      </div>
+
+      <!-- Scrollable Periodic Table Grid -->
+      <div id="table-grid-scroll" class="ptable-scroll flex-1 min-h-0 pr-0.5 pb-1">
+        <div id="table-grid-host"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       // =========================================================================
@@ -630,6 +832,7 @@
       const WHITE_DIM = 'rgba(245, 245, 245, 0.44)';
       const STORAGE_BEST = 'pew_pew_space_shoot_shoot_best_v2';
       const STORAGE_BAR = 'pew_pew_space_shoot_shoot_bar_v1';
+      const STORAGE_MILESTONES = 'pew_pew_space_shoot_shoot_milestones_v1';
 
       const CHANNEL_ORDER = ['red', 'amber', 'cyan', 'green', 'magenta', 'solar', 'mint', 'indigo', 'volt', 'rose'];
       const CHANNELS = {
@@ -964,6 +1167,29 @@
       const hangarTitleEl = document.getElementById('hangar-title');
       const hangarTrophyToggle = document.getElementById('btn-hangar-trophy');
       const btnHangarClose = document.getElementById('btn-hangar-close');
+      const btnHangarTable = document.getElementById('btn-hangar-table');
+      const hangarTableCountEl = document.getElementById('hangar-table-count');
+      const btnTable = document.getElementById('btn-table');
+      const tableModal = document.getElementById('table-modal');
+      const tableLedPip = document.getElementById('table-led-pip');
+      const tableTitleEl = document.getElementById('table-title');
+      const tableSubtitleEl = document.getElementById('table-subtitle');
+      const btnTableTrophy = document.getElementById('btn-table-trophy');
+      const btnTableClose = document.getElementById('btn-table-close');
+      const tableInspectorEl = document.getElementById('table-inspector');
+      const tableInspectorCanvas = document.getElementById('table-inspector-canvas');
+      const inspLevelPill = document.getElementById('insp-level-pill');
+      const inspSlotPill = document.getElementById('insp-slot-pill');
+      const inspStatusPill = document.getElementById('insp-status-pill');
+      const inspNameEl = document.getElementById('insp-name');
+      const inspSymbolEl = document.getElementById('insp-symbol');
+      const inspTaglineEl = document.getElementById('insp-tagline');
+      const inspDescEl = document.getElementById('insp-desc');
+      const btnInspPrev = document.getElementById('btn-insp-prev');
+      const btnInspNext = document.getElementById('btn-insp-next');
+      const btnInspReplay = document.getElementById('btn-insp-replay');
+      const tableFilterButtons = document.querySelectorAll('.pt-filter-btn');
+      const tableGridHost = document.getElementById('table-grid-host');
       const hangarPreLabelEl = document.getElementById('hangar-pre-label');
       const hangarShelfLabelEl = document.getElementById('hangar-shelf-label');
       const hangarDustEl = document.getElementById('hangar-dust');
@@ -2809,6 +3035,7 @@
       let bestScore = 0;
       let blitzBestScore = 0;
       let earnedCocktails = {};
+      let earnedMilestones = {};
       let starDust = 0;
       let equippedCocktailId = null;
       let secondaryCocktailId = null;
@@ -2817,10 +3044,32 @@
       let discoveredFusions = [];
       let dailyBestScores = {};
 
+      function migrateLegacyMilestones() {
+        COCKTAILS.forEach((drink) => {
+          const cnt = Math.max(0, Math.floor(earnedCocktails[drink.id] || 0));
+          for (let i = 0; i < Math.min(cnt, 10); i++) {
+            const w = drink.milestone + i * 100;
+            if (!(earnedMilestones[w] > 0)) {
+              earnedMilestones[w] = 1;
+            }
+          }
+        });
+      }
+
       try {
         bestScore = parseInt(localStorage.getItem(STORAGE_BEST) || '0', 10) || 0;
         const savedBar = JSON.parse(localStorage.getItem(STORAGE_BAR) || '{}');
         if (savedBar && typeof savedBar === 'object') earnedCocktails = savedBar;
+        const savedMilestones = JSON.parse(localStorage.getItem(STORAGE_MILESTONES) || '{}');
+        if (savedMilestones && typeof savedMilestones === 'object') {
+          for (const [k, v] of Object.entries(savedMilestones)) {
+            const w = parseInt(k, 10);
+            if (w >= 10 && w <= 1000 && w % 10 === 0 && typeof v === 'number' && v > 0) {
+              earnedMilestones[w] = Math.floor(v);
+            }
+          }
+        }
+        migrateLegacyMilestones();
         const meta = JSON.parse(localStorage.getItem(STORAGE_META) || '{}');
         if (meta && typeof meta === 'object') {
           if (typeof meta.starDust === 'number') starDust = Math.max(0, Math.floor(meta.starDust));
@@ -2956,7 +3205,10 @@
       }
 
       function saveBar() {
-        try { localStorage.setItem(STORAGE_BAR, JSON.stringify(earnedCocktails)); } catch (_) {}
+        try {
+          localStorage.setItem(STORAGE_BAR, JSON.stringify(earnedCocktails));
+          localStorage.setItem(STORAGE_MILESTONES, JSON.stringify(earnedMilestones));
+        } catch (_) {}
       }
 
       function isShipUnlocked(skin) {
@@ -3110,6 +3362,7 @@
         bestScore = 0;
         blitzBestScore = 0;
         earnedCocktails = {};
+        earnedMilestones = {};
         starDust = 0;
         equippedCocktailId = null;
         secondaryCocktailId = null;
@@ -3121,6 +3374,7 @@
         try {
           localStorage.removeItem(STORAGE_BEST);
           localStorage.removeItem(STORAGE_BAR);
+          localStorage.removeItem(STORAGE_MILESTONES);
           localStorage.removeItem(STORAGE_META);
         } catch (_) {}
         applyDisplayPalette();
@@ -3129,6 +3383,18 @@
 
       function getUniqueEarnedCount() {
         return COCKTAILS.filter((c) => (earnedCocktails[c.id] || 0) > 0).length;
+      }
+
+      function getMilestoneEarnedCount(wave) {
+        return Math.max(0, Math.floor(earnedMilestones[wave] || 0));
+      }
+
+      function getTotalUniqueMilestonesEarned() {
+        let total = 0;
+        for (let w = 10; w <= 1000; w += 10) {
+          if ((earnedMilestones[w] || 0) > 0) total += 1;
+        }
+        return total;
       }
 
       function getCocktailForMilestone(completedWave) {
@@ -3564,8 +3830,15 @@
         canvas.style.boxShadow = `0 20px 50px -15px rgba(0,0,0,0.48), 0 0 0 1px rgba(${ch.rgb}, 0.28) inset`;
 
         const uniqueEarned = getUniqueEarnedCount();
+        const totalMilestones = getTotalUniqueMilestonesEarned();
         const tLabels = getTrophyLabels();
         btnBar.textContent = hangarOpen ? 'BACK' : `${tLabels.compactBadge} ${uniqueEarned}/${COCKTAILS.length}`;
+        if (btnTable) {
+          btnTable.textContent = totalMilestones > 0 ? `⊞ TABLE ${totalMilestones}/100` : '⊞ TABLE';
+        }
+        if (hangarTableCountEl) {
+          hangarTableCountEl.textContent = `${totalMilestones}/100`;
+        }
 
         if (btnDaily) {
           btnDaily.textContent = `DAILY ${getShortDateLabel()}`;
@@ -3696,6 +3969,10 @@
         const disp = getTrophyDisplay(drink, null, completedWave);
         const tLabels = getTrophyLabels();
         earnedCocktails[drink.id] = (earnedCocktails[drink.id] || 0) + 1;
+        const effMilestoneWave = completedWave > 1000 ? (((completedWave - 10) % 1000) + 10) : completedWave;
+        if (effMilestoneWave >= 10 && effMilestoneWave <= 1000 && effMilestoneWave % 10 === 0) {
+          earnedMilestones[effMilestoneWave] = (earnedMilestones[effMilestoneWave] || 0) + 1;
+        }
         saveBar();
         if (!equippedCocktailId) {
           equippedCocktailId = drink.id;
@@ -3998,11 +4275,12 @@
         osc.stop(now + 0.04);
       }
 
-      function startGame(requestedMode = 'endless', dareCode = null) {
+      function startGame(requestedMode = 'endless', dareCode = null, startWave = 1) {
         const ac = ensureAudio();
         closeAllModals();
         const validModes = ['endless', 'daily', 'blitz', 'dare'];
         state.runMode = validModes.includes(requestedMode) ? requestedMode : 'endless';
+        const targetWave = Math.max(1, Math.floor(Number(startWave) || 1));
         if (state.runMode === 'dare') {
           state.activeDareCode = normalizeDareCode(dareCode);
           dailyRngFn = makeDailyRng(state.activeDareCode);
@@ -4020,8 +4298,8 @@
         state.briefingDuration = 5.0;
         state.lastBriefingBlipStep = -1;
         state.score = 0;
-        state.wave = 1;
-        state.accentKey = 'red';
+        state.wave = targetWave;
+        state.accentKey = getWaveAccentKey(targetWave);
         const diff = getDifficultyConfig();
         state.maxLives = diff.startLives;
         state.lives = state.maxLives;
@@ -4077,22 +4355,27 @@
         state.player.y = H - 66;
         state.player.targetX = W / 2;
         state.player.targetY = H - 66;
-        state.player.invuln = 0.8;
+        state.player.invuln = targetWave > 1 ? 1.25 : 0.8;
         state.player.fireCooldown = 0.1;
         state.player.weaponTier = hasPerk('maitai') ? 2 : 1;
+        if (targetWave > 1) {
+          state.player.weaponTier = Math.max(state.player.weaponTier, targetWave >= 30 ? 3 : 2);
+        }
         state.player.overclockTimer = 0;
         state.player.twinTimer = 0;
-        state.player.shieldActive = hasPerk('oldfashioned');
+        state.player.shieldActive = hasPerk('oldfashioned') || targetWave > 1;
 
         btnPause.textContent = 'PAUSE';
-        if (settings.showBriefing && state.runMode === 'endless') {
+        if (targetWave === 1 && settings.showBriefing && state.runMode === 'endless') {
           state.mode = 'briefing';
         } else {
           bgmStep = 0;
           if (ac) nextNoteTime = ac.currentTime + 0.04;
           state.mode = 'playing';
-          spawnWave(1);
-          if (state.runMode === 'daily') {
+          spawnWave(targetWave);
+          if (targetWave > 1) {
+            emitRadio('CONTROL', `REPLAY JUMP TO LEVEL ${targetWave}! BOSS INCOMING.`, state.accentKey);
+          } else if (state.runMode === 'daily') {
             emitRadio('CONTROL', `DAILY SEED ${getShortDateLabel()}. SAME SKY FOR ALL.`, 'cyan');
           } else if (state.runMode === 'blitz') {
             emitRadio('CONTROL', '60S COFFEE BLITZ! 2X STAR DUST. GO!', 'solar');
@@ -4115,22 +4398,26 @@
       }
 
       // =========================================================================
-      // MODALS: SPACE BAR & SHIP HANGAR + MISSION RECEIPT + SETTINGS
+      // MODALS: SPACE BAR & SHIP HANGAR + PERIODIC REWARD TABLE + RECEIPT + SETTINGS
       // =========================================================================
       let settingsOpen = false;
       let hangarOpen = false;
       let receiptOpen = false;
+      let tableOpen = false;
+      let selectedTableWave = 10;
+      let tableFilter = 'all'; // 'all' | 'earned' | 'p1' | 'p2'
       let resetConfirmArmed = false;
       let resetConfirmTimer = null;
 
       function anyModalOpen() {
-        return settingsOpen || hangarOpen || receiptOpen;
+        return settingsOpen || hangarOpen || receiptOpen || tableOpen;
       }
 
       function closeAllModals() {
         closeSettingsModal();
         closeHangarModal();
         closeReceiptModal();
+        closeTableModal();
       }
 
       function toggleBarView() {
@@ -4146,6 +4433,7 @@
         ensureAudio();
         closeSettingsModal();
         closeReceiptModal();
+        closeTableModal();
         if (state.mode === 'playing') {
           state.mode = 'paused';
           btnPause.textContent = 'RESUME';
@@ -4154,6 +4442,341 @@
         renderHangarModal();
         if (hangarModal) hangarModal.classList.remove('hidden');
         updateChrome();
+      }
+
+      const DRINK_PERIODIC_SYMBOLS = {
+        10: 'Mg', 20: 'Gr', 30: 'Ch', 40: 'Mn', 50: 'Cs',
+        60: 'Of', 70: 'Ng', 80: 'Mt', 90: 'Em', 100: 'Sn',
+        110: 'Mj', 120: 'Dq', 130: 'Pl', 140: 'Ws', 150: 'Mm',
+        160: 'Gt', 170: 'Mc', 180: 'Bs', 190: 'Pc', 200: 'Lr',
+        1000: 'Oa',
+      };
+
+      function getPeriodicCellMeta(wave, elMode) {
+        const drink = getCocktailForMilestone(wave);
+        const disp = getTrophyDisplay(drink, elMode ? 'elements' : 'drinks', wave);
+        const slot = Math.floor(wave / 10);
+        if (elMode) {
+          const badge = disp.badge || '';
+          const parts = badge.split('·').map((s) => s.trim());
+          return {
+            drink,
+            disp,
+            slot,
+            symbol: parts[0] || disp.shortName.slice(0, 2),
+            num: parts[1] || String(slot),
+            color: disp.color || drink.color,
+            glow: disp.glow || drink.glow,
+          };
+        }
+        let sym = DRINK_PERIODIC_SYMBOLS[wave];
+        if (!sym) {
+          const words = disp.name.replace(/^SPACE\s+/i, '').split(/\s+/).filter((w) => w && w !== 'AND' && w !== 'THE' && w !== 'DE' && w !== 'A');
+          if (words.length >= 2) {
+            sym = words[0][0].toUpperCase() + words[1][0].toLowerCase();
+          } else {
+            const w0 = words[0] || 'DR';
+            sym = w0[0].toUpperCase() + (w0[1] ? w0[1].toLowerCase() : 'x');
+          }
+        }
+        return {
+          drink,
+          disp,
+          slot,
+          symbol: sym,
+          num: String(slot),
+          color: disp.color || drink.color,
+          glow: disp.glow || drink.glow,
+        };
+      }
+
+      function drawMiniSpriteToCanvas(targetCanvas, matrix, mainColor, garnishColor, unlocked) {
+        if (!targetCanvas || !matrix || !matrix.length) return;
+        const g = targetCanvas.getContext('2d');
+        if (!g) return;
+        const size = targetCanvas.width || 74;
+        g.clearRect(0, 0, size, size);
+        const rows = matrix.length;
+        const cols = matrix[0].length;
+        const step = Math.min((size - 14) / cols, (size - 14) / rows);
+        const dotR = step * 0.42;
+        const startX = (size - cols * step) / 2;
+        const startY = (size - rows * step) / 2;
+        const palette = {
+          '1': unlocked ? '#F5F5F5' : 'rgba(245,245,245,0.22)',
+          'L': unlocked ? mainColor : 'rgba(245,245,245,0.10)',
+          'R': unlocked ? (garnishColor || '#FFFFFF') : 'rgba(245,245,245,0.14)',
+        };
+        for (const ch of ['1', 'L', 'R']) {
+          g.save();
+          g.fillStyle = palette[ch];
+          if (unlocked && ch !== '1') {
+            g.shadowColor = mainColor;
+            g.shadowBlur = 6;
+          }
+          g.beginPath();
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (matrix[r][c] === ch) {
+                const px = startX + c * step + step * 0.5;
+                const py = startY + r * step + step * 0.5;
+                g.moveTo(px + dotR, py);
+                g.arc(px, py, dotR, 0, Math.PI * 2);
+              }
+            }
+          }
+          g.fill();
+          g.restore();
+        }
+      }
+
+      function getVisibleTableWaves() {
+        const waves = [];
+        for (let w = 10; w <= 1000; w += 10) {
+          if (tableFilter === 'earned' && getMilestoneEarnedCount(w) <= 0) continue;
+          if (tableFilter === 'p1' && w > 500) continue;
+          if (tableFilter === 'p2' && w <= 500) continue;
+          waves.push(w);
+        }
+        return waves;
+      }
+
+      function renderTableInspector(wave) {
+        const elMode = isElementsMode();
+        const meta = getPeriodicCellMeta(wave, elMode);
+        const earnedCnt = getMilestoneEarnedCount(wave);
+        const unlocked = earnedCnt > 0;
+
+        if (tableInspectorEl) {
+          tableInspectorEl.style.borderColor = unlocked ? `${meta.color}66` : 'rgba(255,255,255,0.12)';
+          tableInspectorEl.style.background = unlocked
+            ? `linear-gradient(135deg, ${meta.color}14, rgba(255,255,255,0.03))`
+            : 'rgba(255,255,255,0.035)';
+        }
+        drawMiniSpriteToCanvas(tableInspectorCanvas, meta.disp.sprite, meta.color, meta.drink.garnish, unlocked);
+
+        if (inspLevelPill) {
+          inspLevelPill.textContent = `LEVEL ${wave}`;
+          inspLevelPill.style.background = unlocked ? `${meta.color}28` : 'rgba(255,255,255,0.09)';
+          inspLevelPill.style.color = unlocked ? meta.color : 'rgba(245,245,245,0.75)';
+        }
+        if (inspSlotPill) {
+          inspSlotPill.textContent = elMode ? `${meta.disp.badge} · #${meta.slot}/100` : `#${meta.slot} / 100`;
+        }
+        if (inspStatusPill) {
+          inspStatusPill.textContent = unlocked ? (earnedCnt > 1 ? `EARNED ×${earnedCnt}` : 'EARNED') : 'LOCKED';
+          inspStatusPill.style.background = unlocked ? 'rgba(57,255,20,0.16)' : 'rgba(255,255,255,0.06)';
+          inspStatusPill.style.color = unlocked ? '#39FF14' : 'rgba(245,245,245,0.45)';
+        }
+        if (inspNameEl) {
+          inspNameEl.textContent = unlocked ? meta.disp.name : `MYSTERY ${elMode ? 'UNIT' : 'DRINK'} · LV ${wave}`;
+          inspNameEl.style.color = unlocked ? meta.color : 'rgba(245,245,245,0.55)';
+        }
+        if (inspSymbolEl) {
+          inspSymbolEl.textContent = unlocked ? `${meta.symbol} (${meta.num})` : '?';
+          inspSymbolEl.style.color = unlocked ? meta.color : 'rgba(245,245,245,0.35)';
+        }
+        if (inspTaglineEl) {
+          inspTaglineEl.textContent = unlocked
+            ? `${meta.disp.tagline} · FROM LEVEL ${wave}`
+            : `SECTOR ${Math.ceil(wave / 100)} · LEVEL ${wave} BOSS MILESTONE`;
+        }
+        if (inspDescEl) {
+          inspDescEl.textContent = unlocked
+            ? meta.disp.encouragement
+            : `Clear Level ${wave} to unlock this ${elMode ? 'Space Unit' : 'Space Drink'}, reveal its full note, and enable direct level replay.`;
+        }
+        if (btnInspReplay) {
+          btnInspReplay.disabled = !unlocked;
+          if (unlocked) {
+            btnInspReplay.textContent = `▶ REPLAY LEVEL ${wave}`;
+            btnInspReplay.style.background = meta.color;
+            btnInspReplay.style.color = '#0B0B0D';
+            btnInspReplay.style.borderColor = meta.color;
+          } else {
+            btnInspReplay.textContent = `🔒 CLEAR LV ${wave} TO REPLAY`;
+            btnInspReplay.style.background = 'rgba(255,255,255,0.06)';
+            btnInspReplay.style.color = 'rgba(245,245,245,0.45)';
+            btnInspReplay.style.borderColor = 'rgba(255,255,255,0.14)';
+          }
+        }
+      }
+
+      function renderTableModal() {
+        if (!tableGridHost) return;
+        const elMode = isElementsMode();
+        const totalEarned = getTotalUniqueMilestonesEarned();
+
+        if (tableTitleEl) {
+          tableTitleEl.textContent = elMode ? 'PERIODIC TABLE OF SPACE UNITS' : 'PERIODIC TABLE OF SPACE DRINKS';
+        }
+        if (tableSubtitleEl) {
+          tableSubtitleEl.textContent = `${totalEarned} / 100 EARNED · CLICK ANY REWARD TO INSPECT OR REPLAY ITS LEVEL`;
+        }
+        if (tableLedPip) {
+          const accent = elMode ? '#00D8FF' : '#39FF14';
+          tableLedPip.style.background = accent;
+          tableLedPip.style.boxShadow = `0 0 8px ${accent}`;
+        }
+        if (btnTableTrophy) {
+          btnTableTrophy.textContent = elMode ? 'UNITS' : 'DRINKS';
+          btnTableTrophy.style.borderColor = elMode ? '#00D8FF' : '#39FF14';
+          btnTableTrophy.style.color = elMode ? '#00D8FF' : '#39FF14';
+        }
+
+        tableFilterButtons.forEach((btn) => {
+          const f = btn.getAttribute('data-ptfilter');
+          if (f === 'earned') btn.textContent = `EARNED (${totalEarned})`;
+          const active = f === tableFilter;
+          btn.style.borderColor = active ? '#FFFFFF' : 'rgba(255,255,255,0.20)';
+          btn.style.color = active ? '#FFFFFF' : 'rgba(245,245,245,0.58)';
+          btn.style.background = active ? 'rgba(255,255,255,0.12)' : 'transparent';
+        });
+
+        const visibleWaves = getVisibleTableWaves();
+        if (visibleWaves.length > 0 && !visibleWaves.includes(selectedTableWave)) {
+          selectedTableWave = visibleWaves[0];
+        }
+        renderTableInspector(selectedTableWave);
+
+        tableGridHost.innerHTML = '';
+
+        if (tableFilter === 'earned') {
+          if (visibleWaves.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'p-6 rounded-2xl border border-dashed border-white/15 text-center text-xs text-white/55';
+            empty.textContent = 'No rewards earned yet — clear Level 10 to light up your first Periodic Table cell!';
+            tableGridHost.appendChild(empty);
+            return;
+          }
+          const wrap = document.createElement('div');
+          wrap.className = 'ptable-earned-grid';
+          visibleWaves.forEach((w) => wrap.appendChild(createPeriodicCellButton(w, elMode)));
+          tableGridHost.appendChild(wrap);
+          return;
+        }
+
+        const grid = document.createElement('div');
+        grid.className = 'ptable-grid';
+
+        // Corner spacer + Roman group headers I..X
+        const corner = document.createElement('div');
+        corner.className = 'ptable-group-hdr';
+        corner.textContent = 'LV';
+        grid.appendChild(corner);
+
+        const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+        romans.forEach((r) => {
+          const hdr = document.createElement('div');
+          hdr.className = 'ptable-group-hdr';
+          hdr.textContent = r;
+          grid.appendChild(hdr);
+        });
+
+        const startPeriod = tableFilter === 'p2' ? 5 : 0;
+        const endPeriod = tableFilter === 'p1' ? 5 : 10;
+        for (let p = startPeriod; p < endPeriod; p++) {
+          const rowStartWave = p * 100 + 10;
+          const pLbl = document.createElement('div');
+          pLbl.className = 'ptable-period-lbl';
+          pLbl.innerHTML = `<span>P${p + 1}</span><span style="opacity:.65;font-size:7.5px;">${rowStartWave}</span>`;
+          grid.appendChild(pLbl);
+
+          for (let col = 0; col < 10; col++) {
+            const w = p * 100 + (col + 1) * 10;
+            grid.appendChild(createPeriodicCellButton(w, elMode));
+          }
+        }
+        tableGridHost.appendChild(grid);
+      }
+
+      function createPeriodicCellButton(wave, elMode) {
+        const meta = getPeriodicCellMeta(wave, elMode);
+        const cnt = getMilestoneEarnedCount(wave);
+        const unlocked = cnt > 0;
+        const selected = wave === selectedTableWave;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-wave', String(wave));
+        btn.className = `ptable-cell${unlocked ? '' : ' locked'}${selected ? ' selected' : ''}`;
+        btn.style.setProperty('--cell-glow', unlocked ? meta.glow : 'rgba(255,255,255,0.22)');
+        if (unlocked) {
+          btn.style.borderColor = `${meta.color}99`;
+          btn.style.background = `radial-gradient(circle at 50% 25%, ${meta.color}24, rgba(16,16,20,0.92))`;
+        }
+        btn.title = unlocked ? `LV ${wave}: ${meta.disp.name} (Click to inspect or replay)` : `LV ${wave}: Locked`;
+        btn.innerHTML = `
+          <div class="ptable-cell-top">
+            <span style="color:${unlocked ? 'rgba(245,245,245,0.78)' : 'rgba(245,245,245,0.32)'};">${wave}</span>
+            <span style="color:${unlocked ? meta.color : 'rgba(245,245,245,0.25)'};">${unlocked && cnt > 1 ? '×' + cnt : meta.num}</span>
+          </div>
+          <div class="ptable-cell-sym" style="color:${unlocked ? meta.color : 'rgba(245,245,245,0.20)'};">${unlocked ? meta.symbol : '?'}</div>
+          <div class="ptable-cell-name" style="color:${unlocked ? 'rgba(245,245,245,0.88)' : 'rgba(245,245,245,0.26)'};">${unlocked ? meta.disp.shortName : 'LOCKED'}</div>
+        `;
+        btn.addEventListener('click', () => {
+          selectedTableWave = wave;
+          renderTableInspector(wave);
+          if (tableGridHost) {
+            tableGridHost.querySelectorAll('.ptable-cell.selected').forEach((el) => el.classList.remove('selected'));
+          }
+          btn.classList.add('selected');
+        });
+        return btn;
+      }
+
+      function stepTableSelection(delta) {
+        const visible = getVisibleTableWaves();
+        if (!visible.length) return;
+        const idx = visible.indexOf(selectedTableWave);
+        const nextIdx = idx === -1 ? 0 : (idx + delta + visible.length) % visible.length;
+        selectedTableWave = visible[nextIdx];
+        renderTableInspector(selectedTableWave);
+        if (tableGridHost) {
+          tableGridHost.querySelectorAll('.ptable-cell').forEach((el) => {
+            const match = Number(el.getAttribute('data-wave')) === selectedTableWave;
+            el.classList.toggle('selected', match);
+            if (match && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          });
+        }
+      }
+
+      function openTableModal(initialWave = null) {
+        ensureAudio();
+        closeSettingsModal();
+        closeHangarModal();
+        closeReceiptModal();
+        if (state.mode === 'playing') {
+          state.mode = 'paused';
+          btnPause.textContent = 'RESUME';
+        }
+        if (initialWave && initialWave >= 10 && initialWave <= 1000 && initialWave % 10 === 0) {
+          selectedTableWave = initialWave;
+        } else {
+          // Default to highest earned milestone, or LV 10 if none earned yet
+          let highest = 10;
+          for (let w = 1000; w >= 10; w -= 10) {
+            if (getMilestoneEarnedCount(w) > 0) { highest = w; break; }
+          }
+          selectedTableWave = highest;
+        }
+        tableOpen = true;
+        renderTableModal();
+        if (tableModal) tableModal.classList.remove('hidden');
+        updateChrome();
+      }
+
+      function closeTableModal() {
+        tableOpen = false;
+        if (tableModal) tableModal.classList.add('hidden');
+        updateChrome();
+      }
+
+      function replayMilestoneLevel(wave) {
+        const w = Math.max(10, Math.min(1000, Math.floor(Number(wave) || 10)));
+        if (getMilestoneEarnedCount(w) <= 0) return;
+        closeAllModals();
+        startGame('endless', null, w);
       }
 
       function closeHangarModal() {
@@ -4166,6 +4789,7 @@
         if (!state.lastReceipt) return;
         closeSettingsModal();
         closeHangarModal();
+        closeTableModal();
         receiptOpen = true;
         renderReceiptModal(state.lastReceipt);
         if (receiptModal) receiptModal.classList.remove('hidden');
@@ -4467,6 +5091,7 @@
         ensureAudio();
         closeHangarModal();
         closeReceiptModal();
+        closeTableModal();
         if (state.mode === 'playing') {
           state.mode = 'paused';
         }
@@ -4573,6 +5198,12 @@
           if (e.key === 'Escape') {
             e.preventDefault();
             closeAllModals();
+          } else if (tableOpen && e.key === 'ArrowLeft') {
+            e.preventDefault();
+            stepTableSelection(-1);
+          } else if (tableOpen && e.key === 'ArrowRight') {
+            e.preventDefault();
+            stepTableSelection(1);
           }
           return;
         }
@@ -4605,6 +5236,7 @@
           else togglePause();
         }
         if (e.key === 'b' || e.key === 'B') toggleBarView();
+        if (e.key === 't' || e.key === 'T') openTableModal();
         if (e.key === 'm' || e.key === 'M') toggleMusic();
         if (e.key === 'n' || e.key === 'N') toggleSound();
       });
@@ -4734,6 +5366,37 @@
       if (btnSettingsClose) btnSettingsClose.addEventListener('click', closeSettingsModal);
       if (btnHangarClose) btnHangarClose.addEventListener('click', closeHangarModal);
       if (btnReceiptClose) btnReceiptClose.addEventListener('click', closeReceiptModal);
+      if (btnTable) btnTable.addEventListener('click', () => openTableModal());
+      if (btnHangarTable) btnHangarTable.addEventListener('click', () => openTableModal());
+      if (btnTableClose) btnTableClose.addEventListener('click', closeTableModal);
+      if (tableModal) {
+        tableModal.addEventListener('click', (e) => {
+          if (e.target === tableModal) closeTableModal();
+        });
+      }
+      if (btnTableTrophy) {
+        btnTableTrophy.addEventListener('click', () => {
+          settings.trophySystem = isElementsMode() ? 'drinks' : 'elements';
+          saveSettings();
+          applySettingsToUI();
+          renderTableModal();
+          updateChrome();
+        });
+      }
+      if (btnInspPrev) btnInspPrev.addEventListener('click', () => stepTableSelection(-1));
+      if (btnInspNext) btnInspNext.addEventListener('click', () => stepTableSelection(1));
+      if (btnInspReplay) {
+        btnInspReplay.addEventListener('click', () => {
+          replayMilestoneLevel(selectedTableWave);
+        });
+      }
+      tableFilterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextFilter = btn.getAttribute('data-ptfilter') || 'all';
+          tableFilter = nextFilter;
+          renderTableModal();
+        });
+      });
       if (btnDaily) {
         btnDaily.addEventListener('click', () => {
           closeAllModals();

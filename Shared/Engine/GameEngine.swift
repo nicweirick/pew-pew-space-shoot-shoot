@@ -342,7 +342,8 @@ public final class GameEngine {
     public let briefingDuration: Double = 5.0
     private var lastBriefingBlipStep: Int = -1
 
-    public func startGame(mode requestedRunMode: RunMode = .endless, dareCode: String? = nil) {
+    public func startGame(mode requestedRunMode: RunMode = .endless, dareCode: String? = nil, startingWave: Int = 1) {
+        let targetWave = max(1, startingWave)
         runMode = requestedRunMode
         switch requestedRunMode {
         case .daily:
@@ -362,8 +363,8 @@ public final class GameEngine {
         briefingTimer = 0
         lastBriefingBlipStep = -1
         score = 0
-        wave = 1
-        accentChannel = .red
+        wave = targetWave
+        accentChannel = LEDChannel.accent(forWave: targetWave)
         maxLives = difficulty.startingLives
         lives = maxLives
         shake = 0
@@ -416,24 +417,29 @@ public final class GameEngine {
         asteroidSpawnTimer = 2.0
 
         player = PlayerState()
-        player.invuln = 0.8
+        player.invuln = targetWave > 1 ? 1.25 : 0.8
         player.fireCooldown = 0.1
         player.weaponTier = store.hasPerk("maitai") ? 2 : 1
+        if targetWave > 1 {
+            player.weaponTier = max(player.weaponTier, targetWave >= 30 ? 3 : 2)
+        }
         player.overclockTimer = 0
-        player.shieldActive = store.hasPerk("oldfashioned")
+        player.shieldActive = store.hasPerk("oldfashioned") || targetWave > 1
 
-        if settings.showBriefing && requestedRunMode == .endless {
+        if targetWave == 1 && settings.showBriefing && requestedRunMode == .endless {
             mode = .briefing
         } else {
             mode = .playing
-            if requestedRunMode == .daily {
+            if targetWave > 1 {
+                emitRadio(RadioTransmission(sender: "CONTROL", text: "REPLAY JUMP TO LEVEL \(targetWave)! BOSS INCOMING.", accent: accentChannel))
+            } else if requestedRunMode == .daily {
                 emitRadio(RadioTransmission.dailyLine(dateLabel: DailySeedHelper.shortDateLabel()))
             } else if requestedRunMode == .dare {
                 emitRadio(RadioTransmission.dareLine(code: activeDareCode))
             } else if requestedRunMode == .blitz {
                 emitRadio(RadioTransmission.blitzLine())
             }
-            spawnWave(1)
+            spawnWave(targetWave)
         }
     }
 
@@ -1743,7 +1749,7 @@ public final class GameEngine {
 
     private func triggerCocktailReward(completedWave: Int) {
         let drink = SpaceCocktail.forCompletedWave(completedWave)
-        store.recordCocktail(drink)
+        store.recordCocktail(drink, completedWave: completedWave)
         runCocktailsEarned.append(drink)
         activeCocktail = drink
         cocktailClearedWave = completedWave
@@ -1761,7 +1767,7 @@ public final class GameEngine {
             prestige: SpaceCocktail.isPrestigePour(completedWave: completedWave),
             system: settings.trophySystem
         ))
-        spawnParticles(x: Self.logicalWidth / 2, y: 230, color: drink.liquidColor, count: 26, speed: 190)
+        spawnParticles(x: Self.logicalWidth / 2, y: 230, color: drink.tieredColor(forWave: completedWave), count: 26, speed: 190)
         spawnParticles(x: Self.logicalWidth / 2, y: 230, color: .white, count: 14, speed: 150)
         onEvent?(.cocktailUnlocked(drink))
     }

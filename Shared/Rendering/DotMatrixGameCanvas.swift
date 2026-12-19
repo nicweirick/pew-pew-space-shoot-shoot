@@ -1083,17 +1083,24 @@ public struct DotMatrixCocktailIcon: View {
     public let unlocked: Bool
     public var trophySystem: TrophySystem = .drinks
     public var size: CGFloat = 44
+    public var completedWave: Int = 0
 
-    public init(cocktail: SpaceCocktail, unlocked: Bool, trophySystem: TrophySystem = .drinks, size: CGFloat = 44) {
+    public init(cocktail: SpaceCocktail, unlocked: Bool, trophySystem: TrophySystem = .drinks, size: CGFloat = 44, completedWave: Int = 0) {
         self.cocktail = cocktail
         self.unlocked = unlocked
         self.trophySystem = trophySystem
         self.size = size
+        self.completedWave = completedWave
     }
 
     public var body: some View {
         Canvas { ctx, canvasSize in
-            let sprite = cocktail.displaySprite(for: trophySystem)
+            let sprite = completedWave > 0
+                ? cocktail.tieredSprite(forWave: completedWave, system: trophySystem)
+                : cocktail.displaySprite(for: trophySystem)
+            let mainColor = completedWave > 0
+                ? cocktail.tieredColor(forWave: completedWave)
+                : cocktail.liquidColor
             let rows = sprite.count
             let cols = sprite.first?.count ?? 11
             let step = min(canvasSize.width / Double(cols), canvasSize.height / Double(rows))
@@ -1112,7 +1119,7 @@ public struct DotMatrixCocktailIcon: View {
                     } else if ch == "1" {
                         color = .white
                     } else if ch == "L" {
-                        color = cocktail.liquidColor
+                        color = mainColor
                     } else {
                         color = cocktail.garnishColor
                     }

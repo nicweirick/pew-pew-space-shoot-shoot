@@ -9,6 +9,7 @@ public final class PersistenceStore {
     public private(set) var bestScore: Int = 0
     public private(set) var blitzBestScore: Int = 0
     public private(set) var earnedCocktails: [String: Int] = [:]
+    public private(set) var earnedMilestones: [Int: Int] = [:]
     public private(set) var starDust: Int = 0
     public private(set) var equippedCocktailID: String?
     public private(set) var secondaryCocktailID: String?
@@ -34,6 +35,7 @@ public final class PersistenceStore {
     private let bestScoreKey = "pew_pew_best_score_v1"
     private let blitzBestKey = "pew_pew_blitz_best_v1"
     private let cocktailsKey = "pew_pew_space_bar_v1"
+    private let milestonesKey = "pew_pew_milestones_v1"
     private let starDustKey = "pew_pew_star_dust_v1"
     private let equippedCocktailKey = "pew_pew_equipped_cocktail_v1"
     private let secondaryCocktailKey = "pew_pew_secondary_cocktail_v1"
@@ -52,6 +54,16 @@ public final class PersistenceStore {
         if let saved = defaults.dictionary(forKey: cocktailsKey) as? [String: Int] {
             self.earnedCocktails = saved
         }
+        if let savedM = defaults.dictionary(forKey: milestonesKey) as? [String: Int] {
+            var parsed: [Int: Int] = [:]
+            for (k, v) in savedM where v > 0 {
+                if let w = Int(k), w >= 10, w <= 1000, w % 10 == 0 {
+                    parsed[w] = v
+                }
+            }
+            self.earnedMilestones = parsed
+        }
+        migrateLegacyMilestones()
         self.starDust = defaults.integer(forKey: starDustKey)
         self.equippedCocktailID = defaults.string(forKey: equippedCocktailKey)
         self.secondaryCocktailID = defaults.string(forKey: secondaryCocktailKey)
@@ -68,6 +80,31 @@ public final class PersistenceStore {
             self.dailyBestScores = savedDaily
         }
         validateSelections()
+    }
+
+    private func migrateLegacyMilestones() {
+        for drink in SpaceCocktail.menu {
+            let cnt = max(0, earnedCocktails[drink.id] ?? 0)
+            for i in 0..<min(cnt, 10) {
+                let w = drink.milestone + i * 100
+                if (earnedMilestones[w] ?? 0) == 0 {
+                    earnedMilestones[w] = 1
+                }
+            }
+        }
+    }
+
+    private func persistMilestones() {
+        let strMap = Dictionary(uniqueKeysWithValues: earnedMilestones.map { (String($0.key), $0.value) })
+        defaults.set(strMap, forKey: milestonesKey)
+    }
+
+    public func milestoneCount(forWave wave: Int) -> Int {
+        max(0, earnedMilestones[wave] ?? 0)
+    }
+
+    public var totalUniqueMilestonesEarned: Int {
+        stride(from: 10, through: 1000, by: 10).filter { (earnedMilestones[$0] ?? 0) > 0 }.count
     }
 
     public var uniqueCocktailsCount: Int {
@@ -153,9 +190,15 @@ public final class PersistenceStore {
         onProgressChanged?()
     }
 
-    public func recordCocktail(_ cocktail: SpaceCocktail) {
+    public func recordCocktail(_ cocktail: SpaceCocktail, completedWave: Int? = nil) {
         earnedCocktails[cocktail.id, default: 0] += 1
         defaults.set(earnedCocktails, forKey: cocktailsKey)
+        let targetWave = completedWave ?? cocktail.milestone
+        let effWave = SpaceCocktail.effectiveCatalogWave(forWave: targetWave)
+        if effWave >= 10 && effWave <= 1000 && effWave % 10 == 0 {
+            earnedMilestones[effWave, default: 0] += 1
+            persistMilestones()
+        }
         // Auto-equip the player's very first drink so they immediately feel Trophy Perks!
         if equippedCocktailID == nil {
             equippedCocktailID = cocktail.id
@@ -227,10 +270,12 @@ public final class PersistenceStore {
     }
 
     public func syncDictionary() -> [String: Any] {
+        let milestonesPayload = Dictionary(uniqueKeysWithValues: earnedMilestones.map { (String($0.key), $0.value) })
         var dict: [String: Any] = [
             "bestScore": bestScore,
             "blitzBestScore": blitzBestScore,
             "cocktails": earnedCocktails,
+            "milestones": milestonesPayload,
             "starDust": starDust,
             "shipSkinID": selectedShipSkinID,
             "paletteID": selectedPaletteID,
@@ -278,6 +323,19 @@ public final class PersistenceStore {
                 defaults.set(earnedCocktails, forKey: cocktailsKey)
             }
         }
+        if let remoteMilestones = payload["milestones"] as? [String: Int] {
+            var milestonesChanged = false
+            for (k, count) in remoteMilestones {
+                if let w = Int(k), w >= 10, w <= 1000, w % 10 == 0, count > (earnedMilestones[w] ?? 0) {
+                    earnedMilestones[w] = count
+                    milestonesChanged = true
+                }
+            }
+            if milestonesChanged {
+                persistMilestones()
+            }
+        }
+        migrateLegacyMilestones()
         if let remoteFusions = payload["discoveredFusions"] as? [String] {
             let before = discoveredFusions.count
             discoveredFusions.formUnion(remoteFusions)
@@ -345,6 +403,7 @@ public final class PersistenceStore {
         bestScore = 0
         blitzBestScore = 0
         earnedCocktails = [:]
+        earnedMilestones = [:]
         starDust = 0
         equippedCocktailID = nil
         secondaryCocktailID = nil
@@ -355,6 +414,7 @@ public final class PersistenceStore {
         defaults.removeObject(forKey: bestScoreKey)
         defaults.removeObject(forKey: blitzBestKey)
         defaults.removeObject(forKey: cocktailsKey)
+        defaults.removeObject(forKey: milestonesKey)
         defaults.removeObject(forKey: starDustKey)
         defaults.removeObject(forKey: equippedCocktailKey)
         defaults.removeObject(forKey: secondaryCocktailKey)

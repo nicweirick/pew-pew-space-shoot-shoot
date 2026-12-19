@@ -7,13 +7,21 @@ public struct SpaceBarSheetView: View {
     public let store: PersistenceStore
     @Bindable public var settings: GameSettings
     public var onStartDare: ((String) -> Void)?
+    public var onReplayLevel: ((Int) -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var dareInput: String = ""
+    @State private var showPeriodicTable: Bool = false
 
-    public init(store: PersistenceStore, settings: GameSettings = GameSettings(), onStartDare: ((String) -> Void)? = nil) {
+    public init(
+        store: PersistenceStore,
+        settings: GameSettings = GameSettings(),
+        onStartDare: ((String) -> Void)? = nil,
+        onReplayLevel: ((Int) -> Void)? = nil
+    ) {
         self.store = store
         self.settings = settings
         self.onStartDare = onStartDare
+        self.onReplayLevel = onReplayLevel
     }
 
     private var system: TrophySystem { settings.trophySystem }
@@ -29,6 +37,40 @@ public struct SpaceBarSheetView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+
+                    // 100-Cell Periodic Reward Table Launcher (Inspect + Direct Level Replay!)
+                    Button {
+                        showPeriodicTable = true
+                    } label: {
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("⊞ PERIODIC REWARD TABLE")
+                                    .font(.system(size: 11.5, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(LEDChannel.green.color)
+                                Text("Inspect all 100 rewards (Lv 10–1000) & replay levels")
+                                    .font(.system(size: 9.5, design: .monospaced))
+                                    .foregroundStyle(.white.opacity(0.65))
+                                    .lineLimit(1)
+                            }
+                            Spacer()
+                            Text("\(store.totalUniqueMilestonesEarned)/100")
+                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .foregroundStyle(LEDChannel.green.color)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(LEDChannel.green.color.opacity(0.18)))
+                        }
+                        .padding(12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .fill(LEDChannel.green.color.opacity(0.10))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(LEDChannel.green.color.opacity(0.45), lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
 
                     // Pilot Inventory & 2-Slot Fusion Mixer Strip
                     VStack(alignment: .leading, spacing: 8) {
@@ -292,5 +334,11 @@ public struct SpaceBarSheetView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showPeriodicTable) {
+            PeriodicRewardTableView(store: store, settings: settings) { wave in
+                dismiss()
+                onReplayLevel?(wave)
+            }
+        }
     }
 }
