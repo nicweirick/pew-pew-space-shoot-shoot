@@ -1004,10 +1004,11 @@ public final class GameEngine {
         let diff = difficulty
         let chronoScale = chronoTimer > 0 ? 0.35 : 1.0
         let cryoScale = (overdriveChannel == .mint ? 0.55 : 1.0) * (store.hasPerk("negroni") ? 0.82 : 1.0) * chronoScale
-        // Smooth difficulty curve: full-grid pace ramps gently down to 0.30s floor; last stragglers still sprint to 0.16s!
         let frac = min(1.0, Double(invaders.count) / Double(max(6, waveInitialInvaderCount)))
-        let fullGridStep = max(0.30, 0.52 - Double(max(0, wave - 1)) * 0.011)
-        let stepInterval = max(0.14, fullGridStep * (0.45 + 0.55 * frac))
+        let minFullStep = diff == .blackout ? 0.16 : (diff == .tipsy ? 0.22 : 0.30)
+        let minFastStep = diff == .blackout ? 0.09 : (diff == .tipsy ? 0.115 : 0.14)
+        let fullGridStep = max(minFullStep, 0.52 - Double(max(0, wave - 1)) * 0.011)
+        let stepInterval = max(minFastStep, fullGridStep * (0.45 + 0.55 * frac))
         invaderStepTimer -= dt * cryoScale * diff.speedMult
 
         for i in invaders.indices {
@@ -1027,11 +1028,12 @@ public final class GameEngine {
             let hitEdge = invaders.contains { ($0.x + stepX) < 24 || ($0.x + stepX) > Self.logicalWidth - 24 }
             if hitEdge {
                 invaderDir *= -1
-                for i in invaders.indices { invaders[i].y += 16 }
+                let dropY = diff == .blackout ? 19.0 : 16.0
+                for i in invaders.indices { invaders[i].y += dropY }
             } else {
                 for i in invaders.indices {
                     invaders[i].x += stepX
-                    if (invaders[i].kind == .phase || invaders[i].kind == .warp) && nextUnitRandom() < 0.14 {
+                    if (invaders[i].kind == .phase || invaders[i].kind == .warp) && nextUnitRandom() < (diff == .blackout ? 0.22 : 0.14) {
                         let jump = (nextBoolRandom() ? -1.0 : 1.0) * 28.0
                         let nx = clamp(invaders[i].x + jump, 28, Self.logicalWidth - 28)
                         spawnParticles(x: invaders[i].x, y: invaders[i].y, color: invaders[i].channel.color, count: 5, speed: 70)
@@ -1040,11 +1042,14 @@ public final class GameEngine {
                 }
             }
 
-            let shootChance = min(0.76, (0.17 + Double(wave) * 0.015) * diff.fireRateMult)
-            let maxBullets = min(12, Int(((3.0 + Double(wave) * 0.45) * diff.fireRateMult).rounded()))
-            if nextUnitRandom() < shootChance && enemyBullets.count < maxBullets {
-                let idx = Int(nextUnitRandom() * Double(invaders.count)) % invaders.count
-                fireInvaderShot(invaders[idx])
+            let shootCap = diff == .blackout ? 0.88 : (diff == .tipsy ? 0.72 : 0.62)
+            let shootChance = min(shootCap, (0.18 + Double(wave) * 0.016) * diff.fireRateMult)
+            let maxBullets = min(diff.maxEnemyBullets, Int(((3.0 + Double(wave) * 0.55) * diff.fireRateMult).rounded()))
+            for _ in 0..<diff.shootersPerStep {
+                if nextUnitRandom() < shootChance && enemyBullets.count < maxBullets {
+                    let idx = Int(nextUnitRandom() * Double(invaders.count)) % invaders.count
+                    fireInvaderShot(invaders[idx])
+                }
             }
         }
 
@@ -1067,10 +1072,10 @@ public final class GameEngine {
         let cryoScale = (overdriveChannel == .mint ? 0.58 : 1.0) * (store.hasPerk("negroni") ? 0.85 : 1.0) * chronoScale
         if b.hitFlash > 0 { b.hitFlash = max(0, b.hitFlash - dt) }
 
-        // Phase 2 Enrage below 50% HP
-        if b.phase == 1 && Double(b.hp) <= Double(b.maxHp) * 0.5 {
+        // Phase 2 Enrage (50% Sober / 55% Tipsy / 65% Blackout)
+        if b.phase == 1 && Double(b.hp) <= Double(b.maxHp) * diff.bossPhase2Ratio {
             b.phase = 2
-            b.vx *= 1.25
+            b.vx *= diff == .blackout ? 1.32 : 1.25
             shake = max(shake, 8)
             spawnPulseRing(x: b.x, y: b.y, color: b.channel.color, maxRadius: 112)
             addFloatingText("\(b.archetype.displayName) P2!", x: b.x, y: b.y - 26, color: b.channel.color)
@@ -1188,10 +1193,11 @@ public final class GameEngine {
         }
 
         // Attack cadence scaled by Phase 2 + DifficultyMode
-        let phaseCadence = b.phase == 2 ? 0.84 : 1.0
+        let phaseCadence = b.phase == 2 ? (diff == .blackout ? 0.76 : 0.84) : 1.0
         b.attackTimer -= dt * cryoScale * diff.fireRateMult
         if b.attackTimer <= 0 && b.beamTelegraphTimer <= 0 && b.beamActiveTimer <= 0 {
-            let baseCooldown = max(0.72, 1.32 - Double(wave) * 0.016)
+            let minBossCd = diff == .blackout ? 0.50 : (diff == .tipsy ? 0.62 : 0.72)
+            let baseCooldown = max(minBossCd, 1.32 - Double(wave) * 0.016)
             b.attackTimer = baseCooldown * phaseCadence
             fireBossPattern(&b)
         }
@@ -2005,8 +2011,17 @@ public final class GameEngine {
     }
 
     private func fireInvaderShot(_ shooter: Invader) {
+        let diff = difficulty
         let sx = shooter.renderedX
         let speedBase = 170 + min(85, Double(wave) * 4.5)
+        if shooter.channel != .cyan && shooter.channel != .green && diff.aimedShotChance > 0 && nextUnitRandom() < diff.aimedShotChance {
+            let dx = player.x - sx
+            let dy = max(80, player.y - shooter.y)
+            let len = max(1, hypot(dx, dy))
+            let spd = speedBase + (diff == .blackout ? 48 : 30)
+            enemyBullets.append(EnemyBullet(x: sx, y: shooter.y + 12, vx: (dx / len) * spd, vy: (dy / len) * spd, kind: .orb, channel: shooter.channel))
+            return
+        }
         switch shooter.channel {
         case .cyan:
             enemyBullets.append(EnemyBullet(x: sx, y: shooter.y + 10, vx: -55, vy: speedBase, kind: .bolt, channel: .cyan))
@@ -2047,7 +2062,14 @@ public final class GameEngine {
     }
 
     private func fireBossPattern(_ b: inout SectorBoss) {
-        let p2 = b.phase >= 2
+        let isBlackout = difficulty == .blackout
+        let p2 = b.phase >= 2 || isBlackout
+        if isBlackout {
+            let sdx = player.x - b.x
+            let sdy = max(90, player.y - b.y)
+            let slen = max(1, hypot(sdx, sdy))
+            enemyBullets.append(EnemyBullet(x: b.x, y: b.y + 20, vx: (sdx / slen) * 235, vy: (sdy / slen) * 235, kind: .orb, channel: .red))
+        }
         switch b.archetype {
         case .dreadnought:
             // Triple vertical bolts + amber shock bars; Phase 2 adds angled wing shots

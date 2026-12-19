@@ -1600,6 +1600,12 @@
           bulletSpeedMult: 1.0,
           bossHpMult: 1.0,
           scoreMult: 1.0,
+          dropMult: 1.0,
+          maxBullets: 12,
+          shootChanceCap: 0.58,
+          shootersPerStep: 1,
+          aimedShotChance: 0.0,
+          bossPhase2Ratio: 0.50,
           startLives: 3,
           color: '#39FF14',
         },
@@ -1607,23 +1613,35 @@
           id: 'tipsy',
           name: 'TIPSY',
           shortDesc: 'FASTER WAVES · 1.5× SCORE',
-          speedMult: 1.22,
-          fireRateMult: 1.28,
-          bulletSpeedMult: 1.18,
-          bossHpMult: 1.2,
+          speedMult: 1.28,
+          fireRateMult: 1.38,
+          bulletSpeedMult: 1.24,
+          bossHpMult: 1.25,
           scoreMult: 1.5,
+          dropMult: 0.85,
+          maxBullets: 15,
+          shootChanceCap: 0.68,
+          shootersPerStep: 1,
+          aimedShotChance: 0.16,
+          bossPhase2Ratio: 0.55,
           startLives: 3,
           color: '#FFB000',
         },
         blackout: {
           id: 'blackout',
           name: 'BLACKOUT',
-          shortDesc: '2 HEARTS · CHAOS · 2.5× SCORE',
-          speedMult: 1.44,
-          fireRateMult: 1.55,
-          bulletSpeedMult: 1.35,
-          bossHpMult: 1.4,
-          scoreMult: 2.5,
+          shortDesc: '2 MAX HEARTS · BULLET HELL · 3.0× SCORE',
+          speedMult: 1.65,
+          fireRateMult: 1.85,
+          bulletSpeedMult: 1.55,
+          bossHpMult: 1.65,
+          scoreMult: 3.0,
+          dropMult: 0.62,
+          maxBullets: 22,
+          shootChanceCap: 0.88,
+          shootersPerStep: 2,
+          aimedShotChance: 0.42,
+          bossPhase2Ratio: 0.65,
           startLives: 2,
           color: '#E51923',
         },
@@ -3697,6 +3715,12 @@
               makeInvader(W / 2 + 96, 178, 'rose', 'apex')
             );
           }
+          if (diff.id === 'blackout') {
+            state.invaders.push(
+              makeInvader(W / 2 - 48, 198, 'red', 'crab'),
+              makeInvader(W / 2 + 48, 198, 'green', 'ricochet')
+            );
+          }
           state.waveInitialInvaderCount = Math.max(6, state.invaders.length);
           emitRadio('CONTROL', arch.radio, state.boss.colorKey);
           updateChrome();
@@ -3755,9 +3779,11 @@
       }
 
       function makeInvader(x, y, colorKey, kind) {
+        const diff = getDifficultyConfig();
         const tierBoost = Math.floor((state.wave - 1) / 10);
         const baseHp = (kind === 'armored' || kind === 'phase') ? 2 : 1;
-        const hp = baseHp + (tierBoost >= 2 && kind === 'armored' ? 1 : 0);
+        const blackoutArmor = (diff.id === 'blackout' && state.wave >= 3 && (kind === 'armored' || kind === 'phase' || kind === 'weaver' || kind === 'apex')) ? 1 : 0;
+        const hp = baseHp + (tierBoost >= 2 && kind === 'armored' ? 1 : 0) + blackoutArmor;
         const points =
           colorKey === 'rose' ? 50 :
           (colorKey === 'volt' || colorKey === 'indigo') ? 40 :
@@ -3861,7 +3887,8 @@
         state.wave = 1;
         state.accentKey = 'red';
         const diff = getDifficultyConfig();
-        state.lives = Math.min(state.maxLives, diff.startLives);
+        state.maxLives = diff.startLives;
+        state.lives = state.maxLives;
         state.shake = 0;
         state.hitFlash = 0;
         state.chainColor = null;
@@ -4277,8 +4304,10 @@
         settings.difficulty = nextId;
         saveSettings();
         applySettingsToUI();
+        const diff = getDifficultyConfig();
+        state.maxLives = diff.startLives;
+        state.lives = Math.min(state.lives, state.maxLives);
         if (state.mode === 'playing') {
-          const diff = getDifficultyConfig();
           emitRadio('CONTROL', `DIFFICULTY: ${diff.name} (${diff.scoreMult}X SCORE).`, nextId === 'blackout' ? 'red' : nextId === 'tipsy' ? 'amber' : 'green');
         }
         updateChrome();
@@ -5253,8 +5282,10 @@
         // Invaders (scaled smoothly by Sober / Tipsy / Blackout difficulty!)
         if (state.invaders.length > 0) {
           const frac = Math.min(1.0, state.invaders.length / Math.max(6, state.waveInitialInvaderCount || 8));
-          const fullGridStep = Math.max(0.24, (0.52 - Math.max(0, state.wave - 1) * 0.011) / diff.speedMult);
-          const stepInterval = Math.max(0.13, fullGridStep * (0.45 + 0.55 * frac));
+          const minFullStep = diff.id === 'blackout' ? 0.14 : (diff.id === 'tipsy' ? 0.19 : 0.24);
+          const minFastStep = diff.id === 'blackout' ? 0.085 : (diff.id === 'tipsy' ? 0.11 : 0.13);
+          const fullGridStep = Math.max(minFullStep, (0.52 - Math.max(0, state.wave - 1) * 0.011) / diff.speedMult);
+          const stepInterval = Math.max(minFastStep, fullGridStep * (0.45 + 0.55 * frac));
           state.invaderStepTimer -= dt * cryoSlow;
 
           for (const inv of state.invaders) {
@@ -5277,11 +5308,11 @@
             }
             if (hitEdge) {
               state.invaderDir *= -1;
-              for (const inv of state.invaders) inv.y += 16;
+              for (const inv of state.invaders) inv.y += (diff.id === 'blackout' ? 19 : 16);
             } else {
               for (const inv of state.invaders) {
                 inv.x += stepX;
-                if (inv.kind === 'phase' && nextRand() < 0.14) {
+                if (inv.kind === 'phase' && nextRand() < (diff.id === 'blackout' ? 0.22 : 0.14)) {
                   const jump = (nextRand() < 0.5 ? -1 : 1) * 28;
                   const nx = clamp(inv.x + jump, 28, W - 28);
                   spawnParticles(inv.x, inv.y, CHANNELS.magenta.hex, 5, 70);
@@ -5290,11 +5321,14 @@
               }
             }
 
-            const shootChance = Math.min(0.58, (0.17 + state.wave * 0.015) * diff.fireRateMult);
-            const maxEnemyBullets = Math.min(12, Math.round((3 + Math.floor(state.wave * 0.45)) * diff.fireRateMult));
-            if (nextRand() < shootChance && state.enemyBullets.length < maxEnemyBullets) {
-              const shooter = state.invaders[Math.floor(nextRand() * state.invaders.length)];
-              fireInvaderShot(shooter);
+            const shootChance = Math.min(diff.shootChanceCap || 0.58, (0.18 + state.wave * 0.016) * diff.fireRateMult);
+            const maxEnemyBullets = Math.min(diff.maxBullets || 12, Math.round((3 + Math.floor(state.wave * 0.55)) * diff.fireRateMult));
+            const volleyCount = diff.shootersPerStep || 1;
+            for (let s = 0; s < volleyCount; s++) {
+              if (nextRand() < shootChance && state.enemyBullets.length < maxEnemyBullets) {
+                const shooter = state.invaders[Math.floor(nextRand() * state.invaders.length)];
+                fireInvaderShot(shooter);
+              }
             }
           }
 
@@ -5310,23 +5344,23 @@
           }
         }
 
-        // Boss (5 Distinct Archetypes + Phase 2 Enrage below 50% HP!)
+        // Boss (5 Distinct Archetypes + Phase 2 Enrage!)
         if (state.boss) {
           const b = state.boss;
           if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
           b.waveTime = (b.waveTime || 0) + dt * cryoSlow;
 
-          // Trigger Phase 2 Enrage at <= 50% HP
-          if (b.phase === 1 && b.hp <= b.maxHp * 0.5) {
+          // Trigger Phase 2 Enrage (50% Sober / 55% Tipsy / 65% Blackout)
+          if (b.phase === 1 && b.hp <= b.maxHp * (diff.bossPhase2Ratio || 0.5)) {
             b.phase = 2;
-            b.vx *= 1.24;
+            b.vx *= diff.id === 'blackout' ? 1.32 : 1.24;
             state.shake = Math.max(state.shake, 7);
             spawnPulseRing(b.x, b.y, WHITE, 115);
             addFloatingText(`${b.name} PHASE 2!`, b.x, b.y - 36, CHANNELS[b.colorKey].hex);
             emitRadio('CONTROL', `${b.name} ENRAGED! WATCH THE NEW PATTERN.`, b.colorKey);
           }
 
-          const phaseBoost = b.phase === 2 ? 1.22 : 1.0;
+          const phaseBoost = b.phase === 2 ? (diff.id === 'blackout' ? 1.32 : 1.22) : 1.0;
 
           // Distinct movement AI per boss archetype
           if (b.archetype === 'prismSerpent') {
@@ -5335,7 +5369,7 @@
             if (b.phase === 2) {
               b.blinkTimer -= dt * cryoSlow;
               if (b.blinkTimer <= 0) {
-                b.blinkTimer = 3.1;
+                b.blinkTimer = diff.id === 'blackout' ? 2.2 : 3.1;
                 spawnParticles(b.x, b.y, CHANNELS[b.colorKey].hex, 12, 130);
                 b.x = clamp(W - b.x + (nextRand() - 0.5) * 60, 62, W - 62);
                 spawnPulseRing(b.x, b.y, CHANNELS[b.colorKey].hex, 64);
@@ -5346,9 +5380,10 @@
             b.y = b.baseY + Math.sin(b.waveTime * 1.1) * 6;
             b.summonTimer -= dt * cryoSlow * phaseBoost;
             if (b.summonTimer <= 0) {
-              b.summonTimer = b.phase === 2 ? 3.8 : 5.2;
-              if (state.invaders.length < 4) {
-                const count = b.phase === 2 && state.invaders.length <= 2 ? 2 : 1;
+              b.summonTimer = b.phase === 2 ? (diff.id === 'blackout' ? 2.8 : 3.8) : 5.2;
+              const maxEscorts = diff.id === 'blackout' ? 6 : 4;
+              if (state.invaders.length < maxEscorts) {
+                const count = (b.phase === 2 || diff.id === 'blackout') && state.invaders.length <= maxEscorts - 2 ? 2 : 1;
                 for (let s = 0; s < count; s++) {
                   const sx = clamp(b.x + (s === 0 ? -36 : 36), 34, W - 34);
                   const droneKind = b.phase === 2 ? 'weaver' : 'classic';
@@ -5403,7 +5438,8 @@
 
           b.attackTimer -= dt * cryoSlow * phaseBoost * diff.fireRateMult;
           if (b.attackTimer <= 0 && b.beamTelegraphTimer <= 0 && b.beamActiveTimer <= 0) {
-            b.attackTimer = Math.max(0.72, 1.32 - state.wave * 0.015);
+            const minBossCd = diff.id === 'blackout' ? 0.50 : (diff.id === 'tipsy' ? 0.62 : 0.72);
+            b.attackTimer = Math.max(minBossCd, 1.32 - state.wave * 0.015);
             fireBossPattern(b);
           }
         }
@@ -5411,10 +5447,10 @@
         // Asteroids
         state.asteroidSpawnTimer -= dt;
         const beltBoost = state.activeSectorEvent === 'asteroidBelt';
-        const maxAsteroids = beltBoost ? 10 : (state.boss ? 3 : Math.min(6, 2 + Math.floor(state.wave * 0.55)));
+        const maxAsteroids = beltBoost ? 10 : (state.boss ? (diff.id === 'blackout' ? 4 : 3) : Math.min(7, 2 + Math.floor(state.wave * 0.55) + (diff.id === 'blackout' ? 1 : 0)));
         if (state.asteroidSpawnTimer <= 0 && state.asteroids.length < maxAsteroids) {
           spawnAsteroid();
-          const baseDelay = Math.max(1.2, 3.0 - state.wave * 0.16);
+          const baseDelay = Math.max(0.95, (3.0 - state.wave * 0.16) / (diff.id === 'blackout' ? 1.25 : 1.0));
           state.asteroidSpawnTimer = (beltBoost ? baseDelay * 0.42 : baseDelay) + nextRand() * 1.1;
         }
 
@@ -5462,7 +5498,7 @@
         const hasManhattan = hasPerk('manhattan');
         const hasGrog = hasPerk('grog');
         const hasChampagne = hasPerk('champagne');
-        const pwDropOdds = hasGrog ? 0.14 : 0.095;
+        const pwDropOdds = (hasGrog ? 0.14 : 0.095) * (diff.dropMult || 1.0);
 
         for (let bi = state.bullets.length - 1; bi >= 0; bi--) {
           const b = state.bullets[bi];
@@ -5828,6 +5864,7 @@
       }
 
       function fireInvaderShot(shooter) {
+        const diff = getDifficultyConfig();
         const sx = shooter.kind === 'weaver' ? shooter.x + Math.sin(shooter.weavePhase) * 9 : shooter.x;
         const ck = shooter.colorKey;
         const speedBase = 170 + Math.min(85, state.wave * 4.5);
@@ -5838,23 +5875,39 @@
         } else if (ck === 'green') {
           const dir = nextRand() < 0.5 ? -1 : 1;
           state.enemyBullets.push({ x: sx, y: shooter.y + 10, vx: dir * 115, vy: speedBase * 0.95, kind: 'orb', colorKey: ck, bounces: 2 });
-        } else if (ck === 'amber') {
-          state.enemyBullets.push({ x: sx, y: shooter.y + 12, vx: 0, vy: speedBase * 0.9, kind: 'bar', colorKey: ck, bounces: 0 });
-        } else if (ck === 'magenta') {
+        } else if (ck === 'magenta' || (diff.aimedShotChance > 0 && nextRand() < diff.aimedShotChance)) {
           const dx = state.player.x - sx;
           const dy = Math.max(80, state.player.y - shooter.y);
           const len = Math.hypot(dx, dy) || 1;
-          state.enemyBullets.push({ x: sx, y: shooter.y + 12, vx: (dx / len) * (speedBase + 35), vy: (dy / len) * (speedBase + 35), kind: 'orb', colorKey: ck, bounces: 0 });
+          const aimSpd = speedBase + (diff.id === 'blackout' ? 48 : 30);
+          state.enemyBullets.push({ x: sx, y: shooter.y + 12, vx: (dx / len) * aimSpd, vy: (dy / len) * aimSpd, kind: 'orb', colorKey: ck, bounces: 0 });
+        } else if (ck === 'amber') {
+          state.enemyBullets.push({ x: sx, y: shooter.y + 12, vx: 0, vy: speedBase * 0.9, kind: 'bar', colorKey: ck, bounces: 0 });
         } else {
           const isBar = nextRand() < 0.45;
-          state.enemyBullets.push({ x: sx, y: shooter.y + 12, vx: 0, vy: isBar ? speedBase * 0.92 : speedBase + 25, kind: isBar ? 'bar' : 'bolt', colorKey: 'red', bounces: 0 });
+          state.enemyBullets.push({ x: sx, y: shooter.y + 12, vx: 0, vy: isBar ? speedBase * 0.92 : speedBase + 25, kind: isBar ? 'bar' : 'bolt', colorKey: ck || 'red', bounces: 0 });
         }
       }
 
       function fireBossPattern(boss) {
+        const diff = getDifficultyConfig();
+        const isBlackout = diff.id === 'blackout';
         const ck = boss.colorKey;
         const p2 = boss.phase === 2;
         const arch = boss.archetype || 'dreadnought';
+        const telegraphDur = isBlackout ? 0.60 : 0.85;
+
+        // On BLACKOUT, every boss salvo also fires an aimed sniper orb right at your ship!
+        if (isBlackout) {
+          const sdx = state.player.x - boss.x;
+          const sdy = Math.max(90, state.player.y - boss.y);
+          const slen = Math.hypot(sdx, sdy) || 1;
+          state.enemyBullets.push({
+            x: boss.x, y: boss.y + 20,
+            vx: (sdx / slen) * 235, vy: (sdy / slen) * 235,
+            kind: 'orb', colorKey: 'red', bounces: 0,
+          });
+        }
 
         if (arch === 'dreadnought') {
           // Heavy Twin-Turret Cruiser: vertical triple salvos + amber shock-bars; Phase 2 adds angled wing cannons!
@@ -5862,43 +5915,43 @@
             [-30, 0, 30].forEach((ox) => {
               state.enemyBullets.push({ x: boss.x + ox, y: boss.y + 22, vx: 0, vy: 215, kind: 'bolt', colorKey: ck, bounces: 0 });
             });
-            if (p2) {
+            if (p2 || isBlackout) {
               [-115, 115].forEach((vx) => {
                 state.enemyBullets.push({ x: boss.x, y: boss.y + 20, vx, vy: 195, kind: 'bolt', colorKey: 'amber', bounces: 0 });
               });
             }
           } else {
-            (p2 ? [-32, 0, 32] : [-24, 24]).forEach((ox) => {
+            (p2 || isBlackout ? [-32, 0, 32] : [-24, 24]).forEach((ox) => {
               state.enemyBullets.push({ x: boss.x + ox, y: boss.y + 24, vx: 0, vy: 185, kind: 'bar', colorKey: ck, bounces: 0 });
             });
           }
         } else if (arch === 'prismSerpent') {
           // Weaving Phase Leviathan: wall-bouncing ricochet orbs + wide prism fans!
           if (Math.floor(boss.waveTime * 2) % 2 === 0) {
-            (p2 ? [-155, -80, 80, 155] : [-135, 135]).forEach((vx) => {
+            (p2 || isBlackout ? [-155, -80, 80, 155] : [-135, 135]).forEach((vx) => {
               state.enemyBullets.push({ x: boss.x, y: boss.y + 22, vx, vy: 190, kind: 'orb', colorKey: ck, bounces: 2 });
             });
           } else {
-            (p2 ? [-140, -70, 0, 70, 140] : [-110, -45, 45, 110]).forEach((vx) => {
+            (p2 || isBlackout ? [-140, -70, 0, 70, 140] : [-110, -45, 45, 110]).forEach((vx) => {
               state.enemyBullets.push({ x: boss.x, y: boss.y + 22, vx, vy: 205, kind: 'bolt', colorKey: ck, bounces: 0 });
             });
           }
         } else if (arch === 'hiveCarrier') {
           // Swarm Mothership: slow curtain wave of wide plasma bolts to box in the player while escorts press!
-          const spread = p2 ? [-150, -90, -30, 30, 90, 150] : [-120, -40, 40, 120];
+          const spread = (p2 || isBlackout) ? [-150, -90, -30, 30, 90, 150] : [-120, -40, 40, 120];
           spread.forEach((vx) => {
             state.enemyBullets.push({ x: boss.x, y: boss.y + 22, vx, vy: 168, kind: 'orb', colorKey: ck, bounces: 0 });
           });
         } else if (arch === 'solarReactor') {
           // Octagonal Star-Core: rotating radial bullet spirals + telegraphed vertical CORE BEAM!
           if (nextRand() < (p2 ? 0.38 : 0.26)) {
-            boss.beamTelegraphTimer = 0.85;
+            boss.beamTelegraphTimer = telegraphDur;
             boss.beamX = boss.x;
             addFloatingText('CORE BEAM!', boss.x, boss.y + 34, CHANNELS.solar.hex);
             return;
           }
           boss.spiralAngle = (boss.spiralAngle || 0) + 0.42;
-          const spokes = p2 ? 7 : 5;
+          const spokes = (p2 || isBlackout) ? 7 : 5;
           for (let s = 0; s < spokes; s++) {
             const ang = Math.PI * 0.2 + (s / (spokes - 1)) * (Math.PI * 0.6) + Math.sin(boss.spiralAngle) * 0.16;
             state.enemyBullets.push({
@@ -5909,8 +5962,8 @@
           }
         } else {
           // Apex Monolith: aimed tracking tri-bursts + Phase 2 telegraphed core beam + ricochet lattice!
-          if (p2 && nextRand() < 0.30) {
-            boss.beamTelegraphTimer = 0.80;
+          if ((p2 || isBlackout) && nextRand() < 0.32) {
+            boss.beamTelegraphTimer = isBlackout ? 0.58 : 0.80;
             boss.beamX = boss.x;
             addFloatingText('QUANTUM BEAM!', boss.x, boss.y + 34, CHANNELS.magenta.hex);
             return;

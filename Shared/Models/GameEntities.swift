@@ -99,32 +99,32 @@ public enum DifficultyMode: String, CaseIterable, Identifiable, Codable, Sendabl
     public var speedMult: Double {
         switch self {
         case .sober: return 1.0
-        case .tipsy: return 1.22
-        case .blackout: return 1.44
+        case .tipsy: return 1.28
+        case .blackout: return 1.65
         }
     }
 
     public var fireRateMult: Double {
         switch self {
         case .sober: return 1.0
-        case .tipsy: return 1.28
-        case .blackout: return 1.55
+        case .tipsy: return 1.38
+        case .blackout: return 1.85
         }
     }
 
     public var bulletSpeedMult: Double {
         switch self {
         case .sober: return 1.0
-        case .tipsy: return 1.18
-        case .blackout: return 1.35
+        case .tipsy: return 1.24
+        case .blackout: return 1.55
         }
     }
 
     public var bossHpMult: Double {
         switch self {
         case .sober: return 1.0
-        case .tipsy: return 1.20
-        case .blackout: return 1.40
+        case .tipsy: return 1.25
+        case .blackout: return 1.65
         }
     }
 
@@ -132,7 +132,43 @@ public enum DifficultyMode: String, CaseIterable, Identifiable, Codable, Sendabl
         switch self {
         case .sober: return 1.0
         case .tipsy: return 1.5
-        case .blackout: return 2.5
+        case .blackout: return 3.0
+        }
+    }
+
+    public var dropMult: Double {
+        switch self {
+        case .sober: return 1.0
+        case .tipsy: return 0.85
+        case .blackout: return 0.62
+        }
+    }
+
+    public var maxEnemyBullets: Int {
+        switch self {
+        case .sober: return 12
+        case .tipsy: return 15
+        case .blackout: return 22
+        }
+    }
+
+    public var shootersPerStep: Int {
+        self == .blackout ? 2 : 1
+    }
+
+    public var aimedShotChance: Double {
+        switch self {
+        case .sober: return 0.0
+        case .tipsy: return 0.16
+        case .blackout: return 0.42
+        }
+    }
+
+    public var bossPhase2Ratio: Double {
+        switch self {
+        case .sober: return 0.50
+        case .tipsy: return 0.55
+        case .blackout: return 0.65
         }
     }
 

@@ -28,7 +28,7 @@ public struct RulesGuideSheetView: View {
                     ) {
                         manualRow("SOBER (1.0×)", "Balanced classic tuning with 3 Hearts. Smooth climb from Wave 1 into endless prestige.")
                         manualRow("TIPSY (1.5×)", "Faster alien marches, tighter boss volleys, and 1.5× score on every kill.")
-                        manualRow("BLACKOUT (2.5×)", "Only 2 Hearts, max bullet speed, armored bosses, and 2.5× score payouts.")
+                        manualRow("BLACKOUT (3.0×)", "Capped at 2 Max Hearts, dual-shooter volleys, aimed sniper bolts, early 65% Boss Enrage, scarcer drops, and 3.0× score payouts.")
                         manualRow("RUN MODES", "Endless (infinite waves), Daily Seed (shared daily sky), 60S Blitz (2× Star Dust sprint), and Dare Codes (shareable seeds).")
                     }
 
