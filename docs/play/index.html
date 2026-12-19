@@ -3612,7 +3612,8 @@
           const isCocktailBoss = waveNum % 10 === 0;
           const nextDrink = getCocktailForMilestone(waveNum);
           const arch = BOSS_ARCHETYPES[(tier - 1) % BOSS_ARCHETYPES.length];
-          const baseHp = Math.round((28 + tier * 11) * diff.bossHpMult);
+          const effectiveTier = tier <= 20 ? tier : 20 + Math.min(12, Math.log2(tier - 19) * 2.2);
+          const baseHp = Math.round((28 + effectiveTier * 11) * diff.bossHpMult);
           state.waveBannerSub = isCocktailBoss
             ? `${arch.name} · ${getTrophyDisplay(nextDrink, null, waveNum).shortName}`
             : `${arch.name} BOSS`;
@@ -6203,10 +6204,12 @@
 
         const barW = 122;
         const ratio = clamp(b.hp / b.maxHp, 0, 1);
-        const startX = b.x - barW / 2;
+        const startX = clamp(b.x - barW / 2, 10, W - barW - 10);
         const barY = b.y - 34;
         const bossLabel = b.phase === 2 ? `${b.name} P2` : b.name;
-        drawDotText(bossLabel, b.x, barY - 12, 1.25, 0.55, b.phase === 2 ? WHITE : ch.hex, 'center');
+        const labelHalfW = (bossLabel.length * 1.25 * 6) / 2;
+        const labelX = clamp(b.x, labelHalfW + 8, W - labelHalfW - 8);
+        drawDotText(bossLabel, labelX, barY - 12, 1.25, 0.55, b.phase === 2 ? WHITE : ch.hex, 'center');
         ctx.fillStyle = 'rgba(255,255,255,0.16)';
         ctx.fillRect(startX, barY, barW, 4);
         ctx.fillStyle = ch.hex;
@@ -6227,7 +6230,9 @@
       }
 
       function drawHUD() {
-        drawDotText(String(state.score), 22, 22, 4.0, 1.6, WHITE, 'left', 'rgba(255,255,255,0.28)');
+        const scoreStr = String(state.score);
+        const scoreStep = scoreStr.length <= 4 ? 4.0 : Math.max(1.85, 116 / (scoreStr.length * 6));
+        drawDotText(scoreStr, 22, 22, scoreStep, scoreStep * 0.4, WHITE, 'left', 'rgba(255,255,255,0.28)');
 
         const heartStartX = W - 26;
         const heartY = 34;
@@ -6876,9 +6881,13 @@
 
         for (const ft of state.floatingTexts) {
           const alpha = clamp(ft.life / ft.maxLife, 0, 1);
+          const ftStr = String(ft.text || '');
+          const ftStep = Math.min(2.0, 326 / Math.max(1, ftStr.length * 6));
+          const halfW = (ftStr.length * ftStep * 6) / 2;
+          const clampedX = clamp(ft.x, halfW + 10, W - halfW - 10);
           ctx.save();
           ctx.globalAlpha = alpha;
-          drawDotText(ft.text, ft.x, ft.y, 2.0, 0.85, ft.color, 'center');
+          drawDotText(ftStr, clampedX, ft.y, ftStep, ftStep * 0.425, ft.color, 'center');
           ctx.restore();
         }
 
@@ -6903,10 +6912,14 @@
           const alpha = Math.min(1, state.waveBannerTimer * 1.2);
           const ch = CHANNELS[state.accentKey];
           const bannerHex = state.activeSectorEvent ? SECTOR_EVENTS[state.activeSectorEvent].color : ch.hex;
+          const waveLabel = `WAVE ${state.wave}`;
+          const waveStep = Math.min(4.2, 324 / Math.max(1, waveLabel.length * 6));
+          const subLabel = String(state.waveBannerSub || '');
+          const subStep = Math.min(2.1, 326 / Math.max(1, subLabel.length * 6));
           ctx.save();
           ctx.globalAlpha = alpha;
-          drawDotText(`WAVE ${state.wave}`, W / 2, H / 2 - 32, 4.2, 1.7, WHITE, 'center', 'rgba(255,255,255,0.3)');
-          drawDotText(state.waveBannerSub, W / 2, H / 2 + 12, 2.1, 0.88, bannerHex, 'center', ch.glow);
+          drawDotText(waveLabel, W / 2, H / 2 - 32, waveStep, waveStep * 0.405, WHITE, 'center', 'rgba(255,255,255,0.3)');
+          drawDotText(subLabel, W / 2, H / 2 + 12, subStep, subStep * 0.42, bannerHex, 'center', ch.glow);
           ctx.restore();
         }
 
@@ -6916,6 +6929,8 @@
         if (state.mode === 'playing' && state.activeRadio && state.radioTimer > 0) {
           const alpha = clamp(state.radioTimer * 1.5, 0, 1);
           const rch = CHANNELS[state.activeRadio.accent] || CHANNELS.cyan;
+          const radioStr = String(state.activeRadio.text || '');
+          const radioStep = Math.min(1.28, 304 / Math.max(1, radioStr.length * 6));
           ctx.save();
           ctx.globalAlpha = alpha;
           ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
@@ -6930,7 +6945,7 @@
           ctx.beginPath();
           ctx.arc(24, 63, 2.6, 0, Math.PI * 2);
           ctx.fill();
-          drawDotText(state.activeRadio.text, 33, 58.5, 1.28, 0.56, WHITE, 'left');
+          drawDotText(radioStr, 33, 58.5, radioStep, radioStep * 0.44, WHITE, 'left');
           ctx.restore();
         }
 

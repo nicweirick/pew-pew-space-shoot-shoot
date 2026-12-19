@@ -290,7 +290,10 @@ public struct DotMatrixGameCanvas: View {
         // Floating Score / Overdrive Popups
         for ft in engine.floatingTexts {
             let alpha = max(0, min(1, ft.life / ft.maxLife))
-            drawDotText(ft.text, x: ft.x, y: ft.y, step: 2.0, dotR: 0.85, color: ft.color.opacity(alpha), align: .center, in: &ctx)
+            let ftStep = min(2.0, 326.0 / Double(max(1, ft.text.count) * 6))
+            let halfW = Double(ft.text.count) * ftStep * 3.0
+            let clampedX = min(W - halfW - 10, max(halfW + 10, ft.x))
+            drawDotText(ft.text, x: clampedX, y: ft.y, step: ftStep, dotR: ftStep * 0.425, color: ft.color.opacity(alpha), align: .center, in: &ctx)
         }
 
         // Chrono Slow-Mo sleek cool mint-indigo bullet-time edge tint
@@ -338,9 +341,12 @@ public struct DotMatrixGameCanvas: View {
         } else if engine.waveBannerTimer > 0 && engine.mode == .playing {
             // Wave Reveal Banner
             let alpha = min(1, engine.waveBannerTimer * 1.2)
-            drawDotText("WAVE \(engine.wave)", x: W / 2, y: H / 2 - 32, step: 4.2, dotR: 1.7, color: Color.white.opacity(alpha), align: .center, in: &ctx)
+            let waveLabel = "WAVE \(engine.wave)"
+            let waveStep = min(4.2, 324.0 / Double(max(1, waveLabel.count) * 6))
+            drawDotText(waveLabel, x: W / 2, y: H / 2 - 32, step: waveStep, dotR: waveStep * 0.405, color: Color.white.opacity(alpha), align: .center, in: &ctx)
             let bannerColor = engine.activeSectorEvent != .none ? engine.activeSectorEvent.accent.color : engine.accentChannel.color
-            drawDotText(engine.waveBannerSub, x: W / 2, y: H / 2 + 12, step: 2.1, dotR: 0.88, color: bannerColor.opacity(alpha), align: .center, in: &ctx)
+            let subStep = min(2.1, 326.0 / Double(max(1, engine.waveBannerSub.count) * 6))
+            drawDotText(engine.waveBannerSub, x: W / 2, y: H / 2 + 12, step: subStep, dotR: subStep * 0.42, color: bannerColor.opacity(alpha), align: .center, in: &ctx)
         }
 
         drawHUD(in: &ctx)
@@ -352,7 +358,8 @@ public struct DotMatrixGameCanvas: View {
             ctx.fill(Path(roundedRect: barRect, cornerRadius: 8), with: .color(Color.black.opacity(0.68 * alpha)))
             ctx.stroke(Path(roundedRect: barRect, cornerRadius: 8), with: .color(radio.accent.color.opacity(0.45 * alpha)), lineWidth: 1)
             ctx.fill(Path(ellipseIn: CGRect(x: 24, y: 70.5, width: 5, height: 5)), with: .color(radio.accent.color.opacity(alpha)))
-            drawDotText(radio.text, x: 35, y: 68.5, step: 1.38, dotR: 0.62, color: Color.white.opacity(0.88 * alpha), align: .left, in: &ctx)
+            let radioStep = min(1.38, 300.0 / Double(max(1, radio.text.count) * 6))
+            drawDotText(radio.text, x: 35, y: 68.5, step: radioStep, dotR: radioStep * 0.45, color: Color.white.opacity(0.88 * alpha), align: .left, in: &ctx)
         }
 
         if engine.mode == .paused || engine.mode == .draft {
@@ -659,7 +666,9 @@ public struct DotMatrixGameCanvas: View {
         // Boss Archetype + Phase 2 Indicator above HP bar
         let bossLabel = boss.phase >= 2 ? "\(boss.archetype.displayName) · P2" : boss.archetype.displayName
         let labelCol = boss.phase >= 2 ? (Int(engine.time * 8) % 2 == 0 ? palette.primaryInk : bossCol) : bossCol.opacity(0.9)
-        drawDotText(bossLabel, x: boss.x, y: boss.y - 48, step: 1.45, dotR: 0.62, color: labelCol, align: .center, in: &ctx)
+        let labelHalfW = Double(bossLabel.count) * 1.45 * 3.0
+        let labelX = min(GameEngine.logicalWidth - labelHalfW - 8, max(labelHalfW + 8, boss.x))
+        drawDotText(bossLabel, x: labelX, y: boss.y - 48, step: 1.45, dotR: 0.62, color: labelCol, align: .center, in: &ctx)
 
         let barW: Double = 116
         let ratio = max(0, min(1, Double(boss.hp) / Double(max(1, boss.maxHp))))
@@ -684,7 +693,9 @@ public struct DotMatrixGameCanvas: View {
         let palette = engine.activePalette
         let ink = palette.primaryInk
         let W = GameEngine.logicalWidth
-        drawDotText("\(engine.score)", x: 22, y: 22, step: 4.0, dotR: 1.6, color: ink, align: .left, in: &ctx)
+        let scoreStr = "\(engine.score)"
+        let scoreStep = scoreStr.count <= 4 ? 4.0 : max(1.85, 116.0 / Double(scoreStr.count * 6))
+        drawDotText(scoreStr, x: 22, y: 22, step: scoreStep, dotR: scoreStep * 0.4, color: ink, align: .left, in: &ctx)
 
         // Pixel Hearts top-right (shifted left of the floating top-right Pause button so they never overlap)
         let heartStartX = W - 58

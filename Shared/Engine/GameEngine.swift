@@ -1835,7 +1835,8 @@ public final class GameEngine {
                 ? "BEAT FOR \(drink.tieredShortName(forWave: waveNum, system: settings.trophySystem))"
                 : archetype.displayName
             let startChannel = LEDChannel.allCases[(tier - 1) % LEDChannel.allCases.count]
-            let scaledHp = max(20, Int((Double(26 + tier * 10) * difficulty.bossHpMult).rounded()))
+            let effectiveTier = tier <= 20 ? Double(tier) : 20.0 + min(12.0, log2(Double(tier - 19)) * 2.2)
+            let scaledHp = max(20, Int(((26.0 + effectiveTier * 10.0) * difficulty.bossHpMult).rounded()))
             let baseVx = (64 + min(70, Double(tier) * 8)) * difficulty.speedMult
             boss = SectorBoss(
                 x: Self.logicalWidth / 2,
