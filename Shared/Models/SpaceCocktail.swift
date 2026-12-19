@@ -434,7 +434,7 @@ public struct SpaceCocktail: Identifiable, Hashable, Sendable {
             case 4:
                 return "\(tiered) stabilized. It exists in two waves at once and both are losing to you."
             case 5:
-                return "\(tiered) forged at Level \(completedWave). Your Geiger counter is playing synthwave now."
+                return "\(tiered) forged at Level \(completedWave). Atomic-tier perfection. Pure studio legend material."
             default:
                 return "\(tiered) unlocked at Level \(completedWave). You outlasted the periodic table. Legend."
             }
@@ -442,6 +442,20 @@ public struct SpaceCocktail: Identifiable, Hashable, Sendable {
 
         // Space Drinks prestige encouragement copy
         let tiered = tieredShortName(forWave: completedWave, system: .drinks)
+        let drinkNote: String
+        switch id {
+        case "margarita": drinkNote = "Salted rim, fresh lime, zero gravity."
+        case "grog": drinkNote = "Dark rum, pirate spice, zero chill."
+        case "champagne": drinkNote = "Crisp bubbles, chilled coupe, popped cork."
+        case "manhattan": drinkNote = "Rye, sweet vermouth, stirred with a cherry."
+        case "cosmo": drinkNote = "Crisp citrus, neon cranberry, ice cold."
+        case "oldfashioned": drinkNote = "Rich bourbon, bitters, stirred over comet ice."
+        case "negroni": drinkNote = "Bitter Campari, gin, orange peel twist."
+        case "maitai": drinkNote = "Spiced rum, lime, reinforced tiki umbrella."
+        case "espressomartini": drinkNote = "Double-shot crema, three beans, zero sleep."
+        case "supernova": drinkNote = "Top-shelf starlight pour, house reserve."
+        default: drinkNote = "Zero gravity, maximum firepower."
+        }
         switch cycle {
         case 1:
             switch id {
@@ -469,15 +483,15 @@ public struct SpaceCocktail: Identifiable, Hashable, Sendable {
                 return "\(tiered) poured. Double strength, zero gravity. Keep saving the planet."
             }
         case 2:
-            return "\(tiered) served at Level \(completedWave). Starlight garnish, reckless heroics. Back out there."
+            return "\(tiered) poured at Level \(completedWave). \(drinkNote) Sip responsibly at Mach 9."
         case 3:
-            return "\(tiered) mixed at lightspeed. Earth's bartender is sweating just watching your score."
+            return "\(tiered) served at warp speed. \(drinkNote) Do not spill on the targeting console."
         case 4:
-            return "\(tiered) shaken into superposition. Simultaneously chilled and on fire. Keep zapping."
+            return "\(tiered) chilled in superposition. \(drinkNote) Simultaneously full and empty until you drink it."
         case 5:
-            return "\(tiered) glowing softly at Level \(completedWave). Probably safe to sip. Definitely safe to shoot."
+            return "\(tiered) reserved at Level \(completedWave). \(drinkNote) Atomic Philosophy house reserve."
         default:
-            return "\(tiered) unlocked at Level \(completedWave). You are now the patron saint of arcade space bars."
+            return "\(tiered) unlocked at Level \(completedWave). \(drinkNote) Patron saint of arcade space bars."
         }
     }
 

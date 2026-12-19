@@ -1443,23 +1443,64 @@
         return (sysOverride || settings.trophySystem) === 'elements';
       }
 
+      const SUPER_DRINK_TOASTS = {
+        margarita: 'Well done. Double salt, extra tequila, zero gravity. Get back out there to pew pew shoot shoot.',
+        grog: 'Super Grog poured. Even the space kraken is impressed. Chug and blast.',
+        champagne: 'Super Champagne uncorked. Bubbles now travel faster than light. Stay classy.',
+        manhattan: 'Super Manhattan served. Two cherries, zero mercy for Sector Bosses.',
+        cosmo: 'Level 150 Super Cosmo. Neon pink, dangerously accurate. Back to the grid.',
+        oldfashioned: 'Super Old Fashioned on comet rocks. Cool nerves, hotter lasers.',
+        negroni: 'Super Negroni. Extra bitter, extra bold, extra aliens regretting today.',
+        maitai: 'Super Mai Tai with a reinforced titanium umbrella. Sip fast, shoot faster.',
+        espressomartini: 'Super Espresso Martini. You can now see bullets in slow motion. Probably fine.',
+        supernova: 'Level 200 Super Supernova. Earth ran out of marble for statues. Legend.',
+      };
+
+      const SUPER_UNIT_TOASTS = {
+        margarita: 'Super Silver refined. Mirror-bright hull polish and zero scratches. Carry on.',
+        grog: 'Super Gold secured. Earth central banks just fainted in unison. Keep mining.',
+        champagne: 'Super Titanium hull alloy. Alien lasers are filing a formal complaint.',
+        manhattan: 'Super Cobalt core. Radiating confidence and crisp blue glow. Carry on.',
+        cosmo: 'Level 150 Super Platinum. The periodic table had to add a VIP velvet rope.',
+        oldfashioned: 'Super Iridium slab. Two extinction events in one pocket. Nice flying.',
+        negroni: 'Super Uranium rod. Glowing bright enough to read the wave banner from Mars.',
+        maitai: 'Super Plutonium. TSA has revoked your boarding pass forever. Keep zapping.',
+        espressomartini: 'Super Neutronium. Your ship now has its own gravitational pull. Impressive.',
+        supernova: 'Level 200 Super Unobtainium. Physicists have left the building. Keep going.',
+      };
+
+      const DRINK_PRESTIGE_NOTES = {
+        margarita: 'Salted rim, fresh lime, zero gravity.',
+        grog: 'Dark rum, pirate spice, zero chill.',
+        champagne: 'Crisp bubbles, chilled coupe, popped cork.',
+        manhattan: 'Rye, sweet vermouth, stirred with a cherry.',
+        cosmo: 'Crisp citrus, neon cranberry, ice cold.',
+        oldfashioned: 'Rich bourbon, bitters, stirred over comet ice.',
+        negroni: 'Bitter Campari, gin, orange peel twist.',
+        maitai: 'Spiced rum, lime, reinforced tiki umbrella.',
+        espressomartini: 'Double-shot crema, three beans, zero sleep.',
+        supernova: 'Top-shelf starlight pour, house reserve.',
+      };
+
       const PRESTIGE_TIERS = [
-        { prefix: 'SUPER', drinkToast: 'Double salt, extra gravity, zero chill. Drink up and keep pew-pewing.', unitToast: 'Super-refined isotope harvested. Earth scientists are visibly emotional.' },
-        { prefix: 'COSMIC', drinkToast: 'Aged in deep nebula barrels. Sip responsibly at Mach 9.', unitToast: 'Cosmic-grade ore secured. Your vault now glows from orbit.' },
-        { prefix: 'HYPER', drinkToast: 'Shaken at warp speed. Do not spill on the targeting console.', unitToast: 'Hyper-dense sample logged. Periodic table committee called an emergency meeting.' },
-        { prefix: 'QUANTUM', drinkToast: 'Simultaneously full and empty until you drink it. Back to the grid.', unitToast: 'Quantum-stabilized element. Exists in two lanes at once.' },
-        { prefix: 'ATOMIC', drinkToast: 'Atomic Philosophy house reserve. Bomb atomically, pilot.', unitToast: 'Atomic-tier perfection. Pure studio legend material.' },
+        { prefix: 'SUPER', drinkVerb: 'poured', drinkTail: 'Drink up and keep pew-pewing.', unitToast: 'Super-refined grade harvested. Earth scientists are visibly emotional.' },
+        { prefix: 'COSMIC', drinkVerb: 'poured', drinkTail: 'Sip responsibly at Mach 9.', unitToast: 'Cosmic-grade ore secured. Your vault now glows from orbit.' },
+        { prefix: 'HYPER', drinkVerb: 'served', drinkTail: 'Do not spill on the targeting console.', unitToast: 'Hyper-dense sample logged. Periodic table committee called an emergency meeting.' },
+        { prefix: 'QUANTUM', drinkVerb: 'chilled', drinkTail: 'Simultaneously full and empty until you drink it.', unitToast: 'Quantum-stabilized element. Exists in two lanes at once.' },
+        { prefix: 'ATOMIC', drinkVerb: 'reserved', drinkTail: 'Atomic Philosophy house reserve. Bomb atomically, pilot.', unitToast: 'Atomic-tier perfection. Pure studio legend material.' },
       ];
 
       function getPrestigeTierForWave(completedWave) {
         if (!completedWave || completedWave <= 100) return null;
         const cycle = Math.floor((completedWave - 1) / 100); // 1 = Lv 110..200, 2 = Lv 210..300...
-        if (cycle <= PRESTIGE_TIERS.length) return PRESTIGE_TIERS[cycle - 1];
+        if (cycle <= PRESTIGE_TIERS.length) return { ...PRESTIGE_TIERS[cycle - 1], cycle };
         const omegaNum = cycle - PRESTIGE_TIERS.length;
         const roman = omegaNum === 1 ? '' : ` ${['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][omegaNum] || omegaNum}`;
         return {
+          cycle,
           prefix: `OMEGA${roman}`,
-          drinkToast: `Level ${completedWave}. Nobody on Earth expected you to make it this far. Pour another.`,
+          drinkVerb: 'unlocked',
+          drinkTail: `Level ${completedWave}. Nobody on Earth expected you to make it this far. Pour another.`,
           unitToast: `Level ${completedWave}. You literally invented a new row on the periodic table.`,
         };
       }
@@ -1473,12 +1514,15 @@
           if (!tier) return base;
           const coreName = stripBase(base.name);
           const coreShort = stripBase(base.shortName);
+          const encouragement = tier.cycle === 1 && SUPER_UNIT_TOASTS[cocktail.id]
+            ? SUPER_UNIT_TOASTS[cocktail.id]
+            : `${tier.prefix} ${coreName} mined! ${tier.unitToast}`;
           return {
             ...base,
             name: `${tier.prefix} ${coreName}`,
             shortName: `${tier.prefix} ${coreShort}`,
             tagline: `LV ${completedWave} ${tier.prefix} GRADE`,
-            encouragement: `${tier.prefix} ${coreName} mined! ${tier.unitToast}`,
+            encouragement,
             prestigeTier: tier.prefix,
           };
         }
@@ -1494,12 +1538,16 @@
         if (!tier) return baseObj;
         const coreName = stripBase(cocktail.name);
         const coreShort = stripBase(cocktail.shortName);
+        const note = DRINK_PRESTIGE_NOTES[cocktail.id] || 'Zero gravity, maximum firepower.';
+        const encouragement = tier.cycle === 1 && SUPER_DRINK_TOASTS[cocktail.id]
+          ? SUPER_DRINK_TOASTS[cocktail.id]
+          : `${tier.prefix} ${coreName} ${tier.drinkVerb}! ${note} ${tier.drinkTail}`;
         return {
           ...baseObj,
           name: `${tier.prefix} ${coreName}`,
           shortName: `${tier.prefix} ${coreShort}`,
           tagline: `LV ${completedWave} ${tier.prefix} POUR`,
-          encouragement: `Well done. ${tier.prefix} ${coreName} earned! ${tier.drinkToast}`,
+          encouragement,
           prestigeTier: tier.prefix,
         };
       }
