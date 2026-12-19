@@ -938,12 +938,25 @@
     synthStep = (synthStep + 1) % 64;
   }
 
-  function restartSynthInterval() {
-    if (synthTimer) clearInterval(synthTimer);
-    if (!synthPlaying) return;
+  let synthNextTickMs = 0;
+  function pumpSynthRaf(now) {
+    if (!synthPlaying || (typeof document !== 'undefined' && document.hidden)) {
+      stopMarketingAudioOnBg();
+      return;
+    }
     const msPer16th = (60 / SYNTH_GENRES[activeGenre].bpm / 4) * 1000;
-    playSynthTick();
-    synthTimer = setInterval(playSynthTick, msPer16th);
+    if (now >= synthNextTickMs) {
+      playSynthTick();
+      synthNextTickMs = Math.max(now + 10, synthNextTickMs + msPer16th);
+    }
+    synthTimer = requestAnimationFrame(pumpSynthRaf);
+  }
+
+  function restartSynthInterval() {
+    if (synthTimer) { cancelAnimationFrame(synthTimer); synthTimer = null; }
+    if (!synthPlaying || (typeof document !== 'undefined' && document.hidden)) return;
+    synthNextTickMs = performance.now();
+    synthTimer = requestAnimationFrame(pumpSynthRaf);
   }
 
   function selectGenre(key) {
@@ -974,7 +987,7 @@
         synthStep = 0;
         restartSynthInterval();
       } else {
-        if (synthTimer) clearInterval(synthTimer);
+        if (synthTimer) { cancelAnimationFrame(synthTimer); synthTimer = null; }
         vizCols.forEach((col) => {
           col.classList.remove('active');
           Array.from(col.children).forEach((s) => s.classList.remove('lit'));
@@ -990,7 +1003,7 @@
       synthPlayBtn.classList.remove('playing');
       synthPlayBtn.setAttribute('aria-pressed', 'false');
     }
-    if (synthTimer) { clearInterval(synthTimer); synthTimer = null; }
+    if (synthTimer) { cancelAnimationFrame(synthTimer); synthTimer = null; }
     if (synthCtx && synthCtx.state === 'running') synthCtx.suspend().catch(() => {});
     try {
       if (typeof navigator !== 'undefined' && navigator.audioSession) {

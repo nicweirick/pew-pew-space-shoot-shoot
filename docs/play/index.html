@@ -1727,7 +1727,7 @@
 
       let soundEnabled = settings.sfxEnabled;
       let musicEnabled = settings.musicEnabled;
-      let bgmTimerId = null;
+      let bgmSchedulerActive = false;
       let bgmStep = 0;
       let nextNoteTime = 0;
       let ostPreviewMode = 'auto'; // 'auto' | 'grid' | 'overdrive' | 'boss' | 'lounge'
@@ -1754,101 +1754,28 @@
         }
       }
 
-      let iosSilentAudio = null;
-      let iosSilentWavUrl = null;
+      let audioBackgroundSuspended = false;
 
       function setIOSAudioSessionPlayback() {
         try {
+          if (typeof document !== 'undefined' && document.hidden) return;
           if (typeof navigator !== 'undefined' && navigator.audioSession) {
             navigator.audioSession.type = 'playback';
           }
         } catch (_) {}
       }
 
-      // Immediately request iOS 17+/Safari 'playback' audio session so Web Audio plays even with Silent Mode ON
-      setIOSAudioSessionPlayback();
-
-      function makeSilentWavUrl() {
-        if (iosSilentWavUrl) return iosSilentWavUrl;
+      function releaseIOSAudioSession() {
         try {
-          const sampleRate = 8000;
-          const numSamples = 4000; // 0.5s true silence
-          const buf = new ArrayBuffer(44 + numSamples);
-          const v = new DataView(buf);
-          const writeStr = (off, str) => {
-            for (let i = 0; i < str.length; i++) v.setUint8(off + i, str.charCodeAt(i));
-          };
-          writeStr(0, 'RIFF');
-          v.setUint32(4, 36 + numSamples, true);
-          writeStr(8, 'WAVE');
-          writeStr(12, 'fmt ');
-          v.setUint32(16, 16, true);
-          v.setUint16(20, 1, true); // PCM
-          v.setUint16(22, 1, true); // mono
-          v.setUint32(24, sampleRate, true);
-          v.setUint32(28, sampleRate, true);
-          v.setUint16(32, 1, true);
-          v.setUint16(34, 8, true); // 8-bit unsigned
-          writeStr(36, 'data');
-          v.setUint32(40, numSamples, true);
-          new Uint8Array(buf, 44).fill(128); // 0x80 = silence for 8-bit PCM
-          iosSilentWavUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
-          return iosSilentWavUrl;
-        } catch (_) {
-          return 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-        }
-      }
-
-      // Keep iOS Safari / WKWebView in 'playback' audio session so game audio plays even in Silent Mode.
-      // Only use the looping silent <audio> fallback when native navigator.audioSession is unavailable
-      // (avoids creating a background Lock Screen / Control Center Now Playing session on modern iOS).
-      function unlockIOSMediaSession(fromGesture = false) {
-        setIOSAudioSessionPlayback();
-        if (!musicEnabled && !soundEnabled) return;
-        if (typeof navigator !== 'undefined' && navigator.audioSession) {
-          iosUnlockPlayed = true;
-          return;
-        }
-        if (iosSilentAudio && !iosSilentAudio.paused) return;
-        if (!fromGesture && iosUnlockPlayed) return;
-        try {
-          if (!iosSilentAudio) {
-            const a = document.createElement('audio');
-            a.setAttribute('playsinline', '');
-            a.setAttribute('webkit-playsinline', '');
-            a.playsInline = true;
-            a.loop = true;
-            a.preload = 'auto';
-            a.volume = 0.001;
-            a.src = makeSilentWavUrl();
-            a.addEventListener('pause', () => {
-              if (audioCtx && audioCtx.state === 'running') suspendAllAudio(false);
-            });
-            iosSilentAudio = a;
-          }
-          if (typeof navigator !== 'undefined' && navigator.mediaSession && navigator.mediaSession.setActionHandler) {
-            try {
-              navigator.mediaSession.setActionHandler('pause', () => suspendAllAudio(false));
-              navigator.mediaSession.setActionHandler('stop', () => suspendAllAudio(false));
-            } catch (_) {}
-          }
-          const p = iosSilentAudio.play();
-          if (p && typeof p.then === 'function') {
-            p.then(() => {
-              iosUnlockPlayed = true;
-            }).catch(() => {
-              // Keep iosUnlockPlayed false so the next valid touch/click retries cleanly
-            });
-          } else {
-            iosUnlockPlayed = true;
+          if (typeof navigator !== 'undefined' && navigator.audioSession) {
+            navigator.audioSession.type = 'auto';
           }
         } catch (_) {}
       }
 
       function syncIOSMediaKeepalive() {
-        if (!iosSilentAudio) return;
         if (!musicEnabled && !soundEnabled) {
-          try { iosSilentAudio.pause(); } catch (_) {}
+          releaseIOSAudioSession();
         }
       }
 
@@ -1913,7 +1840,9 @@
       }
 
       function ensureAudio(fromGesture = false) {
-        unlockIOSMediaSession(fromGesture);
+        if (typeof document !== 'undefined' && document.hidden) return null;
+        if (fromGesture) audioBackgroundSuspended = false;
+        setIOSAudioSessionPlayback();
         const ac = initAudioGraph();
         if (!ac) return null;
         if (ac.state !== 'running') {
@@ -1921,6 +1850,10 @@
             const p = ac.resume();
             if (p && typeof p.then === 'function') {
               p.then(() => {
+                if ((typeof document !== 'undefined' && document.hidden) || audioBackgroundSuspended) {
+                  suspendAllAudio(false);
+                  return;
+                }
                 if (bgmGain) bgmGain.gain.setValueAtTime(targetBgmGain(), ac.currentTime);
                 if (sfxGain) sfxGain.gain.setValueAtTime(targetSfxGain(), ac.currentTime);
                 nextNoteTime = ac.currentTime + 0.03;
@@ -1928,7 +1861,7 @@
               }).catch(() => {});
             }
           } catch (_) {}
-          // Silent 1-sample buffer tick guarantees WebKit AudioContext wakeup inside user gesture
+          // Silent 1-sample Web Audio buffer tick guarantees WebKit AudioContext wakeup inside user gesture
           try {
             const silent = ac.createBuffer(1, 1, ac.sampleRate);
             const src = ac.createBufferSource();
@@ -1942,27 +1875,13 @@
         return ac;
       }
 
-      let audioBackgroundSuspended = false;
-
       function stopBgmScheduler() {
-        if (bgmTimerId !== null) {
-          clearInterval(bgmTimerId);
-          bgmTimerId = null;
-        }
+        bgmSchedulerActive = false;
       }
 
       function suspendAllAudio(permanent = false) {
         audioBackgroundSuspended = true;
         stopBgmScheduler();
-        if (iosSilentAudio) {
-          try {
-            iosSilentAudio.pause();
-            if (permanent) {
-              iosSilentAudio.removeAttribute('src');
-              iosSilentAudio.load();
-            }
-          } catch (_) {}
-        }
         if (audioCtx) {
           try {
             if (bgmGain) bgmGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
@@ -1977,11 +1896,7 @@
             }
           } catch (_) {}
         }
-        try {
-          if (typeof navigator !== 'undefined' && navigator.audioSession) {
-            navigator.audioSession.type = 'auto';
-          }
-        } catch (_) {}
+        releaseIOSAudioSession();
         if (typeof state !== 'undefined' && state && state.mode === 'playing') {
           state.mode = 'paused';
           if (typeof syncPauseUI === 'function') syncPauseUI();
@@ -1990,13 +1905,13 @@
       }
 
       function resumeAudioFromForeground() {
-        if (document.hidden) return;
+        if (typeof document !== 'undefined' && document.hidden) return;
         audioBackgroundSuspended = false;
         if (audioCtx && (musicEnabled || soundEnabled)) {
           setIOSAudioSessionPlayback();
           try {
             audioCtx.resume().then(() => {
-              if (document.hidden || audioBackgroundSuspended) {
+              if ((typeof document !== 'undefined' && document.hidden) || audioBackgroundSuspended) {
                 suspendAllAudio(false);
                 return;
               }
@@ -2014,10 +1929,10 @@
       // Unlock Web Audio reliably on any valid iOS Safari / WKWebView / Desktop user gesture
       ['touchstart', 'touchend', 'pointerup', 'click', 'mousedown', 'keydown'].forEach((evt) => {
         window.addEventListener(evt, (e) => {
-          if (document.hidden) return;
+          if (typeof document !== 'undefined' && document.hidden) return;
           audioBackgroundSuspended = false;
           if (e && e.target && e.target.closest && e.target.closest('#btn-play-ost, #btn-music')) return;
-          if (!audioCtx || audioCtx.state !== 'running' || (iosSilentAudio && iosSilentAudio.paused && (musicEnabled || soundEnabled))) {
+          if (!audioCtx || audioCtx.state !== 'running') {
             ensureAudio(true);
           }
         }, { capture: true, passive: true });
@@ -2355,29 +2270,36 @@
       }
 
       function startBgmScheduler() {
-        if (bgmTimerId !== null || !audioCtx || document.hidden || audioBackgroundSuspended) return;
-        nextNoteTime = audioCtx.currentTime + 0.04;
-        bgmTimerId = setInterval(() => {
-          if (document.hidden || audioBackgroundSuspended) {
-            suspendAllAudio(false);
-            return;
-          }
-          if (!audioCtx || audioCtx.state !== 'running') return;
-          if (nextNoteTime < audioCtx.currentTime - 0.12) {
-            nextNoteTime = audioCtx.currentTime + 0.04;
-          }
-          const trackMode = getEffectiveTrackMode();
-          const genre = settings.synthGenre || 'tronGrid';
-          const baseBpm = genre === 'outrun' ? 116 : genre === 'acid303' ? 134 : 124;
-          const bpm = trackMode === 'boss' ? baseBpm + 8 : trackMode === 'overdrive' ? baseBpm + 4 : baseBpm;
-          const stepDur = 60 / bpm / 4;
+        if (!audioCtx || (typeof document !== 'undefined' && document.hidden) || audioBackgroundSuspended) return;
+        if (!bgmSchedulerActive) {
+          bgmSchedulerActive = true;
+          nextNoteTime = audioCtx.currentTime + 0.03;
+        }
+      }
 
-          while (nextNoteTime < audioCtx.currentTime + 0.12) {
-            scheduleBgmStep(bgmStep, nextNoteTime);
-            nextNoteTime += stepDur;
-            bgmStep = (bgmStep + 1) % 128;
-          }
-        }, 25);
+      // Driven ONLY by requestAnimationFrame (zero background setInterval timers!).
+      // The instant the browser tab/app leaves the screen, the OS halts rAF and audio physically cannot continue.
+      function pumpBgmScheduler() {
+        if (!bgmSchedulerActive) return;
+        if ((typeof document !== 'undefined' && document.hidden) || audioBackgroundSuspended) {
+          suspendAllAudio(false);
+          return;
+        }
+        if (!audioCtx || audioCtx.state !== 'running') return;
+        if (nextNoteTime < audioCtx.currentTime - 0.1) {
+          nextNoteTime = audioCtx.currentTime + 0.03;
+        }
+        const trackMode = getEffectiveTrackMode();
+        const genre = settings.synthGenre || 'tronGrid';
+        const baseBpm = genre === 'outrun' ? 116 : genre === 'acid303' ? 134 : 124;
+        const bpm = trackMode === 'boss' ? baseBpm + 8 : trackMode === 'overdrive' ? baseBpm + 4 : baseBpm;
+        const stepDur = 60 / bpm / 4;
+
+        while (nextNoteTime < audioCtx.currentTime + 0.09) {
+          scheduleBgmStep(bgmStep, nextNoteTime);
+          nextNoteTime += stepDur;
+          bgmStep = (bgmStep + 1) % 128;
+        }
       }
 
       // Wire Soundtrack Preview Deck buttons
@@ -7154,6 +7076,7 @@
         const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
         lastTime = now;
         try {
+          pumpBgmScheduler();
           update(dt);
           render();
         } catch (err) {
