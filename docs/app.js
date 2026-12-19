@@ -90,11 +90,20 @@
 
     let demoSfxEnabled = true;
     let demoAudioCtx = null;
+    function setMarketingAudioSession() {
+      try {
+        if (typeof navigator !== 'undefined' && navigator.audioSession) {
+          navigator.audioSession.type = 'playback';
+        }
+      } catch (_) {}
+    }
+    setMarketingAudioSession();
     function getDemoAudio() {
       if (!demoSfxEnabled) return null;
+      setMarketingAudioSession();
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!demoAudioCtx && AC) demoAudioCtx = new AC();
-      if (demoAudioCtx && demoAudioCtx.state === 'suspended') demoAudioCtx.resume().catch(() => {});
+      if (demoAudioCtx && demoAudioCtx.state !== 'running') demoAudioCtx.resume().catch(() => {});
       return demoAudioCtx;
     }
     function demoSfx(kind) {
@@ -954,9 +963,14 @@
       synthPlayBtn.classList.toggle('playing', synthPlaying);
       synthPlayBtn.setAttribute('aria-pressed', synthPlaying ? 'true' : 'false');
       if (synthPlaying) {
+        try {
+          if (typeof navigator !== 'undefined' && navigator.audioSession) {
+            navigator.audioSession.type = 'playback';
+          }
+        } catch (_) {}
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!synthCtx && AC) synthCtx = new AC();
-        if (synthCtx && synthCtx.state === 'suspended') synthCtx.resume().catch(() => {});
+        if (synthCtx && synthCtx.state !== 'running') synthCtx.resume().catch(() => {});
         synthStep = 0;
         restartSynthInterval();
       } else {

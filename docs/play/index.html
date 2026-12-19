@@ -1707,22 +1707,92 @@
         }
       }
 
-      // Tiny silent WAV unlocked via <audio> switches iOS Safari audio session so Web Audio plays even in Silent Mode
-      function unlockIOSMediaSession() {
-        if (iosUnlockPlayed) return;
-        iosUnlockPlayed = true;
+      let iosSilentAudio = null;
+      let iosSilentWavUrl = null;
+
+      function setIOSAudioSessionPlayback() {
         try {
-          const a = document.createElement('audio');
-          a.setAttribute('playsinline', '');
-          a.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-          a.volume = 0.01;
-          const p = a.play();
-          if (p && p.catch) p.catch(() => {});
+          if (typeof navigator !== 'undefined' && navigator.audioSession) {
+            navigator.audioSession.type = 'playback';
+          }
         } catch (_) {}
+      }
+
+      // Immediately request iOS 17+/Safari 'playback' audio session so Web Audio plays even with Silent Mode ON
+      setIOSAudioSessionPlayback();
+
+      function makeSilentWavUrl() {
+        if (iosSilentWavUrl) return iosSilentWavUrl;
+        try {
+          const sampleRate = 8000;
+          const numSamples = 4000; // 0.5s true silence
+          const buf = new ArrayBuffer(44 + numSamples);
+          const v = new DataView(buf);
+          const writeStr = (off, str) => {
+            for (let i = 0; i < str.length; i++) v.setUint8(off + i, str.charCodeAt(i));
+          };
+          writeStr(0, 'RIFF');
+          v.setUint32(4, 36 + numSamples, true);
+          writeStr(8, 'WAVE');
+          writeStr(12, 'fmt ');
+          v.setUint32(16, 16, true);
+          v.setUint16(20, 1, true); // PCM
+          v.setUint16(22, 1, true); // mono
+          v.setUint32(24, sampleRate, true);
+          v.setUint32(28, sampleRate, true);
+          v.setUint16(32, 1, true);
+          v.setUint16(34, 8, true); // 8-bit unsigned
+          writeStr(36, 'data');
+          v.setUint32(40, numSamples, true);
+          new Uint8Array(buf, 44).fill(128); // 0x80 = silence for 8-bit PCM
+          iosSilentWavUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+          return iosSilentWavUrl;
+        } catch (_) {
+          return 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+        }
+      }
+
+      // Keep iOS Safari / WKWebView in 'playback' audio session so game audio plays even in Silent Mode
+      function unlockIOSMediaSession(fromGesture = false) {
+        setIOSAudioSessionPlayback();
+        if (!musicEnabled && !soundEnabled) return;
+        if (iosSilentAudio && !iosSilentAudio.paused) return;
+        if (!fromGesture && iosUnlockPlayed) return;
+        try {
+          if (!iosSilentAudio) {
+            const a = document.createElement('audio');
+            a.setAttribute('playsinline', '');
+            a.setAttribute('webkit-playsinline', '');
+            a.playsInline = true;
+            a.loop = true;
+            a.preload = 'auto';
+            a.volume = 0.001;
+            a.src = makeSilentWavUrl();
+            iosSilentAudio = a;
+          }
+          const p = iosSilentAudio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              iosUnlockPlayed = true;
+            }).catch(() => {
+              // Keep iosUnlockPlayed false so the next valid touch/click retries cleanly
+            });
+          } else {
+            iosUnlockPlayed = true;
+          }
+        } catch (_) {}
+      }
+
+      function syncIOSMediaKeepalive() {
+        if (!iosSilentAudio) return;
+        if (!musicEnabled && !soundEnabled) {
+          try { iosSilentAudio.pause(); } catch (_) {}
+        }
       }
 
       function initAudioGraph() {
         if (audioCtx) return audioCtx;
+        setIOSAudioSessionPlayback();
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
         audioCtx = new AC();
@@ -1780,15 +1850,22 @@
         return audioCtx;
       }
 
-      function ensureAudio() {
-        unlockIOSMediaSession();
+      function ensureAudio(fromGesture = false) {
+        unlockIOSMediaSession(fromGesture);
         const ac = initAudioGraph();
         if (!ac) return null;
         if (ac.state !== 'running') {
-          ac.resume().then(() => {
-            nextNoteTime = ac.currentTime + 0.04;
-            updateAudioStatusUI();
-          }).catch(() => {});
+          try {
+            const p = ac.resume();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                if (bgmGain) bgmGain.gain.setValueAtTime(targetBgmGain(), ac.currentTime);
+                if (sfxGain) sfxGain.gain.setValueAtTime(targetSfxGain(), ac.currentTime);
+                nextNoteTime = ac.currentTime + 0.03;
+                updateAudioStatusUI();
+              }).catch(() => {});
+            }
+          } catch (_) {}
           // Silent 1-sample buffer tick guarantees WebKit AudioContext wakeup inside user gesture
           try {
             const silent = ac.createBuffer(1, 1, ac.sampleRate);
@@ -1803,12 +1880,27 @@
         return ac;
       }
 
-      // Unlock Web Audio reliably on any valid iOS Safari / Desktop user gesture
-      ['click', 'touchend', 'mousedown', 'keydown'].forEach((evt) => {
+      // Unlock Web Audio reliably on any valid iOS Safari / WKWebView / Desktop user gesture
+      ['touchstart', 'touchend', 'pointerup', 'click', 'mousedown', 'keydown'].forEach((evt) => {
         window.addEventListener(evt, (e) => {
-          if (e && e.target && e.target.closest && e.target.closest('#btn-play-ost')) return;
-          if (!audioCtx || audioCtx.state !== 'running') ensureAudio();
+          if (e && e.target && e.target.closest && e.target.closest('#btn-play-ost, #btn-music')) return;
+          if (!audioCtx || audioCtx.state !== 'running' || (iosSilentAudio && iosSilentAudio.paused && (musicEnabled || soundEnabled))) {
+            ensureAudio(true);
+          }
         }, { capture: true, passive: true });
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (iosSilentAudio && !iosSilentAudio.paused) {
+            try { iosSilentAudio.pause(); } catch (_) {}
+          }
+        } else {
+          if (audioCtx && audioCtx.state !== 'running' && (musicEnabled || soundEnabled)) {
+            try { audioCtx.resume().then(updateAudioStatusUI).catch(() => {}); } catch (_) {}
+          }
+          updateAudioStatusUI();
+        }
       });
 
       // MIDI note number to Hz helper
@@ -2156,16 +2248,19 @@
           const wasRunning = audioCtx && audioCtx.state === 'running';
           if (!wasRunning || !musicEnabled) {
             settings.musicEnabled = true;
+            if (settings.musicVolume < 0.05) settings.musicVolume = 0.85;
             musicEnabled = true;
             saveSettings();
             if (ostPreviewMode === 'auto' && state.mode === 'title') {
               ostPreviewMode = 'grid';
               updateOstModeButtons();
             }
-            const ac = ensureAudio();
-            if (ac && bgmGain) bgmGain.gain.setTargetAtTime(targetBgmGain(), ac.currentTime, 0.04);
+            const ac = ensureAudio(true);
+            if (ac && bgmGain) {
+              bgmGain.gain.setValueAtTime(targetBgmGain(), ac.currentTime);
+            }
             bgmStep = 0;
-            if (ac) nextNoteTime = ac.currentTime + 0.04;
+            if (ac) nextNoteTime = ac.currentTime + 0.03;
             applySettingsToUI();
           } else {
             toggleMusic();
@@ -2206,14 +2301,15 @@
         b.addEventListener('click', () => {
           settings.synthGenre = b.getAttribute('data-synth-genre') || 'tronGrid';
           settings.musicEnabled = true;
+          if (settings.musicVolume < 0.05) settings.musicVolume = 0.85;
           musicEnabled = true;
           if (ostPreviewMode === 'auto' && state.mode === 'title') {
             ostPreviewMode = 'grid';
             updateOstModeButtons();
           }
           saveSettings();
-          const ac = ensureAudio();
-          if (ac && bgmGain) bgmGain.gain.setTargetAtTime(targetBgmGain(), ac.currentTime, 0.04);
+          const ac = ensureAudio(true);
+          if (ac && bgmGain) bgmGain.gain.setValueAtTime(targetBgmGain(), ac.currentTime);
           updateSynthGenreButtons();
           applySettingsToUI();
         });
@@ -2223,10 +2319,11 @@
         b.addEventListener('click', () => {
           ostPreviewMode = b.getAttribute('data-ost-mode') || 'auto';
           settings.musicEnabled = true;
+          if (settings.musicVolume < 0.05) settings.musicVolume = 0.85;
           musicEnabled = true;
           saveSettings();
-          const ac = ensureAudio();
-          if (ac && bgmGain) bgmGain.gain.setTargetAtTime(targetBgmGain(), ac.currentTime, 0.04);
+          const ac = ensureAudio(true);
+          if (ac && bgmGain) bgmGain.gain.setValueAtTime(targetBgmGain(), ac.currentTime);
           updateOstModeButtons();
           applySettingsToUI();
         });
@@ -4326,16 +4423,36 @@
       });
 
       function toggleMusic() {
+        const wasRunning = audioCtx && audioCtx.state === 'running';
+        if (!wasRunning && settings.musicEnabled) {
+          if (ostPreviewMode === 'auto' && state.mode === 'title') {
+            ostPreviewMode = 'grid';
+            updateOstModeButtons();
+          }
+          ensureAudio(true);
+          applySettingsToUI();
+          return;
+        }
         settings.musicEnabled = !settings.musicEnabled;
+        musicEnabled = settings.musicEnabled;
         saveSettings();
-        ensureAudio();
+        if (settings.musicEnabled) {
+          ensureAudio(true);
+        } else {
+          syncIOSMediaKeepalive();
+        }
         applySettingsToUI();
       }
 
       function toggleSound() {
         settings.sfxEnabled = !settings.sfxEnabled;
+        soundEnabled = settings.sfxEnabled;
         saveSettings();
-        if (settings.sfxEnabled) ensureAudio();
+        if (settings.sfxEnabled) {
+          ensureAudio(true);
+        } else {
+          syncIOSMediaKeepalive();
+        }
         applySettingsToUI();
       }
 
