@@ -51,7 +51,7 @@ public struct WatchGameView: View {
                     }
                 }
 
-            // Easy in-game top-right Pause tap target during active play
+            // Easy in-game Pause button + Chrono Slow-Mo trigger (with Apple Watch Double Tap wrist gesture!)
             if engine.mode == .playing {
                 VStack {
                     HStack {
@@ -70,9 +70,71 @@ public struct WatchGameView: View {
                         .accessibilityLabel("Pause Game")
                     }
                     Spacer()
+                    HStack {
+                        Spacer()
+                        watchChronoButton
+                    }
                 }
                 .padding(.top, 6)
                 .padding(.trailing, 6)
+                .padding(.bottom, 6)
+            }
+
+            // Interactive 2-Card OLED Mid-Run Mod Draft Overlay
+            if engine.mode == .draft {
+                VStack(spacing: 6) {
+                    Text("PICK 1 MOD")
+                        .font(.system(size: 11, weight: .black, design: .monospaced))
+                        .foregroundStyle(LEDChannel.cyan.color)
+
+                    ForEach(engine.draftChoices) { mod in
+                        Button {
+                            if settings.hapticsEnabled {
+                                WKInterfaceDevice.current().play(.success)
+                            }
+                            engine.selectRunMod(mod)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 4) {
+                                    Circle()
+                                        .fill(mod.accent.color)
+                                        .frame(width: 6, height: 6)
+                                    Text(mod.title)
+                                        .font(.system(size: 9.5, weight: .black, design: .monospaced))
+                                        .foregroundStyle(.white)
+                                        .lineLimit(1)
+                                }
+                                Text(mod.description)
+                                    .font(.system(size: 8, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(.white.opacity(0.76))
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(mod.accent.color.opacity(0.14))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(mod.accent.color.opacity(0.7), lineWidth: 1.1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(8)
+                .background(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(Color.black.opacity(0.92))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(LEDChannel.cyan.color.opacity(0.5), lineWidth: 1.2)
+                )
+                .padding(.horizontal, 6)
             }
 
             // Crisp Watch Pause Overlay (RESUME / RESTART / HANDOFF)
@@ -255,6 +317,59 @@ public struct WatchGameView: View {
                 break
             }
         }
+    }
+
+    private var watchChronoButton: some View {
+        let active = engine.chronoTimer > 0
+        let ready = engine.isChronoReady
+        let label = active
+            ? "SLOW"
+            : (ready ? "CHRONO" : "\(max(1, Int(ceil(engine.chronoCooldown))))S")
+
+        return Button {
+            engine.triggerChronoSlowMo()
+        } label: {
+            HStack(spacing: 3) {
+                Circle()
+                    .fill(active || ready ? LEDChannel.mint.color : Color.white.opacity(0.35))
+                    .frame(width: 5, height: 5)
+                Text(label)
+                    .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                    .foregroundStyle(active || ready ? .white : .white.opacity(0.45))
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 5)
+            .background(
+                Capsule()
+                    .fill(active ? LEDChannel.mint.color.opacity(0.32) : Color.black.opacity(0.74))
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(
+                        (active || ready ? LEDChannel.mint.color : Color.white.opacity(0.28)).opacity(0.8),
+                        lineWidth: 1
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(!ready)
+        .watchDoubleTapChronoShortcut()
+        .accessibilityLabel("Trigger Chrono Slow-Mo")
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func watchDoubleTapChronoShortcut() -> some View {
+        #if os(watchOS)
+        if #available(watchOS 11.0, *) {
+            self.handGestureShortcut(.primaryAction)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 }
 #endif

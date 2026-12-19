@@ -50,6 +50,39 @@ public final class GameEngine {
     public var lastReceipt: MissionReceipt?
     private var waveTookDamage: Bool = false
 
+    // Mid-Run 2-Card Mod Draft
+    public var activeMods: Set<RunMod> = []
+    public var draftChoices: [RunMod] = []
+    public var shotsFiredCount: Int = 0
+
+    // Bullet "Graze" Risk-Reward
+    public var runGrazes: Int = 0
+    public var grazeCharge: Int = 0
+
+    // Dynamic Earth Approval Consequences
+    public var lastApprovalDropWave: Int = 0
+    public var emergencyTimer: Double = 0
+    public var emergencyActive: Bool = false
+
+    // Synth Beat-Drop Synesthesia (ON BEAT 2×)
+    public var beatBarCount: Int = 0
+    public var beatDropWindow: Double = 0
+    public var beatDropPulse: Double = 0
+    private var beatDropTextCooldown: Double = 0
+
+    // Chrono Slow-Mo (Bullet Time + Apple Watch Double Tap)
+    public var chronoTimer: Double = 0
+    public var chronoCooldown: Double = 0
+    public let chronoDuration: Double = 2.2
+
+    public var chronoMaxCooldown: Double {
+        activeMods.contains(.chronoReserve) ? 14.0 * 0.6 : 14.0
+    }
+
+    public var isChronoReady: Bool {
+        mode == .playing && chronoTimer <= 0 && chronoCooldown <= 0
+    }
+
     // Space Cocktail milestone state (every 10 levels!)
     public var activeCocktail: SpaceCocktail?
     public var cocktailClearedWave: Int = 0
@@ -64,10 +97,14 @@ public final class GameEngine {
     public let baseOverdriveDuration: Double = 9.0
 
     public var overdriveDuration: Double {
+        var dur = baseOverdriveDuration
         if store.hasPerk("margarita"), let drink = SpaceCocktail.byID("margarita") {
-            return baseOverdriveDuration + 2.5 + Double(store.prestigeCount(for: drink)) * 0.5
+            dur += 2.5 + Double(store.prestigeCount(for: drink)) * 0.5
         }
-        return baseOverdriveDuration
+        if activeMods.contains(.chronoReserve) {
+            dur += 2.0
+        }
+        return dur
     }
 
     public var requiredChainKills: Int {
@@ -89,6 +126,8 @@ public final class GameEngine {
     public var invaders: [Invader] = []
     public var invaderFrame: Int = 0
     public var boss: SectorBoss?
+    public var rogueDrone: RogueDrone?
+    public var wingman: WingmanBuddy?
     public var asteroids: [Asteroid] = []
     public var ufo: BonusUFO?
     public var powerups: [PowerUp] = []
@@ -234,6 +273,8 @@ public final class GameEngine {
             }
         case .paused:
             mode = .playing
+        case .draft:
+            break
         case .cocktail:
             if cocktailLockTimer <= 0 {
                 advanceAfterCocktail()
@@ -257,11 +298,14 @@ public final class GameEngine {
         mode = .title
         boss = nil
         ufo = nil
+        rogueDrone = nil
+        wingman = nil
         invaders = []
         bullets = []
         enemyBullets = []
         asteroids = []
         powerups = []
+        draftChoices = []
         activeRadio = nil
         radioTimer = 0
         waveBannerTimer = 0
@@ -271,6 +315,12 @@ public final class GameEngine {
         chainChannel = nil
         chainCount = 0
         activeSectorEvent = .none
+        chronoTimer = 0
+        chronoCooldown = 0
+        emergencyActive = false
+        emergencyTimer = 0
+        beatDropWindow = 0
+        beatDropPulse = 0
     }
 
     public func movePlayerBy(dx: Double, dy: Double) {
@@ -336,6 +386,23 @@ public final class GameEngine {
         activeRadio = nil
         radioTimer = 0
 
+        activeMods = []
+        draftChoices = []
+        shotsFiredCount = 0
+        runGrazes = 0
+        grazeCharge = 0
+        rogueDrone = nil
+        wingman = nil
+        lastApprovalDropWave = 0
+        emergencyTimer = 0
+        emergencyActive = false
+        beatBarCount = 0
+        beatDropWindow = 0
+        beatDropPulse = 0
+        beatDropTextCooldown = 0
+        chronoTimer = 0
+        chronoCooldown = 0
+
         bullets = []
         enemyBullets = []
         asteroids = []
@@ -395,6 +462,22 @@ public final class GameEngine {
         runStarDustEarned = 0
         lastReceipt = nil
         pewPewBannerTimer = 0
+        activeMods = []
+        draftChoices = []
+        shotsFiredCount = 0
+        runGrazes = 0
+        grazeCharge = 0
+        rogueDrone = nil
+        wingman = nil
+        lastApprovalDropWave = 0
+        emergencyTimer = 0
+        emergencyActive = false
+        beatBarCount = 0
+        beatDropWindow = 0
+        beatDropPulse = 0
+        beatDropTextCooldown = 0
+        chronoTimer = 0
+        chronoCooldown = 0
         bullets = []
         enemyBullets = []
         asteroids = []
@@ -431,10 +514,42 @@ public final class GameEngine {
         spawnWave(wave)
     }
 
+    /// Selects one of the offered mid-run mod upgrades after a non-trophy boss wave.
+    public func selectRunMod(_ mod: RunMod) {
+        guard mode == .draft else { return }
+        activeMods.insert(mod)
+        draftChoices = []
+        mode = .playing
+        spawnPulseRing(x: player.x, y: player.y, color: mod.accent.color, maxRadius: 96)
+        spawnParticles(x: player.x, y: player.y, color: mod.accent.color, count: 16, speed: 160)
+        addFloatingText("\(mod.shortTag) ONLINE!", x: player.x, y: player.y - 28, color: mod.accent.color)
+        emitRadio(RadioTransmission(sender: "CONTROL", text: "MOD INSTALLED: \(mod.title).", accent: mod.accent))
+        onEvent?(.overdrive(mod.accent))
+        wave += 1
+        spawnWave(wave)
+    }
+
+    /// Triggers Chrono Slow-Mo bullet time (2.2s at 0.35× enemy speed; 14s cooldown or 8.4s with Chrono Reserve).
+    public func triggerChronoSlowMo() {
+        guard mode == .playing, chronoTimer <= 0, chronoCooldown <= 0 else { return }
+        chronoTimer = chronoDuration
+        chronoCooldown = chronoMaxCooldown
+        shake = max(shake, 4)
+        spawnPulseRing(x: player.x, y: player.y, color: LEDChannel.mint.color, maxRadius: 145)
+        spawnPulseRing(x: player.x, y: player.y, color: LEDChannel.indigo.color, maxRadius: 96)
+        spawnParticles(x: player.x, y: player.y, color: LEDChannel.mint.color, count: 14, speed: 140)
+        addFloatingText("CHRONO SLOW-MO!", x: player.x, y: player.y - 30, color: LEDChannel.mint.color)
+        emitRadio(RadioTransmission(sender: "CONTROL", text: "CHRONO FIELD ENGAGED. BULLET TIME ONLINE.", accent: .mint))
+        onEvent?(.overdrive(.mint))
+    }
+
     // MARK: - Weapons
 
     public func tryFirePlayer() {
         guard player.fireCooldown <= 0 else { return }
+
+        shotsFiredCount += 1
+        let startBulletIdx = bullets.count
 
         let od = overdriveChannel
         let tier = max(1, min(3, player.weaponTier))
@@ -616,6 +731,18 @@ public final class GameEngine {
             }
             onEvent?(.pew(nil))
         }
+
+        // Run Mod: Chain Lightning — every 6th player volley spawns a chain-arc bolt
+        if activeMods.contains(.chainLightning) && shotsFiredCount % 6 == 0 {
+            bullets.append(PlayerBullet(x: player.x, y: player.y - 17, vx: 0, vy: -610, channel: .volt, chainArc: true))
+        }
+
+        // Run Mod: Ricochet Rails — player bullets bounce off left/right walls once
+        if activeMods.contains(.ricochetRails) && startBulletIdx < bullets.count {
+            for idx in startBulletIdx..<bullets.count {
+                bullets[idx].bounces = 1
+            }
+        }
     }
 
     // MARK: - Core Simulation Update
@@ -635,9 +762,19 @@ public final class GameEngine {
         if beatAccum >= beatPeriod {
             beatAccum -= beatPeriod
             beatPulse = 1.0
+            if mode == .playing {
+                beatBarCount += 1
+                if beatBarCount % 4 == 0 {
+                    beatDropWindow = 0.36
+                    beatDropPulse = 1.0
+                }
+            }
         } else {
             beatPulse = max(0, beatPulse - dt * 3.4)
         }
+        if beatDropWindow > 0 { beatDropWindow = max(0, beatDropWindow - dt) }
+        if beatDropPulse > 0 { beatDropPulse = max(0, beatDropPulse - dt * 2.6) }
+        if beatDropTextCooldown > 0 { beatDropTextCooldown = max(0, beatDropTextCooldown - dt) }
 
         if radioTimer > 0 {
             radioTimer = max(0, radioTimer - dt)
@@ -674,6 +811,12 @@ public final class GameEngine {
             return
         }
 
+        if mode == .draft {
+            updateParticles(dt: dt)
+            updatePulseRings(dt: dt)
+            return
+        }
+
         guard mode == .playing else { return }
 
         if runMode == .blitz {
@@ -688,6 +831,8 @@ public final class GameEngine {
         if hitFlash > 0 { hitFlash = max(0, hitFlash - dt) }
         if waveBannerTimer > 0 { waveBannerTimer = max(0, waveBannerTimer - dt) }
         if pewPewBannerTimer > 0 { pewPewBannerTimer = max(0, pewPewBannerTimer - dt) }
+        if chronoTimer > 0 { chronoTimer = max(0, chronoTimer - dt) }
+        if chronoCooldown > 0 { chronoCooldown = max(0, chronoCooldown - dt) }
 
         // Pause Overdrive & Overclock timers during wave transition banners so players never lose buff time!
         if overdriveChannel != nil && waveBannerTimer <= 0.6 {
@@ -716,10 +861,12 @@ public final class GameEngine {
         updateBoss(dt: dt)
         updateAsteroids(dt: dt)
         updateUFO(dt: dt)
+        updateRogueDroneAndWingman(dt: dt)
         resolveBulletCollisions()
         updatePowerUps(dt: dt)
+        updateEarthApprovalConsequences(dt: dt)
 
-        // Check wave completion -> Earth Approval boost + every 10th wave awards a Trophy!
+        // Check wave completion -> Earth Approval boost + Trophy on wave % 10 + 2-Card Mod Draft on wave % 5!
         if invaders.isEmpty && boss == nil {
             if !waveTookDamage {
                 adjustEarthApproval(7)
@@ -729,6 +876,10 @@ public final class GameEngine {
             }
             if wave % 10 == 0 && runMode != .blitz {
                 triggerCocktailReward(completedWave: wave)
+                return
+            }
+            if wave % 5 == 0 && wave % 10 != 0 && runMode != .blitz {
+                triggerModDraft()
                 return
             }
             wave += 1
@@ -755,6 +906,21 @@ public final class GameEngine {
             }
             bullets[i].x += bullets[i].vx * dt
             bullets[i].y += bullets[i].vy * dt
+
+            if bullets[i].bounces > 0 {
+                if bullets[i].x < 10 && bullets[i].vx < 0 {
+                    bullets[i].x = 10
+                    bullets[i].vx *= -1
+                    bullets[i].bounces -= 1
+                    spawnParticles(x: bullets[i].x, y: bullets[i].y, color: (bullets[i].channel ?? .cyan).color, count: 4, speed: 75)
+                } else if bullets[i].x > Self.logicalWidth - 10 && bullets[i].vx > 0 {
+                    bullets[i].x = Self.logicalWidth - 10
+                    bullets[i].vx *= -1
+                    bullets[i].bounces -= 1
+                    spawnParticles(x: bullets[i].x, y: bullets[i].y, color: (bullets[i].channel ?? .cyan).color, count: 4, speed: 75)
+                }
+            }
+
             if bullets[i].y < -24 || bullets[i].x < -24 || bullets[i].x > Self.logicalWidth + 24 {
                 bullets.remove(at: i)
             }
@@ -762,10 +928,12 @@ public final class GameEngine {
     }
 
     private func updateEnemyBullets(dt: Double) {
-        let cryoScale = overdriveChannel == .mint ? 0.52 : 1.0
+        let chronoScale = chronoTimer > 0 ? 0.35 : 1.0
+        let cryoScale = (overdriveChannel == .mint ? 0.52 : 1.0) * chronoScale
         let negroniScale = store.hasPerk("negroni") ? 0.82 : 1.0
         let speedScale = (isWatch ? 0.88 : 1.0) * cryoScale * negroniScale * difficulty.bulletSpeedMult
         for i in stride(from: enemyBullets.count - 1, through: 0, by: -1) {
+            guard i < enemyBullets.count else { continue }
             enemyBullets[i].x += enemyBullets[i].vx * dt * speedScale
             enemyBullets[i].y += enemyBullets[i].vy * dt * speedScale
 
@@ -791,7 +959,41 @@ public final class GameEngine {
             let pad: Double = isWatch ? 6.5 : 7.5
             if abs(enemyBullets[i].x - player.x) < halfW + pad && abs(enemyBullets[i].y - player.y) < halfH + pad {
                 enemyBullets.remove(at: i)
-                damagePlayer()
+                damagePlayer(fromBullet: true)
+                if enemyBullets.isEmpty { break }
+                continue
+            }
+
+            // Bullet "Graze" Risk-Reward: near-miss within 26px awards score, sparks, and Overdrive charge!
+            if !enemyBullets[i].grazed && player.invuln <= 0 && hypot(enemyBullets[i].x - player.x, enemyBullets[i].y - player.y) < 26 {
+                enemyBullets[i].grazed = true
+                runGrazes += 1
+                awardScore(25, dust: 3)
+                let mx = (enemyBullets[i].x + player.x) * 0.5
+                let my = (enemyBullets[i].y + player.y) * 0.5
+                spawnParticles(x: mx, y: my, color: LEDChannel.cyan.color, count: 5, speed: 120)
+                spawnParticles(x: mx, y: my, color: LEDChannel.volt.color, count: 4, speed: 135)
+                addFloatingText("+25 GRAZE", x: player.x, y: player.y - 22, color: LEDChannel.cyan.color)
+
+                let hasMagnet = activeMods.contains(.grazeMagnet)
+                if overdriveChannel != nil {
+                    let ext = hasMagnet ? 0.70 : 0.35
+                    overdriveTimer = min(overdriveDuration, overdriveTimer + ext)
+                    onEvent?(.chainPip(1))
+                } else {
+                    grazeCharge += 1
+                    let threshold = hasMagnet ? 2 : 4
+                    if grazeCharge >= threshold {
+                        grazeCharge = 0
+                        adjustEarthApproval(2)
+                        let boostChannel = chainChannel ?? accentChannel
+                        spawnPulseRing(x: player.x, y: player.y, color: LEDChannel.volt.color, maxRadius: 56)
+                        addFloatingText("GRAZE BOOST!", x: player.x, y: player.y - 36, color: LEDChannel.volt.color)
+                        registerColorKill(boostChannel)
+                    } else {
+                        onEvent?(.chainPip(grazeCharge))
+                    }
+                }
             }
         }
     }
@@ -800,7 +1002,8 @@ public final class GameEngine {
         guard !invaders.isEmpty else { return }
 
         let diff = difficulty
-        let cryoScale = (overdriveChannel == .mint ? 0.55 : 1.0) * (store.hasPerk("negroni") ? 0.82 : 1.0)
+        let chronoScale = chronoTimer > 0 ? 0.35 : 1.0
+        let cryoScale = (overdriveChannel == .mint ? 0.55 : 1.0) * (store.hasPerk("negroni") ? 0.82 : 1.0) * chronoScale
         // Smooth difficulty curve: full-grid pace ramps gently down to 0.30s floor; last stragglers still sprint to 0.16s!
         let frac = min(1.0, Double(invaders.count) / Double(max(6, waveInitialInvaderCount)))
         let fullGridStep = max(0.30, 0.52 - Double(max(0, wave - 1)) * 0.011)
@@ -860,7 +1063,8 @@ public final class GameEngine {
     private func updateBoss(dt: Double) {
         guard var b = boss else { return }
         let diff = difficulty
-        let cryoScale = (overdriveChannel == .mint ? 0.58 : 1.0) * (store.hasPerk("negroni") ? 0.85 : 1.0)
+        let chronoScale = chronoTimer > 0 ? 0.35 : 1.0
+        let cryoScale = (overdriveChannel == .mint ? 0.58 : 1.0) * (store.hasPerk("negroni") ? 0.85 : 1.0) * chronoScale
         if b.hitFlash > 0 { b.hitFlash = max(0, b.hitFlash - dt) }
 
         // Phase 2 Enrage below 50% HP
@@ -949,7 +1153,7 @@ public final class GameEngine {
         var hitPlayerWithBeam = false
         if b.beamTelegraphTimer > 0 {
             b.beamX = b.x
-            b.beamTelegraphTimer -= dt
+            b.beamTelegraphTimer -= dt * chronoScale
             if b.beamTelegraphTimer <= 0 {
                 b.beamTelegraphTimer = 0
                 b.beamActiveTimer = 0.55
@@ -959,7 +1163,7 @@ public final class GameEngine {
             }
         } else if b.beamActiveTimer > 0 {
             b.beamX = b.x
-            b.beamActiveTimer -= dt
+            b.beamActiveTimer -= dt * chronoScale
             if abs(player.x - b.beamX) < 19.0 && player.y > b.y + 18 {
                 hitPlayerWithBeam = true
             }
@@ -1008,7 +1212,8 @@ public final class GameEngine {
             asteroidSpawnTimer = (beltBoost ? baseDelay * 0.42 : baseDelay) + nextRangeRandom(0...1.1)
         }
 
-        let cryoScale = (overdriveChannel == .mint ? 0.55 : 1.0) * (store.hasPerk("negroni") ? 0.85 : 1.0)
+        let chronoScale = chronoTimer > 0 ? 0.35 : 1.0
+        let cryoScale = (overdriveChannel == .mint ? 0.55 : 1.0) * (store.hasPerk("negroni") ? 0.85 : 1.0) * chronoScale
         let speedScale = (isWatch ? 0.90 : 1.0) * cryoScale * (0.85 + 0.15 * difficulty.speedMult)
         for i in stride(from: asteroids.count - 1, through: 0, by: -1) {
             asteroids[i].x += asteroids[i].vx * dt * speedScale
@@ -1056,6 +1261,117 @@ public final class GameEngine {
         }
     }
 
+    private func updateRogueDroneAndWingman(dt: Double) {
+        // Hackable Alien Drone (player bullets never harm it; stay within 44px to hack!)
+        if var drone = rogueDrone {
+            let chronoScale = chronoTimer > 0 ? 0.35 : 1.0
+            let cryoScale = (overdriveChannel == .mint ? 0.55 : 1.0) * chronoScale
+            drone.y += drone.vy * dt * cryoScale
+
+            if hypot(drone.x - player.x, drone.y - player.y) <= 44 {
+                drone.hackProgress += dt / 0.85
+                if Int(time * 24) % 3 == 0 {
+                    spawnParticles(x: drone.x, y: drone.y, color: LEDChannel.cyan.color, count: 1, speed: 55)
+                }
+                if drone.hackProgress >= 1.0 {
+                    let side: Double = player.x > Self.logicalWidth * 0.5 ? -1.0 : 1.0
+                    wingman = WingmanBuddy(
+                        x: drone.x,
+                        y: drone.y,
+                        colorKey: drone.colorKey,
+                        fireCooldown: 0.35,
+                        side: side
+                    )
+                    rogueDrone = nil
+                    spawnPulseRing(x: drone.x, y: drone.y, color: LEDChannel.cyan.color, maxRadius: 72)
+                    spawnParticles(x: drone.x, y: drone.y, color: .white, count: 14, speed: 145)
+                    addFloatingText("WINGMAN HACKED!", x: player.x, y: player.y - 30, color: LEDChannel.cyan.color)
+                    emitRadio(RadioTransmission(sender: "CONTROL", text: "WINGMAN HACKED! ALIEN FLIPPED TO YOUR SIDE.", accent: drone.colorKey))
+                    onEvent?(.overdrive(drone.colorKey))
+                } else {
+                    rogueDrone = drone
+                }
+            } else if drone.y > Self.logicalHeight + 24 {
+                rogueDrone = nil
+            } else {
+                rogueDrone = drone
+            }
+        }
+
+        // Flipped Alien Wingman tracks beside ship and fires matching-channel bolts every 0.58s
+        if var buddy = wingman {
+            let targetX = clamp(player.x + buddy.side * 26, 18, Self.logicalWidth - 18)
+            let targetY = player.y + 4
+            let followLerp = 1.0 - exp(-12.0 * dt)
+            buddy.x += (targetX - buddy.x) * followLerp
+            buddy.y += (targetY - buddy.y) * followLerp
+
+            buddy.fireCooldown -= dt
+            if buddy.fireCooldown <= 0 && (!invaders.isEmpty || boss != nil || !asteroids.isEmpty || ufo != nil) {
+                buddy.fireCooldown = 0.58
+                bullets.append(PlayerBullet(
+                    x: buddy.x,
+                    y: buddy.y - 10,
+                    vx: 0,
+                    vy: -510,
+                    channel: buddy.colorKey,
+                    bounces: activeMods.contains(.ricochetRails) ? 1 : 0
+                ))
+                spawnParticles(x: buddy.x, y: buddy.y - 8, color: buddy.colorKey.color, count: 3, speed: 60)
+            }
+            wingman = buddy
+        }
+    }
+
+    private func updateEarthApprovalConsequences(dt: Double) {
+        // High Approval (>= 95%): Congress passes laser funding -> guaranteed Shield or Twin drop!
+        if earthApproval >= 95 && wave >= lastApprovalDropWave + 2 {
+            lastApprovalDropWave = wave
+            let kind: PowerUpKind = !player.shieldActive ? .shield : (nextBoolRandom() ? .twin : .shield)
+            let dropX = Self.logicalWidth / 2 + nextRangeRandom(-28...28)
+            powerups.append(PowerUp(x: dropX, y: 72, vy: 78, kind: kind))
+            spawnPulseRing(x: dropX, y: 72, color: LEDChannel.green.color, maxRadius: 56)
+            addFloatingText("FUNDING DROP!", x: dropX, y: 84, color: LEDChannel.green.color)
+            emitRadio(RadioTransmission.earthNewsLine("CONGRESS PASSED LASER FUNDING.", accent: .green))
+            onEvent?(.powerUp)
+        }
+
+        // Low Approval (<= 45%): Plan B emergency 10s survival timer -> free Nova Blast core!
+        if earthApproval <= 45 && !emergencyActive && runMode != .blitz {
+            emergencyActive = true
+            emergencyTimer = 10.0
+            emitRadio(RadioTransmission.earthNewsLine("SWITCHING TO PLAN B. JUST KIDDING, YOU ARE PLAN B.", accent: .red))
+            addFloatingText("PLAN B: SURVIVE 10S!", x: Self.logicalWidth / 2, y: 170, color: LEDChannel.red.color)
+        }
+
+        if emergencyActive {
+            emergencyTimer -= dt
+            if emergencyTimer <= 0 {
+                emergencyActive = false
+                emergencyTimer = 0
+                adjustEarthApproval(10)
+                powerups.append(PowerUp(x: Self.logicalWidth / 2, y: 74, vy: 74, kind: .novaBlast))
+                spawnPulseRing(x: Self.logicalWidth / 2, y: 74, color: LEDChannel.magenta.color, maxRadius: 68)
+                addFloatingText("PLAN B NOVA CORE!", x: Self.logicalWidth / 2, y: 92, color: LEDChannel.magenta.color)
+                emitRadio(RadioTransmission.earthNewsLine("PLAN B WORKED! EMERGENCY NOVA CORE DEPLOYED.", accent: .magenta))
+                onEvent?(.powerUp)
+            }
+        }
+    }
+
+    private func awardInvaderKillScore(_ inv: Invader, x: Double) {
+        if beatDropWindow > 0 {
+            awardScore(inv.points * 2, dust: 3)
+            spawnPulseRing(x: x, y: inv.y, color: inv.channel.color, maxRadius: 42)
+            if beatDropTextCooldown <= 0 {
+                beatDropTextCooldown = 0.25
+                addFloatingText("ON BEAT 2X", x: x, y: inv.y - 14, color: LEDChannel.volt.color)
+            }
+        } else {
+            awardScore(inv.points, dust: 2)
+        }
+    }
+
     private func triggerSplashAndChain(originX: Double, originY: Double, bullet: PlayerBullet, excludeID: UUID) {
         if bullet.splashRadius > 0 {
             spawnPulseRing(x: originX, y: originY, color: LEDChannel.solar.color, maxRadius: bullet.splashRadius)
@@ -1066,7 +1382,7 @@ public final class GameEngine {
                     invaders[idx].hp -= 1
                     invaders[idx].hitFlash = 0.08
                     if invaders[idx].hp <= 0 {
-                        awardScore(other.points, dust: 2)
+                        awardInvaderKillScore(other, x: other.renderedX)
                         spawnParticles(x: other.renderedX, y: other.y, color: other.channel.color, count: 10, speed: 135)
                         invaders.remove(at: idx)
                     }
@@ -1080,7 +1396,7 @@ public final class GameEngine {
                 invaders[idx].hitFlash = 0.1
                 spawnParticles(x: target.renderedX, y: target.y, color: LEDChannel.volt.color, count: 8, speed: 120)
                 if invaders[idx].hp <= 0 {
-                    awardScore(target.points, dust: 2)
+                    awardInvaderKillScore(target, x: target.renderedX)
                     invaders.remove(at: idx)
                 }
             }
@@ -1089,6 +1405,7 @@ public final class GameEngine {
 
     private func resolveBulletCollisions() {
         let hasManhattan = store.hasPerk("manhattan")
+        let hasTungsten = activeMods.contains(.tungstenCore)
         let hasGrog = store.hasPerk("grog")
         let hasChampagne = store.hasPerk("champagne")
         let powerUpChance = hasGrog ? 0.14 : 0.095
@@ -1106,12 +1423,12 @@ public final class GameEngine {
                 let ix = inv.renderedX
                 if abs(b.x - ix) < inv.size * 0.65 + hitHalfW && abs(b.y - inv.y) < inv.size * 0.65 {
                     bullets[bi].hitIDs.insert(inv.id)
-                    let bonusDmg = (hasManhattan && inv.kind == .armored) ? 1 : 0
-                    invaders[ii].hp -= (b.damage + bonusDmg)
+                    let armorBonus = (inv.kind == .armored ? ((hasManhattan ? 1 : 0) + (hasTungsten ? 1 : 0)) : 0)
+                    invaders[ii].hp -= (b.damage + armorBonus)
                     invaders[ii].hitFlash = 0.08
                     let killed = invaders[ii].hp <= 0
                     if killed {
-                        awardScore(inv.points, dust: 2)
+                        awardInvaderKillScore(inv, x: ix)
                         spawnParticles(x: ix, y: inv.y, color: inv.channel.color, count: 12, speed: 140)
                         spawnParticles(x: ix, y: inv.y, color: hasChampagne ? LEDChannel.cyan.color : .white, count: hasChampagne ? 7 : 4, speed: 95)
                         onEvent?(.explosion(big: false))
@@ -1141,7 +1458,7 @@ public final class GameEngine {
                 if !bullets[bi].hitIDs.contains(currentBoss.id),
                    abs(b.x - currentBoss.x) < 38 && abs(b.y - currentBoss.y) < 24 {
                     bullets[bi].hitIDs.insert(currentBoss.id)
-                    let bossDmg = b.damage + (hasManhattan ? 1 : 0)
+                    let bossDmg = b.damage + (hasManhattan ? 1 : 0) + (hasTungsten ? 1 : 0)
                     currentBoss.hp -= bossDmg
                     currentBoss.hitFlash = 0.07
                     spawnParticles(x: b.x, y: b.y, color: currentBoss.channel.color, count: 6, speed: 110)
@@ -1237,14 +1554,17 @@ public final class GameEngine {
 
     private func updatePowerUps(dt: Double) {
         let hasGrog = store.hasPerk("grog")
+        let hasGrazeMagnet = activeMods.contains(.grazeMagnet)
+        let magnetRange: Double = hasGrazeMagnet ? 160 : (hasGrog ? 140 : 0)
+        let magnetSpeed: Double = hasGrazeMagnet ? 205 : 165
         for i in stride(from: powerups.count - 1, through: 0, by: -1) {
-            if hasGrog {
+            if magnetRange > 0 {
                 let dx = player.x - powerups[i].x
                 let dy = player.y - powerups[i].y
                 let dist = hypot(dx, dy)
-                if dist < 140 && dist > 1 {
-                    powerups[i].x += (dx / dist) * 165 * dt
-                    powerups[i].y += (dy / dist) * 165 * dt
+                if dist < magnetRange && dist > 1 {
+                    powerups[i].x += (dx / dist) * magnetSpeed * dt
+                    powerups[i].y += (dy / dist) * magnetSpeed * dt
                 } else {
                     powerups[i].y += powerups[i].vy * dt
                 }
@@ -1440,10 +1760,39 @@ public final class GameEngine {
         onEvent?(.cocktailUnlocked(drink))
     }
 
+    private func triggerModDraft() {
+        let unowned = RunMod.allCases.filter { !activeMods.contains($0) }
+        if unowned.isEmpty {
+            awardScore(250, dust: 25)
+            player.shieldActive = true
+            spawnPulseRing(x: player.x, y: player.y, color: LEDChannel.amber.color, maxRadius: 96)
+            addFloatingText("+250 MAX MODS!", x: player.x, y: player.y - 26, color: LEDChannel.amber.color)
+            emitRadio(RadioTransmission(sender: "CONTROL", text: "ALL MODS OWNED! +250 & OLED SHIELD.", accent: .amber))
+            onEvent?(.powerUp)
+            wave += 1
+            spawnWave(wave)
+            return
+        }
+
+        var pool = unowned
+        var picked: [RunMod] = []
+        while picked.count < 2 && !pool.isEmpty {
+            let idx = Int(nextUnitRandom() * Double(pool.count)) % pool.count
+            picked.append(pool.remove(at: idx))
+        }
+        draftChoices = picked
+        enemyBullets.removeAll()
+        bullets.removeAll()
+        mode = .draft
+        emitRadio(RadioTransmission(sender: "CONTROL", text: "BOSS CLEARED! SELECT 1 RUN MOD.", accent: .cyan))
+        onEvent?(.powerUp)
+    }
+
     private func spawnWave(_ waveNum: Int) {
         accentChannel = LEDChannel.accent(forWave: waveNum)
         invaders = []
         boss = nil
+        rogueDrone = nil
         enemyBullets.removeAll()
         waveTookDamage = false
         player.invuln = max(player.invuln, 0.55)
@@ -1517,6 +1866,13 @@ public final class GameEngine {
                 system: settings.trophySystem
             ))
             return
+        }
+
+        // Hackable Alien Wingman: spawn a RogueDrone on non-boss waves where wave >= 2 && wave % 3 == 0 && wingman == nil
+        if waveNum >= 2 && waveNum % 3 == 0 && wingman == nil {
+            let droneX = nextRangeRandom(68...(Self.logicalWidth - 68))
+            rogueDrone = RogueDrone(x: droneX, y: 66, vy: 32, colorKey: accentChannel, hackProgress: 0)
+            emitRadio(RadioTransmission(sender: "CONTROL", text: "ROGUE DRONE SPOTTED! FLY CLOSE TO HACK.", accent: .cyan))
         }
 
         if activeSectorEvent != .none {
@@ -1831,13 +2187,15 @@ public final class GameEngine {
             earthHeadline: headline,
             dareCode: activeDareCode,
             fusionName: store.activeFusion?.displayName(for: settings.trophySystem),
-            difficulty: difficulty
+            difficulty: difficulty,
+            grazes: runGrazes,
+            mods: Array(activeMods).sorted(by: { $0.rawValue < $1.rawValue })
         )
         mode = .gameover
         onEvent?(.gameOver)
     }
 
-    private func damagePlayer() {
+    private func damagePlayer(fromBullet: Bool = false) {
         guard player.invuln <= 0 else { return }
 
         if player.shieldActive {
@@ -1851,6 +2209,29 @@ public final class GameEngine {
             emitRadio(RadioTransmission(sender: settings.trophySystem.radioSender, text: "\(shieldName) SHIELD HELD!", accent: .amber))
             onEvent?(.shieldBreak)
             return
+        }
+
+        // Hacked Wingman sacrifices itself to intercept an unshielded enemy bullet hit, protecting hearts & weaponTier!
+        if fromBullet, let buddy = wingman {
+            wingman = nil
+            player.invuln = 1.2
+            shake = 6
+            spawnPulseRing(x: buddy.x, y: buddy.y, color: buddy.colorKey.color, maxRadius: 68)
+            spawnParticles(x: buddy.x, y: buddy.y, color: .white, count: 16, speed: 155)
+            addFloatingText("WINGMAN SAVED YOU!", x: player.x, y: player.y - 28, color: LEDChannel.cyan.color)
+            emitRadio(RadioTransmission(sender: "CONTROL", text: "WINGMAN INTERCEPTED THE HIT! HEROIC LITTLE GUY.", accent: .cyan))
+            onEvent?(.shieldBreak)
+            return
+        }
+
+        // Run Mod: Revenge Pulse — taking an unshielded hit wipes all enemy bullets with a pulse ring
+        if activeMods.contains(.revengePulse) {
+            for eb in enemyBullets {
+                spawnParticles(x: eb.x, y: eb.y, color: LEDChannel.rose.color, count: 4, speed: 95)
+            }
+            enemyBullets.removeAll()
+            spawnPulseRing(x: player.x, y: player.y, color: LEDChannel.rose.color, maxRadius: 170)
+            addFloatingText("REVENGE PULSE!", x: player.x, y: player.y - 42, color: LEDChannel.rose.color)
         }
 
         // Unshielded hull hit steps persistent Weapon Tier down by 1 (shield blocks preserve Weapon Tier 100%!)

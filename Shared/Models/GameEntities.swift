@@ -5,8 +5,64 @@ public enum GameMode: Sendable, Equatable {
     case briefing
     case playing
     case paused
+    case draft
     case cocktail
     case gameover
+}
+
+public enum RunMod: String, CaseIterable, Identifiable, Codable, Sendable {
+    case ricochetRails
+    case grazeMagnet
+    case chainLightning
+    case revengePulse
+    case tungstenCore
+    case chronoReserve
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .ricochetRails: return "RICOCHET RAILS"
+        case .grazeMagnet: return "GRAZE MAGNET"
+        case .chainLightning: return "CHAIN LIGHTNING"
+        case .revengePulse: return "REVENGE PULSE"
+        case .tungstenCore: return "TUNGSTEN CORE"
+        case .chronoReserve: return "CHRONO RESERVE"
+        }
+    }
+
+    public var description: String {
+        switch self {
+        case .ricochetRails: return "YOUR LASERS BOUNCE OFF WALLS ONCE"
+        case .grazeMagnet: return "PULLS ORBS + 2X GRAZE OVERDRIVE"
+        case .chainLightning: return "EVERY 6TH SHOT ARCS TO NEARBY FOE"
+        case .revengePulse: return "TAKING A HIT WIPES ENEMY BULLETS"
+        case .tungstenCore: return "CENTER SHOTS DEAL +1 BOSS/ARMOR DMG"
+        case .chronoReserve: return "+2S OVERDRIVE & FASTER CHRONO"
+        }
+    }
+
+    public var shortTag: String {
+        switch self {
+        case .ricochetRails: return "RICOCHET"
+        case .grazeMagnet: return "MAGNET"
+        case .chainLightning: return "VOLT ARC"
+        case .revengePulse: return "PULSE"
+        case .tungstenCore: return "TUNGSTEN"
+        case .chronoReserve: return "CHRONO+"
+        }
+    }
+
+    public var accent: LEDChannel {
+        switch self {
+        case .ricochetRails: return .cyan
+        case .grazeMagnet: return .mint
+        case .chainLightning: return .volt
+        case .revengePulse: return .rose
+        case .tungstenCore: return .amber
+        case .chronoReserve: return .indigo
+        }
+    }
 }
 
 public enum GameEvent: Sendable {
@@ -155,6 +211,7 @@ public struct PlayerBullet: Identifiable, Sendable {
     public var splashRadius: Double = 0
     public var chainArc: Bool = false
     public var wideHit: Bool = false
+    public var bounces: Int = 0
     public var hitIDs: Set<UUID> = []
 }
 
@@ -173,6 +230,41 @@ public struct EnemyBullet: Identifiable, Sendable {
     public var kind: EnemyBulletKind
     public var channel: LEDChannel
     public var bounces: Int = 0
+    public var grazed: Bool = false
+}
+
+public struct RogueDrone: Identifiable, Sendable {
+    public let id = UUID()
+    public var x: Double
+    public var y: Double
+    public var vy: Double
+    public var colorKey: LEDChannel
+    public var hackProgress: Double = 0
+
+    public init(x: Double, y: Double, vy: Double = 32, colorKey: LEDChannel, hackProgress: Double = 0) {
+        self.x = x
+        self.y = y
+        self.vy = vy
+        self.colorKey = colorKey
+        self.hackProgress = hackProgress
+    }
+}
+
+public struct WingmanBuddy: Identifiable, Sendable {
+    public let id = UUID()
+    public var x: Double
+    public var y: Double
+    public var colorKey: LEDChannel
+    public var fireCooldown: Double = 0.58
+    public var side: Double = 1.0
+
+    public init(x: Double, y: Double, colorKey: LEDChannel, fireCooldown: Double = 0.58, side: Double = 1.0) {
+        self.x = x
+        self.y = y
+        self.colorKey = colorKey
+        self.fireCooldown = fireCooldown
+        self.side = side
+    }
 }
 
 public enum InvaderKind: Sendable {

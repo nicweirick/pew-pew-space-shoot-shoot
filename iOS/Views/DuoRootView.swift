@@ -194,7 +194,7 @@ public struct DuoRootView: View {
                 DotMatrixGameCanvas(engine: engine, cornerRadius: 32)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                // Unmistakable in-game floating top-right Pause button during live play
+                // Unmistakable in-game floating Pause button + compact Chrono Slow-Mo pill during live play
                 if engine.mode == .playing {
                     VStack {
                         HStack {
@@ -219,6 +219,11 @@ public struct DuoRootView: View {
                             .accessibilityLabel("Pause Game")
                         }
                         Spacer()
+                        HStack {
+                            Spacer()
+                            chronoPillButton
+                        }
+                        .padding(.bottom, 18)
                     }
                     .padding(.top, 10)
                     .padding(.trailing, 10)
@@ -227,6 +232,11 @@ public struct DuoRootView: View {
                 // Crisp OLED Pause Overlay with big thumb buttons
                 if engine.mode == .paused {
                     pauseOverlayView
+                }
+
+                // Interactive 2-Card OLED Mid-Run Mod Draft Overlay
+                if engine.mode == .draft {
+                    modDraftOverlayView
                 }
 
                 // Bottom overlays on Title & Game Over screens
@@ -386,6 +396,120 @@ public struct DuoRootView: View {
                 .strokeBorder((engine.overdriveChannel ?? engine.accentChannel).color.opacity(0.5), lineWidth: 1.5)
         )
         .shadow(color: .black.opacity(0.7), radius: 24)
+    }
+
+    private var chronoPillButton: some View {
+        let active = engine.chronoTimer > 0
+        let ready = engine.isChronoReady
+        let labelText: String
+        if active {
+            labelText = "SLOW \(String(format: "%.1f", engine.chronoTimer))S"
+        } else if ready {
+            labelText = "CHRONO"
+        } else {
+            labelText = "CHRONO \(max(1, Int(ceil(engine.chronoCooldown))))S"
+        }
+        let accent = active ? LEDChannel.mint.color : (ready ? LEDChannel.indigo.color : Color.white.opacity(0.28))
+
+        return Button {
+            engine.triggerChronoSlowMo()
+        } label: {
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(active ? LEDChannel.mint.color : (ready ? LEDChannel.mint.color : Color.white.opacity(0.35)))
+                    .frame(width: 6, height: 6)
+                Text(labelText)
+                    .font(.system(size: 10.5, weight: .black, design: .monospaced))
+                    .foregroundStyle(active || ready ? .white : .white.opacity(0.48))
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 7)
+            .background(
+                Capsule()
+                    .fill(active ? LEDChannel.mint.color.opacity(0.28) : (ready ? Color.black.opacity(0.78) : Color.black.opacity(0.55)))
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(accent.opacity(active ? 0.9 : (ready ? 0.75 : 0.35)), lineWidth: ready || active ? 1.4 : 1.0)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(!ready)
+        .keyboardShortcut("c", modifiers: [])
+        .accessibilityLabel("Trigger Chrono Slow-Mo")
+    }
+
+    private var modDraftOverlayView: some View {
+        VStack(spacing: 14) {
+            VStack(spacing: 4) {
+                Text("MOD DRAFT")
+                    .font(.system(size: 21, weight: .black, design: .monospaced))
+                    .tracking(2.5)
+                    .foregroundStyle(.white)
+                Text("BOSS CLEARED · PICK 1 RUN UPGRADE")
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundStyle(LEDChannel.cyan.color)
+            }
+
+            VStack(spacing: 10) {
+                ForEach(engine.draftChoices) { mod in
+                    Button {
+                        engine.selectRunMod(mod)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(mod.accent.color)
+                                    .frame(width: 8, height: 8)
+                                Text(mod.title)
+                                    .font(.system(size: 13, weight: .black, design: .monospaced))
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Text(mod.shortTag)
+                                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(.black)
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 3)
+                                    .background(Capsule().fill(mod.accent.color))
+                            }
+                            Text(mod.description)
+                                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                                .foregroundStyle(.white.opacity(0.78))
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .fill(mod.accent.color.opacity(0.11))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(mod.accent.color.opacity(0.65), lineWidth: 1.4)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if !engine.activeMods.isEmpty {
+                Text("ACTIVE MODS: \(engine.activeMods.count)/\(RunMod.allCases.count)")
+                    .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.5))
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: 296)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color(red: 0.05, green: 0.05, blue: 0.06).opacity(0.96))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(LEDChannel.cyan.color.opacity(0.55), lineWidth: 1.5)
+        )
+        .shadow(color: .black.opacity(0.78), radius: 24)
     }
 
     private func watchHandoffBanner(_ snapshot: RunHandoffSnapshot) -> some View {

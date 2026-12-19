@@ -638,6 +638,8 @@ public struct MissionReceipt: Identifiable, Sendable {
     public let dareCode: String
     public let fusionName: String?
     public let difficulty: DifficultyMode
+    public let grazes: Int
+    public let mods: [RunMod]
 
     public init(
         dateLabel: String,
@@ -655,7 +657,9 @@ public struct MissionReceipt: Identifiable, Sendable {
         earthHeadline: String = "PLANET STILL SPINNING.",
         dareCode: String = "PEW-0000",
         fusionName: String? = nil,
-        difficulty: DifficultyMode = .sober
+        difficulty: DifficultyMode = .sober,
+        grazes: Int = 0,
+        mods: [RunMod] = []
     ) {
         self.dateLabel = dateLabel
         self.mode = mode
@@ -673,6 +677,12 @@ public struct MissionReceipt: Identifiable, Sendable {
         self.dareCode = dareCode
         self.fusionName = fusionName
         self.difficulty = difficulty
+        self.grazes = grazes
+        self.mods = mods
+    }
+
+    public var highestEarnedDrink: SpaceCocktail? {
+        drinksEarnedThisRun.max(by: { $0.milestone < $1.milestone })
     }
 
     public var pilotRank: String {
@@ -697,6 +707,9 @@ public struct MissionReceipt: Identifiable, Sendable {
         let trophiesText = drinksEarnedThisRun.isEmpty
             ? "NONE (KEEP SHOOTING)"
             : drinksEarnedThisRun.map { $0.displayShortName(for: trophySystem) }.joined(separator: ", ")
+        let modsText = mods.isEmpty
+            ? "NONE"
+            : mods.map { $0.shortTag }.joined(separator: ", ")
         let perkText = fusionName
             ?? equippedCocktail?.displayShortName(for: trophySystem)
             ?? (trophySystem == .elements ? "RAW HULL" : "SOBER FLIGHT")
@@ -704,7 +717,7 @@ public struct MissionReceipt: Identifiable, Sendable {
         return """
         ================================
           PEW PEW SPACE SHOOT SHOOT
-           MISSION RECEIPT · \(dateLabel)
+            BAR TAB RECEIPT · \(dateLabel)
         ================================
         MODE        : \(mode.label) (\(difficulty.displayName))
         DARE CODE   : \(dareCode)
@@ -715,6 +728,8 @@ public struct MissionReceipt: Identifiable, Sendable {
         FINAL SCORE : \(score)
         BEST SCORE  : \(bestScore)
         OVERDRIVES  : \(bestOverdriveCount)
+        GRAZES      : \(grazes)
+        ACTIVE MODS : \(modsText)
         STAR DUST   : +\(starDustEarned)
         \(trophyRowLabel): \(trophiesText)
         EARTH APPRV : \(earthApproval)%

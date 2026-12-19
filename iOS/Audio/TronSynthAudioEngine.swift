@@ -404,6 +404,7 @@ private struct SynthState: Sendable {
 
         let masterCutHz: Double = switch m.mode {
         case .paused: 360
+        case .draft: 1200
         case .title, .briefing, .gameover: 1050
         case .cocktail: 3400
         case .playing:

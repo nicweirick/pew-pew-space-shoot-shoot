@@ -165,7 +165,18 @@
     <div class="w-full relative">
       <canvas id="game-canvas" width="360" height="540" aria-label="Pew Pew Space Shoot Shoot Game"></canvas>
 
-      <!-- Floating In-Game Pause Button (Always Accessible Under Your Thumb) -->
+      <!-- Floating In-Game Chrono Slow-Mo Button (Left Thumb · C / Shift) -->
+      <button
+        id="btn-canvas-chrono"
+        type="button"
+        class="hidden absolute bottom-3 left-3 z-20 px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold tracking-[0.12em] uppercase bg-[#111111]/85 text-[#2EE6A6] border border-[#2EE6A6]/50 backdrop-blur-sm hover:border-[#2EE6A6] active:scale-95 transition cursor-pointer"
+        aria-label="Trigger Chrono Slow-Mo"
+        title="Chrono Slow-Mo (C / Shift)"
+      >
+        ⏱ CHRONO
+      </button>
+
+      <!-- Floating In-Game Pause Button (Right Thumb · P / Esc) -->
       <button
         id="btn-canvas-pause"
         type="button"
@@ -175,6 +186,22 @@
       >
         ❚❚ PAUSE
       </button>
+
+      <!-- Mid-Run 2-Card Mod Draft Overlay (After Non-Trophy Bosses: Lv 5, 15, 25...) -->
+      <section
+        id="draft-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Choose Run Upgrade"
+        class="hidden absolute inset-0 z-25 rounded-[32px] bg-[#111111]/94 backdrop-blur-md border border-white/15 p-5 flex flex-col items-center justify-center gap-4 text-[#F5F5F5] font-mono"
+      >
+        <div class="flex flex-col items-center gap-1 text-center">
+          <span class="text-[10px] tracking-[0.22em] uppercase text-[#00D8FF]">SECTOR BOSS CLEARED</span>
+          <h2 class="text-xl font-bold tracking-[0.14em] uppercase text-[#F5F5F5]">CHOOSE 1 RUN MOD</h2>
+          <p class="text-[11px] text-white/60">LASTS FOR THIS RUN · TAP OR PRESS 1 / 2</p>
+        </div>
+        <div id="draft-cards" class="w-full flex flex-col gap-3"></div>
+      </section>
 
       <!-- OLED Pause Overlay Modal -->
       <section
@@ -443,13 +470,22 @@
 
         <div id="receipt-card-body" class="p-4 rounded-2xl bg-[#F3F3EE] text-[#111111] flex flex-col gap-1"></div>
 
-        <button
-          id="btn-copy-receipt"
-          type="button"
-          class="control-pill w-full py-2.5 rounded-full text-xs font-mono font-semibold tracking-wider uppercase bg-[#F5F5F5] text-[#111111] cursor-pointer"
-        >
-          COPY RECEIPT &amp; DARE LINK
-        </button>
+        <div class="flex flex-col gap-2">
+          <button
+            id="btn-share-receipt-png"
+            type="button"
+            class="control-pill w-full py-2.5 rounded-full text-xs font-mono font-semibold tracking-wider uppercase bg-[#E51923] text-white cursor-pointer"
+          >
+            ⬇ SHARE / SAVE BAR TAB PNG
+          </button>
+          <button
+            id="btn-copy-receipt"
+            type="button"
+            class="control-pill w-full py-2 rounded-full text-xs font-mono font-semibold tracking-wider uppercase bg-[#F5F5F5] text-[#111111] cursor-pointer"
+          >
+            COPY RECEIPT &amp; DARE LINK
+          </button>
+        </div>
       </section>
     </div>
 
@@ -854,7 +890,20 @@
       const btnSound = document.getElementById('btn-sound');
       const btnPause = document.getElementById('btn-pause');
       const btnCanvasPause = document.getElementById('btn-canvas-pause');
+      const btnCanvasChrono = document.getElementById('btn-canvas-chrono');
+      const draftModal = document.getElementById('draft-modal');
+      const draftCardsEl = document.getElementById('draft-cards');
+      const btnShareReceiptPng = document.getElementById('btn-share-receipt-png');
       const pauseModal = document.getElementById('pause-modal');
+
+      const RUN_MODS = [
+        { id: 'ricochetRails', name: 'RICOCHET RAILS', tag: 'BOUNCE', desc: 'Your lasers bounce off the left & right OLED walls once.', color: '#00D8FF' },
+        { id: 'grazeMagnet', name: 'GRAZE MAGNET', tag: 'SURF', desc: 'Pulls nearby orbs & doubles Overdrive charge from Bullet Graze.', color: '#2EE6A6' },
+        { id: 'chainLightning', name: 'CHAIN LIGHTNING', tag: 'ARC', desc: 'Every 6th volley fires a high-volt bolt that arcs to a nearby alien.', color: '#EEFF00' },
+        { id: 'revengePulse', name: 'REVENGE PULSE', tag: 'SAFETY', desc: 'Taking a hull hit vaporizes every enemy bullet on screen.', color: '#FF5E1A' },
+        { id: 'tungstenCore', name: 'TUNGSTEN CORE', tag: 'PIERCE', desc: 'Your shots deal +1 bonus damage to armored aliens & bosses.', color: '#FFB000' },
+        { id: 'chronoReserve', name: 'CHRONO RESERVE', tag: 'TIME', desc: '+2.0s Overdrive duration & 40% faster Chrono Slow-Mo recharge.', color: '#7C5CFF' },
+      ];
       const pauseStatusLine = document.getElementById('pause-status-line');
       const btnPauseResume = document.getElementById('btn-pause-resume');
       const btnPauseSettings = document.getElementById('btn-pause-settings');
@@ -2268,6 +2317,58 @@
         osc.stop(now + 0.07);
       }
 
+      function playGrazeTick() {
+        const out = getSfxOut();
+        if (!out) return;
+        const ac = audioCtx;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1480, now);
+        osc.frequency.exponentialRampToValueAtTime(2220, now + 0.045);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain).connect(out);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+
+      function playOnBeatChord() {
+        const out = getSfxOut();
+        if (!out) return;
+        const ac = audioCtx;
+        const now = ac.currentTime;
+        [523.25, 783.99, 1046.5].forEach((freq) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.036, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain).connect(out);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        });
+      }
+
+      function playChronoWhoosh() {
+        const out = getSfxOut();
+        if (!out) return;
+        const ac = audioCtx;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.34);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(gain).connect(out);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      }
+
       function playOverdrive() {
         const out = getSfxOut();
         if (!out) return;
@@ -2590,11 +2691,12 @@
       }
 
       function getOverdriveDuration() {
+        const modBonus = (typeof state !== 'undefined' && state.activeMods && state.activeMods.has('chronoReserve')) ? 2.0 : 0;
         if (hasPerk('margarita')) {
           const prestige = Math.max(0, (earnedCocktails.margarita || 1) - 1);
-          return 9.0 + 2.5 + prestige * 0.5;
+          return 9.0 + 2.5 + prestige * 0.5 + modBonus;
         }
-        return 9.0;
+        return 9.0 + modBonus;
       }
 
       function getRequiredChainKills() {
@@ -2649,6 +2751,7 @@
         const skin = SHIP_SKINS.find((s) => s.id === selectedShipSkin) || SHIP_SKINS[0];
         const eq = COCKTAILS.find((c) => c.id === equippedCocktailId && (earnedCocktails[c.id] || 0) > 0);
         const fusion = resolveActiveFusion();
+        const diff = getDifficultyConfig();
         const w = state.wave;
         const sys = settings.trophySystem || 'drinks';
         const elMode = sys === 'elements';
@@ -2671,7 +2774,9 @@
           : (eq ? getTrophyDisplay(eq, sys).shortName : (elMode ? 'RAW HULL' : 'SOBER FLIGHT'));
         return {
           dateLabel: getShortDateLabel(),
-          modeLabel,
+          modeLabel: `${modeLabel} · ${diff.name}`,
+          difficultyName: diff.name,
+          difficultyColor: diff.color,
           dareCode: state.activeDareCode || 'PEW-0000',
           trophySystem: sys,
           shipName: skin.name,
@@ -2681,6 +2786,8 @@
           score: state.score,
           bestScore: bestForMode,
           overdrives: state.runOverdrives,
+          grazes: state.runGrazes || 0,
+          mods: [...state.activeMods].map((id) => (RUN_MODS.find((m) => m.id === id) || { name: id }).name),
           starDust: state.runStarDust,
           earthApproval: state.earthApproval,
           earthHeadline,
@@ -2832,6 +2939,24 @@
         ufo: null,
         ufoTimer: 11,
 
+        // 6 Signature Differentiators State
+        activeMods: new Set(),
+        draftChoices: [],
+        shotsFiredCount: 0,
+        runGrazes: 0,
+        grazeCharge: 0,
+        rogueDrone: null,
+        wingman: null,
+        lastApprovalDropWave: 0,
+        emergencyActive: false,
+        emergencyTimer: 0,
+        beatBarCount: 0,
+        beatDropWindow: 0,
+        beatDropPulse: 0,
+        onBeatTextCooldown: 0,
+        chronoTimer: 0,
+        chronoCooldown: 0,
+
         powerups: [],
         particles: [],
         floatingTexts: [],
@@ -2843,20 +2968,290 @@
         })),
       };
 
+      function hasMod(modId) {
+        return state.activeMods && state.activeMods.has(modId);
+      }
+
       function getWeaponTierLabel(tier) {
         if (tier >= 3) return 'TRIPLE';
         if (tier === 2) return 'TWIN PEW';
         return 'SINGLE';
       }
 
+      function syncChronoUI() {
+        if (!btnCanvasChrono) return;
+        const isPlaying = state.mode === 'playing';
+        btnCanvasChrono.classList.toggle('hidden', !isPlaying);
+        if (!isPlaying) return;
+        if (state.chronoTimer > 0) {
+          btnCanvasChrono.textContent = `⏱ ${state.chronoTimer.toFixed(1)}S`;
+          btnCanvasChrono.style.borderColor = '#7C5CFF';
+          btnCanvasChrono.style.color = '#7C5CFF';
+          btnCanvasChrono.style.opacity = '1';
+        } else if (state.chronoCooldown > 0) {
+          btnCanvasChrono.textContent = `⏱ ${Math.ceil(state.chronoCooldown)}S`;
+          btnCanvasChrono.style.borderColor = 'rgba(255,255,255,0.22)';
+          btnCanvasChrono.style.color = 'rgba(245,245,245,0.48)';
+          btnCanvasChrono.style.opacity = '0.78';
+        } else {
+          btnCanvasChrono.textContent = '⏱ CHRONO';
+          btnCanvasChrono.style.borderColor = '#2EE6A6';
+          btnCanvasChrono.style.color = '#2EE6A6';
+          btnCanvasChrono.style.opacity = '1';
+        }
+      }
+
+      function triggerChronoSlowMo() {
+        if (state.mode !== 'playing' || state.chronoTimer > 0 || state.chronoCooldown > 0) return;
+        state.chronoTimer = 2.2;
+        state.chronoCooldown = hasMod('chronoReserve') ? 8.4 : 14.0;
+        state.shake = Math.max(state.shake, 4);
+        spawnPulseRing(state.player.x, state.player.y, CHANNELS.mint.hex, 130);
+        addFloatingText('CHRONO SLOW-MO!', state.player.x, state.player.y - 30, CHANNELS.mint.hex);
+        playChronoWhoosh();
+        syncChronoUI();
+      }
+
+      function openDraftModal() {
+        const unowned = RUN_MODS.filter((m) => !state.activeMods.has(m.id));
+        if (unowned.length === 0) {
+          awardScore(250, 25);
+          state.player.shieldActive = true;
+          addFloatingText('ALL MODS · +250!', W / 2, H / 2, CHANNELS.amber.hex);
+          state.wave += 1;
+          spawnWave(state.wave);
+          playPowerUp();
+          return;
+        }
+        // Deterministic shuffle using nextRand() so Dare Seeds offer identical choices!
+        const pool = [...unowned];
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(nextRand() * (i + 1));
+          const tmp = pool[i];
+          pool[i] = pool[j];
+          pool[j] = tmp;
+        }
+        state.draftChoices = pool.slice(0, 2);
+        state.mode = 'draft';
+        state.enemyBullets = [];
+        state.bullets = [];
+
+        if (draftCardsEl) {
+          draftCardsEl.innerHTML = '';
+          state.draftChoices.forEach((mod, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'control-pill w-full p-3.5 rounded-2xl border text-left flex flex-col gap-1 cursor-pointer';
+            btn.style.background = 'rgba(255,255,255,0.06)';
+            btn.style.borderColor = mod.color;
+            btn.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold tracking-[0.12em]" style="color:${mod.color};">[${idx + 1}] ${mod.name}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full border" style="border-color:${mod.color};color:${mod.color};">${mod.tag}</span>
+              </div>
+              <span class="text-[11px] leading-snug text-white/80">${mod.desc}</span>
+            `;
+            btn.addEventListener('click', () => selectRunMod(mod.id));
+            draftCardsEl.appendChild(btn);
+          });
+        }
+        if (draftModal) draftModal.classList.remove('hidden');
+        syncPauseUI();
+      }
+
+      function selectRunMod(modId) {
+        const mod = RUN_MODS.find((m) => m.id === modId);
+        if (!mod || state.mode !== 'draft') return;
+        state.activeMods.add(mod.id);
+        state.draftChoices = [];
+        if (draftModal) draftModal.classList.add('hidden');
+        state.mode = 'playing';
+        playOverdrive();
+        emitRadio('CONTROL', `MOD INSTALLED: ${mod.name}.`, 'cyan');
+        state.wave += 1;
+        spawnWave(state.wave);
+        updateChrome();
+      }
+
+      function renderBarTabPNG(r) {
+        const c = document.createElement('canvas');
+        c.width = 720;
+        c.height = 1120;
+        const g = c.getContext('2d');
+        if (!g) return null;
+
+        // Crisp archival thermal-receipt paper background
+        g.fillStyle = '#F4F1EA';
+        g.fillRect(0, 0, c.width, c.height);
+
+        // Top & bottom perforated receipt teeth
+        g.fillStyle = '#111110';
+        for (let x = 14; x < c.width; x += 28) {
+          g.beginPath();
+          g.arc(x, 0, 8, 0, Math.PI);
+          g.fill();
+          g.beginPath();
+          g.arc(x, c.height, 8, Math.PI, Math.PI * 2);
+          g.fill();
+        }
+
+        // Header
+        g.fillStyle = '#111110';
+        g.font = '700 28px ui-monospace, SFMono-Regular, Menlo, monospace';
+        g.textAlign = 'center';
+        g.fillText('PEW PEW SPACE SHOOT SHOOT', 360, 74);
+
+        g.fillStyle = '#E0371B';
+        g.font = '700 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+        g.fillText(`ATOMIC PHILOSOPHY LLC · BAR TAB · ${r.dateLabel}`, 360, 108);
+
+        // Dashed divider
+        g.strokeStyle = 'rgba(17,17,16,0.35)';
+        g.lineWidth = 2;
+        g.setLineDash([8, 8]);
+        g.beginPath(); g.moveTo(48, 134); g.lineTo(672, 134); g.stroke();
+        g.setLineDash([]);
+
+        // Big Hero Score + Difficulty Pill
+        g.fillStyle = '#111110';
+        g.font = '700 72px ui-monospace, SFMono-Regular, Menlo, monospace';
+        g.fillText(String(r.score), 360, 224);
+
+        g.fillStyle = '#57544D';
+        g.font = '600 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+        g.fillText(`FINAL SCORE  ·  ${r.modeLabel}`, 360, 258);
+
+        // Draw pixel art of highest earned drink/unit (or classic ship) inside a sleek OLED inset!
+        g.fillStyle = '#0A0A09';
+        if (g.roundRect) {
+          g.beginPath(); g.roundRect(220, 286, 280, 150, 16); g.fill();
+        } else {
+          g.fillRect(220, 286, 280, 150);
+        }
+        const topDrink = r.drinks.length ? r.drinks[r.drinks.length - 1] : COCKTAILS[0];
+        const topDisp = r.drinks.length
+          ? getTrophyDisplay(topDrink, r.trophySystem, topDrink.waveEarned || r.wave)
+          : null;
+        const spr = (topDisp && topDisp.sprite) ? topDisp.sprite : TROPHY_SPRITE;
+        const step = 9.5;
+        const startX = 360 - (spr[0].length * step) / 2;
+        const startY = 360 - (spr.length * step) / 2;
+        for (let row = 0; row < spr.length; row++) {
+          for (let col = 0; col < spr[row].length; col++) {
+            const ch = spr[row][col];
+            if (ch === '0') continue;
+            g.fillStyle = ch === 'L' ? topDrink.color : (ch === 'R' ? topDrink.garnish : '#F5F5F5');
+            g.beginPath();
+            g.arc(startX + col * step + step * 0.5, startY + row * step + step * 0.5, 3.6, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+
+        // Line items
+        const elMode = r.trophySystem === 'elements';
+        const trophyStr = r.drinks.length
+          ? r.drinks.map((d) => d.earnedName || getTrophyDisplay(d, r.trophySystem, d.waveEarned || 0).shortName).slice(-2).join(', ')
+          : 'NONE YET';
+        const modsStr = r.mods && r.mods.length ? r.mods.slice(0, 3).join(' · ') : 'PURE STOCK';
+        const rows = [
+          ['WAVE REACHED', `LV ${String(r.wave).padStart(2, '0')}`],
+          ['BEST RECORD', String(r.bestScore)],
+          ['BULLET GRAZES', String(r.grazes || 0)],
+          ['OVERDRIVES', String(r.overdrives)],
+          ['EARTH APPROVAL', `${r.earthApproval != null ? r.earthApproval : 78}%`],
+          ['RUN MODS', modsStr],
+          [elMode ? 'UNITS MINED' : 'DRINKS POURED', trophyStr],
+        ];
+
+        let ry = 492;
+        g.strokeStyle = 'rgba(17,17,16,0.18)';
+        g.lineWidth = 1.5;
+        for (const [k, v] of rows) {
+          g.textAlign = 'left';
+          g.fillStyle = '#57544D';
+          g.font = '600 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+          g.fillText(k, 56, ry);
+          g.textAlign = 'right';
+          g.fillStyle = '#111110';
+          g.font = '700 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+          const clipped = v.length > 26 ? v.slice(0, 25) + '…' : v;
+          g.fillText(clipped, 664, ry);
+          g.beginPath(); g.moveTo(56, ry + 16); g.lineTo(664, ry + 16); g.stroke();
+          ry += 48;
+        }
+
+        // Earth Headline + Rank + Dare Seed Footer
+        g.textAlign = 'center';
+        g.fillStyle = '#111110';
+        g.font = 'italic 600 19px ui-monospace, SFMono-Regular, Menlo, monospace';
+        g.fillText(`"${(r.earthHeadline || 'PLANET STILL SPINNING.').slice(0, 44)}"`, 360, ry + 26);
+
+        g.fillStyle = '#E0371B';
+        g.font = '700 26px ui-monospace, SFMono-Regular, Menlo, monospace';
+        g.fillText(`RANK: ${r.pilotRank}`, 360, ry + 72);
+
+        g.fillStyle = '#111110';
+        if (g.roundRect) {
+          g.beginPath(); g.roundRect(110, ry + 102, 500, 74, 12); g.fill();
+        } else {
+          g.fillRect(110, ry + 102, 500, 74);
+        }
+        g.fillStyle = '#F4F1EA';
+        g.font = '700 22px ui-monospace, SFMono-Regular, Menlo, monospace';
+        g.fillText(`BEAT MY SKY · SEED ${r.dareCode || 'PEW-0000'}`, 360, ry + 136);
+        g.fillStyle = '#9A968C';
+        g.font = '500 15px ui-monospace, SFMono-Regular, Menlo, monospace';
+        g.fillText('pewpewspaceshootshoot.com', 360, ry + 162);
+
+        return c;
+      }
+
+      async function shareOrDownloadBarTabPNG() {
+        if (!state.lastReceipt) return;
+        const c = renderBarTabPNG(state.lastReceipt);
+        if (!c || !c.toBlob) return;
+        const filename = `pew-pew-bar-tab-${state.lastReceipt.dareCode || 'run'}.png`;
+        c.toBlob(async (blob) => {
+          if (!blob) return;
+          try {
+            const file = new File([blob], filename, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+              await navigator.share({
+                title: 'Pew Pew Space Shoot Shoot — Bar Tab',
+                text: `Beat my score (${state.lastReceipt.score}) on seed ${state.lastReceipt.dareCode}!`,
+                files: [file],
+              });
+              if (btnShareReceiptPng) btnShareReceiptPng.textContent = 'SHARED BAR TAB ✓';
+              return;
+            }
+          } catch (_) {}
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          if (btnShareReceiptPng) {
+            btnShareReceiptPng.textContent = 'SAVED BAR TAB PNG ✓';
+            setTimeout(() => { btnShareReceiptPng.textContent = '⬇ SHARE / SAVE BAR TAB PNG'; }, 1800);
+          }
+        }, 'image/png');
+      }
+
       function syncPauseUI() {
         const isPlaying = state.mode === 'playing';
         const isPaused = state.mode === 'paused';
+        const isDraft = state.mode === 'draft';
         if (btnCanvasPause) {
           btnCanvasPause.classList.toggle('hidden', !isPlaying);
         }
         if (pauseModal) {
           pauseModal.classList.toggle('hidden', !isPaused || settingsOpen || hangarOpen || receiptOpen);
+        }
+        if (draftModal && !isDraft) {
+          draftModal.classList.add('hidden');
         }
         if (btnPause) {
           btnPause.textContent = isPaused ? 'RESUME' : 'PAUSE';
@@ -2866,6 +3261,7 @@
           const wpn = getWeaponTierLabel(state.player.weaponTier);
           pauseStatusLine.textContent = `WAVE ${String(state.wave).padStart(2, '0')} · ${diff.name} · WPN ${wpn}`;
         }
+        syncChronoUI();
       }
 
       function getWaveAccentKey(waveNum) {
@@ -3062,8 +3458,24 @@
         const accent = CHANNELS[state.accentKey];
         state.invaders = [];
         state.boss = null;
+        state.rogueDrone = null;
         state.enemyBullets = [];
         state.waveTookDamage = false;
+
+        // Spawn a hackable Rogue Alien Wingman on waves 3, 6, 9, 12... (when player has no active Wingman!)
+        if (waveNum >= 2 && waveNum % 3 === 0 && waveNum % 5 !== 0 && !state.wingman) {
+          const unlockedPool = getUnlockedChannels(waveNum);
+          const droneColor = unlockedPool[Math.floor(nextRand() * unlockedPool.length)] || 'cyan';
+          state.rogueDrone = {
+            x: 68 + nextRand() * (W - 136),
+            y: 54,
+            vy: 30,
+            colorKey: droneColor,
+            hackProgress: 0,
+            pulse: 0,
+          };
+          emitRadio('CONTROL', 'ROGUE DRONE DETECTED! FLY INTO RING TO HACK.', droneColor);
+        }
         state.player.invuln = Math.max(state.player.invuln, 0.55);
         state.invaderDir = 1;
         state.invaderFrame = 0;
@@ -3352,6 +3764,24 @@
         state.ufoTimer = 10;
         state.asteroidSpawnTimer = 2.0;
 
+        state.activeMods = new Set();
+        state.draftChoices = [];
+        state.shotsFiredCount = 0;
+        state.runGrazes = 0;
+        state.grazeCharge = 0;
+        state.rogueDrone = null;
+        state.wingman = null;
+        state.lastApprovalDropWave = 0;
+        state.emergencyActive = false;
+        state.emergencyTimer = 0;
+        state.beatBarCount = 0;
+        state.beatDropWindow = 0;
+        state.beatDropPulse = 0;
+        state.onBeatTextCooldown = 0;
+        state.chronoTimer = 0;
+        state.chronoCooldown = 0;
+        if (draftModal) draftModal.classList.add('hidden');
+
         state.player.x = W / 2;
         state.player.y = H - 66;
         state.player.targetX = W / 2;
@@ -3604,8 +4034,9 @@
         if (!receiptCardBody) return;
         const elMode = r.trophySystem === 'elements';
         const trophyText = r.drinks.length
-          ? r.drinks.map((d) => getTrophyDisplay(d, r.trophySystem).shortName).join(', ')
+          ? r.drinks.map((d) => d.earnedName || getTrophyDisplay(d, r.trophySystem, d.waveEarned || 0).shortName).join(', ')
           : '0 (TRY HARDER)';
+        const modsText = r.mods && r.mods.length ? r.mods.join(', ') : 'NONE';
         const rows = [
           ['MODE', r.modeLabel],
           ['DARE CODE', r.dareCode || 'PEW-0000'],
@@ -3614,7 +4045,9 @@
           ['WAVE REACHED', `LV ${String(r.wave).padStart(2, '0')}`],
           ['FINAL SCORE', String(r.score)],
           ['BEST RECORD', String(r.bestScore)],
+          ['BULLET GRAZES', String(r.grazes || 0)],
           ['OVERDRIVES', String(r.overdrives)],
+          ['RUN MODS', modsText],
           ['STAR DUST', `+${r.starDust} ★`],
           ['EARTH APPROVAL', `${r.earthApproval != null ? r.earthApproval : 78}%`],
           [elMode ? 'UNITS MINED' : 'DRINKS POURED', trophyText],
@@ -3866,6 +4299,13 @@
           }
           else if (state.mode === 'playing') tryFirePlayer();
         }
+        if (state.mode === 'draft') {
+          if (e.key === '1' && state.draftChoices[0]) { selectRunMod(state.draftChoices[0].id); return; }
+          if (e.key === '2' && state.draftChoices[1]) { selectRunMod(state.draftChoices[1].id); return; }
+        }
+        if (e.key === 'c' || e.key === 'C' || e.key === 'Shift') {
+          if (state.mode === 'playing') triggerChronoSlowMo();
+        }
         if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
           if (state.mode === 'bar') toggleBarView();
           else togglePause();
@@ -3916,6 +4356,17 @@
       btnMusic.addEventListener('click', toggleMusic);
       btnSound.addEventListener('click', toggleSound);
       btnPause.addEventListener('click', togglePause);
+      if (btnCanvasChrono) {
+        btnCanvasChrono.addEventListener('click', (e) => {
+          e.stopPropagation();
+          triggerChronoSlowMo();
+        });
+      }
+      if (btnShareReceiptPng) {
+        btnShareReceiptPng.addEventListener('click', () => {
+          shareOrDownloadBarTabPNG();
+        });
+      }
       if (btnCanvasPause) {
         btnCanvasPause.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -4236,6 +4687,23 @@
         if (hasPerk('espressomartini')) {
           p.fireCooldown *= 0.8;
         }
+
+        // Apply Mid-Run Draft Mods cleanly to newly fired bolts!
+        state.shotsFiredCount = (state.shotsFiredCount || 0) + 1;
+        const doRicochet = hasMod('ricochetRails');
+        const doTungsten = hasMod('tungstenCore');
+        const doChain = hasMod('chainLightning') && state.shotsFiredCount % 6 === 0;
+        for (let i = state.bullets.length - 1; i >= 0; i--) {
+          const b = state.bullets[i];
+          if (b._modTagged) break;
+          b._modTagged = true;
+          if (doRicochet && b.bounces === undefined) b.bounces = 1;
+          if (doTungsten) b.tungsten = true;
+          if (doChain) {
+            b.chainArc = true;
+            if (!b.color) b.color = 'volt';
+          }
+        }
       }
 
       function finishRun() {
@@ -4255,6 +4723,20 @@
         const p = state.player;
         if (p.invuln > 0) return;
 
+        // Hacked Wingman intercepts 1 lethal hit to protect both hearts & weapon tier!
+        if (state.wingman) {
+          const wm = state.wingman;
+          state.wingman = null;
+          p.invuln = 1.25;
+          state.shake = 6;
+          spawnPulseRing(wm.x, wm.y, WHITE, 76);
+          spawnParticles(wm.x, wm.y, CHANNELS[wm.colorKey].hex, 16, 160);
+          addFloatingText('WINGMAN SAVED YOU!', p.x, p.y - 28, CHANNELS[wm.colorKey].hex);
+          emitRadio('WINGMAN', 'TOOK THAT ONE FOR YOU. TELL MY DRONE FAMILY HI.', wm.colorKey);
+          playChainPip(2);
+          return;
+        }
+
         if (p.shieldActive) {
           p.shieldActive = false;
           p.invuln = 1.2;
@@ -4266,6 +4748,16 @@
           emitRadio(tLabels.sender, `${isElementsMode() ? 'IRIDIUM' : 'OLD FASHIONED'} SHIELD HELD!`, 'amber');
           playChainPip(2);
           return;
+        }
+
+        // Revenge Pulse Run Mod: taking a hit vaporizes all enemy bullets on screen!
+        if (hasMod('revengePulse')) {
+          for (const eb of state.enemyBullets) {
+            spawnParticles(eb.x, eb.y, CHANNELS.solar.hex, 5, 100);
+          }
+          state.enemyBullets = [];
+          spawnPulseRing(p.x, p.y, CHANNELS.solar.hex, 170);
+          addFloatingText('REVENGE PULSE!', p.x, p.y - 44, CHANNELS.solar.hex);
         }
 
         state.lives -= 1;
@@ -4327,9 +4819,17 @@
         if (state.beatAccum >= beatPeriod) {
           state.beatAccum -= beatPeriod;
           state.beatPulse = 1.0;
+          state.beatBarCount = (state.beatBarCount || 0) + 1;
+          if (state.beatBarCount % 4 === 0) {
+            state.beatDropWindow = 0.36;
+            state.beatDropPulse = 1.0;
+          }
         } else {
           state.beatPulse = Math.max(0, state.beatPulse - dt * 3.4);
         }
+        if (state.beatDropWindow > 0) state.beatDropWindow = Math.max(0, state.beatDropWindow - dt);
+        if (state.beatDropPulse > 0) state.beatDropPulse = Math.max(0, state.beatDropPulse - dt * 2.4);
+        if (state.onBeatTextCooldown > 0) state.onBeatTextCooldown = Math.max(0, state.onBeatTextCooldown - dt);
 
         if (state.radioTimer > 0) {
           state.radioTimer = Math.max(0, state.radioTimer - dt);
@@ -4384,6 +4884,40 @@
           }
         }
 
+        // Chrono Slow-Mo timer & cooldown
+        if (state.chronoTimer > 0) {
+          state.chronoTimer = Math.max(0, state.chronoTimer - dt);
+          syncChronoUI();
+        } else if (state.chronoCooldown > 0) {
+          const prevSec = Math.ceil(state.chronoCooldown);
+          state.chronoCooldown = Math.max(0, state.chronoCooldown - dt);
+          if (Math.ceil(state.chronoCooldown) !== prevSec) syncChronoUI();
+        }
+
+        // Dynamic Earth Approval % Consequences (>=95% Budget Supply Pod, <=45% Emergency Nova!)
+        if (state.earthApproval >= 95 && state.wave >= (state.lastApprovalDropWave || 0) + 2) {
+          state.lastApprovalDropWave = state.wave;
+          const dropType = state.player.shieldActive ? 'twin' : 'shield';
+          state.powerups.push({ x: clamp(W / 2 + (nextRand() - 0.5) * 140, 48, W - 48), y: 58, vy: 68, type: dropType, pulse: 0 });
+          addFloatingText('BUDGET DROP!', W / 2, 108, CHANNELS.green.hex);
+          emitRadio('EARTH NEWS', 'CONGRESS PASSED LASER FUNDING. SUPPLY DROP!', 'green');
+        }
+        if (state.earthApproval <= 45 && !state.emergencyActive && state.runMode !== 'blitz') {
+          state.emergencyActive = true;
+          state.emergencyTimer = 10.0;
+          emitRadio('EARTH NEWS', 'SWITCHING TO PLAN B. JUST KIDDING, YOU ARE PLAN B.', 'red');
+        }
+        if (state.emergencyActive) {
+          state.emergencyTimer -= dt;
+          if (state.emergencyTimer <= 0) {
+            state.emergencyActive = false;
+            adjustEarthApproval(12);
+            state.powerups.push({ x: W / 2, y: 64, vy: 64, type: 'novaBlast', pulse: 0 });
+            addFloatingText('EMERGENCY NOVA!', W / 2, 118, CHANNELS.magenta.hex);
+            emitRadio('EARTH NEWS', 'EMERGENCY NOVA AIR-DROPPED. TRY NOT TO MISS.', 'magenta');
+          }
+        }
+
         if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 38);
         if (state.hitFlash > 0) state.hitFlash = Math.max(0, state.hitFlash - dt);
         if (state.waveBannerTimer > 0) state.waveBannerTimer = Math.max(0, state.waveBannerTimer - dt);
@@ -4421,11 +4955,60 @@
 
         if (state.autoFire || keys.fire) tryFirePlayer();
 
-        // Cryo slow (Mint Freeze Overdrive + Negroni/Uranium perk) slows ALL threats: bullets, invaders, boss & asteroids!
+        // Cryo slow + Chrono Slow-Mo (0.35x) slow ALL threats: bullets, invaders, boss & asteroids!
         const negroniSlow = hasPerk('negroni') ? 0.82 : 1.0;
-        const cryoSlow = (state.overdriveColor === 'mint' ? 0.55 : 1.0) * negroniSlow;
+        const chronoMult = state.chronoTimer > 0 ? 0.35 : 1.0;
+        const cryoSlow = (state.overdriveColor === 'mint' ? 0.55 : 1.0) * negroniSlow * chronoMult;
 
-        // Player bullets
+        // Hackable Rogue Alien Wingman capture ring (Auto-Pew safe!)
+        if (state.rogueDrone) {
+          const rd = state.rogueDrone;
+          rd.y += rd.vy * dt * cryoSlow;
+          rd.x = clamp(rd.x + Math.sin(state.time * 2.2) * 18 * dt, 44, W - 44);
+          rd.pulse += dt * 6;
+          if (Math.hypot(rd.x - p.x, rd.y - p.y) < 46) {
+            rd.hackProgress += dt / 0.85;
+            if (rd.hackProgress >= 1) {
+              state.wingman = {
+                x: p.x + 26,
+                y: p.y + 4,
+                colorKey: rd.colorKey,
+                fireCooldown: 0.25,
+                side: 1,
+              };
+              state.rogueDrone = null;
+              spawnPulseRing(p.x, p.y, CHANNELS[state.wingman.colorKey].hex, 95);
+              addFloatingText('WINGMAN HACKED!', p.x, p.y - 32, CHANNELS[state.wingman.colorKey].hex);
+              emitRadio('WINGMAN', `SWITCHING SIDES! ${CHANNELS[state.wingman.colorKey].name} TURRET READY.`, state.wingman.colorKey);
+              playOverdrive();
+            }
+          } else {
+            rd.hackProgress = Math.max(0, rd.hackProgress - dt * 0.4);
+          }
+          if (state.rogueDrone && state.rogueDrone.y > H + 30) state.rogueDrone = null;
+        }
+
+        // Autonomous Hacked Wingman Buddy orbit & channel fire
+        if (state.wingman) {
+          const wm = state.wingman;
+          const targetX = clamp(p.x + wm.side * 28, 18, W - 18);
+          const targetY = p.y + 4 + Math.sin(state.time * 5) * 3;
+          wm.x += (targetX - wm.x) * Math.min(1, dt * 14);
+          wm.y += (targetY - wm.y) * Math.min(1, dt * 14);
+          wm.fireCooldown -= dt;
+          if (wm.fireCooldown <= 0 && (state.invaders.length > 0 || state.boss)) {
+            wm.fireCooldown = 0.56;
+            const homing = wm.colorKey === 'green';
+            const pierce = wm.colorKey === 'amber' || wm.colorKey === 'magenta' ? 1 : 0;
+            state.bullets.push({
+              x: wm.x, y: wm.y - 10, vx: 0, vy: -490,
+              color: wm.colorKey, pierce, homing, hitSet: pierce ? new Set() : undefined,
+              _modTagged: true,
+            });
+          }
+        }
+
+        // Player bullets (with Ricochet Rails wall bounce!)
         for (let i = state.bullets.length - 1; i >= 0; i--) {
           const b = state.bullets[i];
           if (b.homing) {
@@ -4442,10 +5025,19 @@
           }
           b.x += b.vx * dt;
           b.y += b.vy * dt;
+          if (b.bounces > 0) {
+            if (b.x < 10 && b.vx < 0) {
+              b.vx *= -1; b.bounces -= 1;
+              spawnParticles(b.x, b.y, CHANNELS.cyan.hex, 4, 70);
+            } else if (b.x > W - 10 && b.vx > 0) {
+              b.vx *= -1; b.bounces -= 1;
+              spawnParticles(b.x, b.y, CHANNELS.cyan.hex, 4, 70);
+            }
+          }
           if (b.y < -24 || b.x < -24 || b.x > W + 24) state.bullets.splice(i, 1);
         }
 
-        // Enemy bullets (scaled by difficulty bulletSpeedMult)
+        // Enemy bullets (scaled by difficulty + Bullet Graze near-miss surfing!)
         for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
           const eb = state.enemyBullets[i];
           eb.x += eb.vx * dt * cryoSlow * diff.bulletSpeedMult;
@@ -4473,6 +5065,26 @@
           if (Math.abs(eb.x - p.x) < halfW + 7.5 && Math.abs(eb.y - p.y) < halfH + 8.5) {
             state.enemyBullets.splice(i, 1);
             damagePlayer();
+          } else if (!eb.grazed && p.invuln <= 0 && Math.hypot(eb.x - p.x, eb.y - p.y) < 28) {
+            // Atomic Bullet Graze!
+            eb.grazed = true;
+            state.runGrazes = (state.runGrazes || 0) + 1;
+            awardScore(25, 2);
+            playGrazeTick();
+            spawnParticles((eb.x + p.x) / 2, (eb.y + p.y) / 2, CHANNELS.cyan.hex, 5, 110);
+            addFloatingText('+25 GRAZE', p.x, p.y - 22, CHANNELS.cyan.hex);
+            const magMult = hasMod('grazeMagnet') ? 2 : 1;
+            if (state.overdriveColor) {
+              state.overdriveTimer = Math.min(getOverdriveDuration(), state.overdriveTimer + 0.35 * magMult);
+            } else {
+              state.grazeCharge = (state.grazeCharge || 0) + magMult;
+              if (state.grazeCharge >= 4) {
+                state.grazeCharge = 0;
+                adjustEarthApproval(2);
+                const chKey = state.chainColor || state.accentKey || 'cyan';
+                registerColorKill(chKey);
+              }
+            }
           }
         }
 
@@ -4703,12 +5315,19 @@
             const ix = inv.kind === 'weaver' ? inv.x + Math.sin(inv.weavePhase) * 9 : inv.x;
             if (Math.abs(b.x - ix) < inv.size * 0.65 + hitHalfW && Math.abs(b.y - inv.y) < inv.size * 0.65) {
               if (b.hitSet) b.hitSet.add(inv);
-              inv.hp -= dmg + (hasManhattan && inv.kind === 'armored' ? 1 : 0);
+              inv.hp -= dmg + ((hasManhattan || b.tungsten) && inv.kind === 'armored' ? 1 : 0);
               inv.hitFlash = 0.08;
               const colHex = CHANNELS[inv.colorKey].hex;
 
               if (inv.hp <= 0) {
-                awardScore(inv.points, 2);
+                const onBeat = state.beatDropWindow > 0;
+                awardScore(onBeat ? inv.points * 2 : inv.points, onBeat ? 4 : 2);
+                if (onBeat && state.onBeatTextCooldown <= 0) {
+                  state.onBeatTextCooldown = 0.45;
+                  addFloatingText('ON BEAT 2X!', ix, inv.y - 14, CHANNELS.volt.hex);
+                  spawnPulseRing(ix, inv.y, CHANNELS.volt.hex, 42);
+                  playOnBeatChord();
+                }
                 spawnParticles(ix, inv.y, colHex, 12, 140);
                 spawnParticles(ix, inv.y, hasChampagne ? CHANNELS.cyan.hex : WHITE, hasChampagne ? 7 : 4, 95);
                 playExplosion(false);
@@ -4772,7 +5391,7 @@
             const boss = state.boss;
             if ((!b.hitSet || !b.hitSet.has(boss)) && Math.abs(b.x - boss.x) < 38 && Math.abs(b.y - boss.y) < 24) {
               if (b.hitSet) b.hitSet.add(boss);
-              boss.hp -= dmg + (hasManhattan ? 1 : 0);
+              boss.hp -= dmg + (hasManhattan ? 1 : 0) + (b.tungsten ? 1 : 0);
               boss.hitFlash = 0.07;
               spawnParticles(b.x, b.y, CHANNELS[boss.colorKey].hex, 6, 110);
 
@@ -4861,13 +5480,13 @@
         // Powerups
         for (let i = state.powerups.length - 1; i >= 0; i--) {
           const pw = state.powerups[i];
-          if (hasGrog) {
+          if (hasGrog || hasMod('grazeMagnet')) {
             const dx = p.x - pw.x;
             const dy = p.y - pw.y;
             const dist = Math.hypot(dx, dy);
-            if (dist < 140 && dist > 1) {
-              pw.x += (dx / dist) * 165 * dt;
-              pw.y += (dy / dist) * 165 * dt;
+            if (dist < 155 && dist > 1) {
+              pw.x += (dx / dist) * 180 * dt;
+              pw.y += (dy / dist) * 180 * dt;
             } else {
               pw.y += pw.vy * dt;
             }
@@ -5003,6 +5622,10 @@
           }
           if (state.wave % 10 === 0 && state.runMode !== 'blitz') {
             triggerCocktailReward(state.wave);
+            return;
+          }
+          if (state.wave % 5 === 0 && state.wave % 10 !== 0 && state.runMode !== 'blitz') {
+            openDraftModal();
             return;
           }
           state.wave += 1;
@@ -5538,25 +6161,24 @@
           drawDotText(getWeaponTierLabel(wTier), W / 2, 40, 1.18, 0.52, wCol, 'center');
         }
 
-        // Bottom Telemetry: 60s Blitz Countdown OR Live Earth Approval % + Difficulty Badge (leaves bottom-right clean for PAUSE button!)
+        // Bottom Telemetry centered cleanly between left CHRONO and right PAUSE thumb buttons!
         const diff = getDifficultyConfig();
         if (state.runMode === 'blitz') {
           const secs = Math.ceil(state.blitzTimer);
           const urgent = secs <= 10;
           const bCol = urgent ? CHANNELS.red.hex : CHANNELS.solar.hex;
           drawDotText(
-            `BLITZ ${String(secs).padStart(2, '0')}S · 2X`,
-            14, H - 18, 1.45, 0.62, bCol, 'left', urgent ? CHANNELS.red.glow : CHANNELS.solar.glow
+            `BLITZ ${String(secs).padStart(2, '0')}S`,
+            W / 2, H - 18, 1.38, 0.58, bCol, 'center', urgent ? CHANNELS.red.glow : CHANNELS.solar.glow
           );
+        } else if (state.emergencyActive) {
+          const emSec = Math.ceil(state.emergencyTimer);
+          drawDotText(`NOVA IN ${emSec}S`, W / 2, H - 18, 1.32, 0.56, CHANNELS.magenta.hex, 'center', CHANNELS.magenta.glow);
         } else {
           const app = state.earthApproval;
-          const appCol = app >= 90 ? CHANNELS.green.hex : (app < 55 ? CHANNELS.red.hex : 'rgba(245,245,245,0.58)');
-          drawDotText(`EARTH ${app}%`, 14, H - 18, 1.32, 0.56, appCol, 'left');
-          const midLabel = diff.id !== 'sober' ? diff.name : (state.activeDareCode || '');
-          const midCol = diff.id !== 'sober' ? diff.color : 'rgba(245,245,245,0.45)';
-          if (midLabel) {
-            drawDotText(midLabel, W / 2 - 14, H - 18, 1.32, 0.56, midCol, 'center');
-          }
+          const appCol = app >= 95 ? CHANNELS.green.hex : (app < 55 ? CHANNELS.red.hex : 'rgba(245,245,245,0.62)');
+          const tag = diff.id !== 'sober' ? `EARTH ${app}% · ${diff.name}` : `EARTH ${app}%`;
+          drawDotText(tag, W / 2, H - 18, 1.24, 0.54, appCol, 'center');
         }
       }
 
@@ -6020,6 +6642,38 @@
         for (const a of state.asteroids) drawAsteroid(a);
         for (const inv of state.invaders) drawInvader(inv);
 
+        // Hackable Rogue Alien Wingman & Capture Ring
+        if (state.rogueDrone) {
+          const rd = state.rogueDrone;
+          const rch = CHANNELS[rd.colorKey] || CHANNELS.cyan;
+          ctx.save();
+          ctx.strokeStyle = WHITE;
+          ctx.globalAlpha = 0.5 + 0.35 * Math.sin(rd.pulse);
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 5]);
+          ctx.beginPath();
+          ctx.arc(rd.x, rd.y, 34, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          if (rd.hackProgress > 0) {
+            ctx.strokeStyle = rch.hex;
+            ctx.globalAlpha = 1;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(rd.x, rd.y, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(rd.hackProgress, 0, 1));
+            ctx.stroke();
+          }
+          ctx.shadowColor = rch.glow;
+          ctx.shadowBlur = 10;
+          drawDotSprite(INVADER_DIAMOND[state.invaderFrame], rd.x, rd.y, 3.0, 1.3, WHITE);
+          ctx.fillStyle = rch.hex;
+          ctx.beginPath();
+          ctx.arc(rd.x, rd.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          drawDotText(rd.hackProgress > 0 ? 'HACKING' : 'HACK', rd.x, rd.y - 44, 1.15, 0.5, rch.hex, 'center');
+          ctx.restore();
+        }
+
         // Blackout Sector darkness spotlight around ship (bullets & explosions glow through!)
         if (state.activeSectorEvent === 'blackout' && state.mode === 'playing') {
           const haloR = 135 + state.beatPulse * 14;
@@ -6039,10 +6693,44 @@
           ctx.restore();
         }
 
+        // Chrono Slow-Mo Bullet-Time Tint & 4-Bar Bass Drop Synesthesia Border Pulse
+        if (state.chronoTimer > 0 && state.mode === 'playing') {
+          ctx.save();
+          ctx.fillStyle = 'rgba(46, 230, 166, 0.08)';
+          ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = 'rgba(46, 230, 166, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(2, 2, W - 4, H - 4);
+          ctx.restore();
+        } else if (state.beatDropPulse > 0 && state.mode === 'playing') {
+          const ach = CHANNELS[state.accentKey] || CHANNELS.cyan;
+          ctx.save();
+          ctx.strokeStyle = ach.hex;
+          ctx.globalAlpha = state.beatDropPulse * 0.36;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(2, 2, W - 4, H - 4);
+          ctx.restore();
+        }
+
         for (const b of state.bullets) drawPlayerBullet(b);
         for (const eb of state.enemyBullets) drawEnemyBullet(eb);
 
-        if (state.mode !== 'gameover') drawPlayerShip(state.player.x, state.player.y);
+        if (state.mode !== 'gameover') {
+          drawPlayerShip(state.player.x, state.player.y);
+          if (state.wingman) {
+            const wm = state.wingman;
+            const wch = CHANNELS[wm.colorKey] || CHANNELS.cyan;
+            ctx.save();
+            ctx.shadowColor = wch.glow;
+            ctx.shadowBlur = 8;
+            drawDotSprite(INVADER_DIAMOND[0], wm.x, wm.y, 2.0, 0.9, WHITE);
+            ctx.fillStyle = wch.hex;
+            ctx.beginPath();
+            ctx.arc(wm.x, wm.y, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
 
         for (const pt of state.particles) {
           const alpha = clamp(pt.life / pt.maxLife, 0, 1);

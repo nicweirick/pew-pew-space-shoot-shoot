@@ -77,7 +77,11 @@ public struct DotMatrixGameCanvas: View {
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .strokeBorder((engine.overdriveChannel ?? engine.accentChannel).color.opacity(0.28), lineWidth: 1)
+                .strokeBorder(
+                    (engine.chronoTimer > 0 ? LEDChannel.mint.color : (engine.overdriveChannel ?? engine.accentChannel).color)
+                        .opacity(engine.chronoTimer > 0 ? 0.72 : min(0.85, 0.28 + engine.beatDropPulse * 0.42)),
+                    lineWidth: engine.chronoTimer > 0 ? 2.0 : (1.0 + engine.beatDropPulse * 1.0)
+                )
         )
     }
 
@@ -149,7 +153,7 @@ public struct DotMatrixGameCanvas: View {
         case .cocktail:
             drawCocktailCelebration(in: &ctx)
             return
-        case .playing, .paused, .gameover:
+        case .playing, .paused, .draft, .gameover:
             break
         }
 
@@ -255,6 +259,11 @@ public struct DotMatrixGameCanvas: View {
             )
         }
 
+        // Hackable Alien Rogue Drone (dashed capture ring + radial hack progress arc)
+        if let drone = engine.rogueDrone {
+            drawRogueDrone(drone, in: &ctx)
+        }
+
         // Bullets
         for b in engine.bullets {
             drawPlayerBullet(b, in: &ctx)
@@ -263,8 +272,11 @@ public struct DotMatrixGameCanvas: View {
             drawEnemyBullet(eb, in: &ctx)
         }
 
-        // Player Ship
+        // Flipped Alien Wingman + Player Ship
         if engine.mode != .gameover {
+            if let buddy = engine.wingman {
+                drawWingman(buddy, in: &ctx)
+            }
             drawPlayerShip(x: engine.player.x, y: engine.player.y, in: &ctx)
         }
 
@@ -279,6 +291,39 @@ public struct DotMatrixGameCanvas: View {
         for ft in engine.floatingTexts {
             let alpha = max(0, min(1, ft.life / ft.maxLife))
             drawDotText(ft.text, x: ft.x, y: ft.y, step: 2.0, dotR: 0.85, color: ft.color.opacity(alpha), align: .center, in: &ctx)
+        }
+
+        // Chrono Slow-Mo sleek cool mint-indigo bullet-time edge tint
+        if engine.mode == .playing && engine.chronoTimer > 0 {
+            let chronoFade = min(1.0, engine.chronoTimer * 2.5)
+            let edgeGradient = Gradient(stops: [
+                .init(color: .clear, location: 0.0),
+                .init(color: .clear, location: 0.56),
+                .init(color: LEDChannel.mint.color.opacity(0.11 * chronoFade), location: 0.84),
+                .init(color: LEDChannel.indigo.color.opacity(0.24 * chronoFade), location: 1.0),
+            ])
+            ctx.fill(
+                Path(CGRect(x: 0, y: 0, width: W, height: H)),
+                with: .radialGradient(
+                    edgeGradient,
+                    center: CGPoint(x: W / 2, y: H / 2),
+                    startRadius: 30,
+                    endRadius: hypot(W, H) * 0.52
+                )
+            )
+            let chronoBorder = Path(roundedRect: CGRect(x: 3, y: 3, width: W - 6, height: H - 6), cornerRadius: 16)
+            ctx.stroke(chronoBorder, with: .color(LEDChannel.mint.color.opacity(0.55 * chronoFade)), lineWidth: 2.2)
+        }
+
+        // Synth Beat-Drop Synesthesia subtle OLED border accent flash (every 4th beat)
+        if engine.mode == .playing && engine.beatDropPulse > 0.02 {
+            let beatTint = palette.color(for: engine.overdriveChannel ?? engine.accentChannel)
+            let beatBorder = Path(roundedRect: CGRect(x: 2, y: 2, width: W - 4, height: H - 4), cornerRadius: 18)
+            ctx.stroke(
+                beatBorder,
+                with: .color(beatTint.opacity(engine.beatDropPulse * 0.42)),
+                lineWidth: 1.8 + engine.beatDropPulse * 2.4
+            )
         }
 
         // Iconic "PEW PEW!" Special Power-Up Callout (reserved exclusively for ultra-rare drops!)
@@ -310,8 +355,8 @@ public struct DotMatrixGameCanvas: View {
             drawDotText(radio.text, x: 35, y: 68.5, step: 1.38, dotR: 0.62, color: Color.white.opacity(0.88 * alpha), align: .left, in: &ctx)
         }
 
-        if engine.mode == .paused {
-            ctx.fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), with: .color(Color.black.opacity(0.76)))
+        if engine.mode == .paused || engine.mode == .draft {
+            ctx.fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), with: .color(Color.black.opacity(0.78)))
         } else if engine.mode == .gameover {
             ctx.fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), with: .color(Color.black.opacity(0.84)))
             drawGameOverScreen(in: &ctx)
@@ -319,6 +364,73 @@ public struct DotMatrixGameCanvas: View {
     }
 
     // MARK: - Sub-renderers
+
+    private func drawRogueDrone(_ drone: RogueDrone, in ctx: inout GraphicsContext) {
+        let palette = engine.activePalette
+        let droneCol = palette.color(for: drone.colorKey)
+        let ringCol = palette.color(for: .cyan)
+        let pulse = 0.65 + 0.35 * sin(engine.time * 9)
+
+        // Outer 44px proximity hack zone guide (subtle dashed circle)
+        let proxR: Double = 44
+        ctx.stroke(
+            Path(ellipseIn: CGRect(x: drone.x - proxR, y: drone.y - proxR, width: proxR * 2, height: proxR * 2)),
+            with: .color(ringCol.opacity(drone.hackProgress > 0 ? 0.34 : 0.16 * pulse)),
+            style: StrokeStyle(lineWidth: 1.1, dash: [4, 6])
+        )
+
+        // Inner dashed capture ring
+        let capR: Double = 16.5
+        ctx.stroke(
+            Path(ellipseIn: CGRect(x: drone.x - capR, y: drone.y - capR, width: capR * 2, height: capR * 2)),
+            with: .color(ringCol.opacity(0.75 * pulse)),
+            style: StrokeStyle(lineWidth: 1.6, dash: [4, 3])
+        )
+
+        // Radial hack progress arc
+        let progress = max(0, min(1, drone.hackProgress))
+        if progress > 0.01 {
+            var arc = Path()
+            arc.addArc(
+                center: CGPoint(x: drone.x, y: drone.y),
+                radius: capR + 3.2,
+                startAngle: .degrees(-90),
+                endAngle: .degrees(-90 + 360 * progress),
+                clockwise: false
+            )
+            ctx.stroke(
+                arc,
+                with: .color(LEDChannel.volt.color),
+                style: StrokeStyle(lineWidth: 2.8, lineCap: .round)
+            )
+        }
+
+        // Mini-invader drone sprite + glowing core
+        drawSprite(DotMatrixGlyphs.invaderDiamond[engine.invaderFrame], cx: drone.x, cy: drone.y, step: 2.3, dotR: 0.98, color: droneCol, in: &ctx)
+        ctx.fill(Path(ellipseIn: CGRect(x: drone.x - 2.2, y: drone.y - 2.2, width: 4.4, height: 4.4)), with: .color(palette.primaryInk))
+        drawDotText(progress > 0 ? "HACKING" : "HACK", x: drone.x, y: drone.y - 28, step: 1.25, dotR: 0.54, color: ringCol.opacity(0.9), align: .center, in: &ctx)
+    }
+
+    private func drawWingman(_ buddy: WingmanBuddy, in ctx: inout GraphicsContext) {
+        let palette = engine.activePalette
+        let coreCol = palette.color(for: buddy.colorKey)
+        let ink = palette.primaryInk
+
+        // Crisp white mini-invader body
+        drawSprite(DotMatrixGlyphs.invaderCrab[engine.invaderFrame], cx: buddy.x, cy: buddy.y, step: 2.1, dotR: 0.92, color: ink, in: &ctx)
+
+        // Glowing LED core dot
+        let corePulse = 2.6 + sin(engine.time * 14) * 0.5
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: buddy.x - corePulse, y: buddy.y - corePulse, width: corePulse * 2, height: corePulse * 2)),
+            with: .color(coreCol)
+        )
+        // Mini wingman thruster dot
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: buddy.x - 1.5, y: buddy.y + 7.5, width: 3.0, height: 3.0)),
+            with: .color(coreCol.opacity(0.75))
+        )
+    }
 
     private func drawPlayerShip(x: Double, y: Double, in ctx: inout GraphicsContext) {
         if engine.player.invuln > 0 && Int(engine.time * 18) % 2 == 0 { return }
@@ -623,7 +735,7 @@ public struct DotMatrixGameCanvas: View {
             drawDotText("TWIN", x: W / 2, y: 44, step: 1.48, dotR: 0.64, color: ink.opacity(0.92), align: .center, in: &ctx)
         }
 
-        // 60-Second Coffee Blitz Timer OR Live Earth Approval % + Difficulty micro-status
+        // 60-Second Coffee Blitz Timer OR Live Earth Approval % + Plan B Emergency / Difficulty micro-status
         if engine.runMode == .blitz {
             let secs = Int(ceil(engine.blitzTimer))
             let blitzCol = palette.color(for: secs <= 10 ? .red : .solar)
@@ -631,7 +743,11 @@ public struct DotMatrixGameCanvas: View {
         } else if !engine.isWatch {
             let appCol = engine.earthApproval >= 80 ? palette.color(for: .green) : (engine.earthApproval < 55 ? palette.color(for: .red) : ink.opacity(0.55))
             drawDotText("EARTH \(engine.earthApproval)%", x: 18, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: appCol.opacity(0.85), align: .left, in: &ctx)
-            if engine.difficulty != .sober {
+            if engine.emergencyActive {
+                let secs = max(1, Int(ceil(engine.emergencyTimer)))
+                let pulse = 0.6 + 0.4 * abs(sin(engine.time * 10))
+                drawDotText("PLAN B \(secs)S", x: W / 2, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: LEDChannel.red.color.opacity(pulse), align: .center, in: &ctx)
+            } else if engine.difficulty != .sober {
                 drawDotText(engine.difficulty.displayName, x: W / 2, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: engine.difficulty.accentColor.opacity(0.9), align: .center, in: &ctx)
             }
             drawDotText(engine.activeDareCode, x: W - 18, y: GameEngine.logicalHeight - 20, step: 1.45, dotR: 0.62, color: ink.opacity(0.38), align: .right, in: &ctx)
