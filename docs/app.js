@@ -394,7 +394,7 @@
 
     let last = performance.now();
     function frame(now) {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       demo.time += dt;
 
@@ -677,7 +677,7 @@
         ctx.fill();
       }
 
-      const af = Math.floor(demo.time * 2.5) % 2;
+      const af = Math.abs(Math.floor(demo.time * 2.5)) % 2;
       const sway = demo.mode === 'attract' ? Math.sin(demo.time * 1.6) * 24 : 0;
       for (const inv of demo.invaders) {
         if (inv.hitFlash > 0) inv.hitFlash = Math.max(0, inv.hitFlash - dt);

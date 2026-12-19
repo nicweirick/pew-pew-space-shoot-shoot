@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pew-pew-pwa-v6';
+const CACHE_NAME = 'pew-pew-pwa-v7';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
